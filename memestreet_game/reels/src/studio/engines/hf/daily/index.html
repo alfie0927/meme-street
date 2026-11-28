@@ -193,6 +193,9 @@ function build(B, tl) {
     [...w.children].forEach((r, j) => { const t = B.a + .2 + j * Math.min(.8, (B.b - B.a - .6) / Math.max(1, w.children.length)); tl.from(r, {x: 120, opacity: 0, duration: .5, ease: 'power3.out'}, t); EV.push([t, 'tick']); });
   } else if (k === 'meter') {        // a gauge whose needle swings to a value (a percent, a fear level)
     B.parts = {meter: true}; d.appendChild(el('div', 'kicker', s.label || '', {top: '1060px', fontSize: '56px', color: '#fff'})); EV.push([B.a + .2, 'rise'], [B.a + 1.4, 'thud']);
+  } else if (k === 'pause') {        // the chart stops at a moment; the viewer has three seconds to decide (09:00's twist)
+    B.parts = {pause: true, f: F(s.at != null ? s.at : 'peak')}; d.appendChild(el('div', 'head', `<div>${s.q || 'HOLD OR SELL?'}</div>`, {top: '300px', fontSize: '96px', color: 'var(--gold)'}));
+    for (let k2 = 0; k2 < 3; k2++) EV.push([B.a + .4 + k2 * .8, 'tick']); EV.push([B.a + 2.8, 'buzz']);
   } else if (k === 'blank') {
   } else if (k === 'product') {
     d.appendChild(el('div', 'kicker', s.text || '', {top: '1140px', fontSize: '60px', color: '#fff'}));
@@ -269,6 +272,10 @@ function seek(t, cover) {
     if (B.parts.bars) { const mx = Math.max(s.vs, s.to), [b1, b2] = B.parts.bars.children; b1.firstChild.style.width = 780 * s.vs / mx * eo((t - B.a) / .6) + 'px'; b2.firstChild.style.width = Math.max(8, 780 * s.to / mx * u) + 'px'; } }
   // 2D: the chart; 3D: the product
   cx2.clearRect(0, 0, 1080, 1920);
+  if (B.parts && B.parts.pause) { const x = cx2, n3 = 3 - Math.floor(cl((lt - .4) / .8, 0, 2.99)); drawChart(x, 0, B.parts.f, 1, t, false);
+    if (lt > .3 && lt < 2.8) { const u = ((lt - .4) % .8) / .8, cxm = 540, cym = 1180; x.lineWidth = 22; x.strokeStyle = 'rgba(255,255,255,.15)'; x.beginPath(); x.arc(cxm, cym, 120, 0, 7); x.stroke();
+      x.strokeStyle = '#ffc83d'; x.beginPath(); x.arc(cxm, cym, 120, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - u)); x.stroke(); x.fillStyle = '#fff'; x.font = '800 150px Barlow'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n3), cxm, cym + 6); }
+    if (lt >= 2.8) { x.fillStyle = '#ffc83d'; x.font = '800 90px Barlow'; x.textAlign = 'center'; x.fillText('TIME\'S UP', 540, 1180); } }
   if (B.parts && B.parts.meter) { const x = cx2, u = ss(cl((lt - .2) / 1.2)), val = lerp(s.from || 0, s.to, u), a0 = Math.PI * .85, a1 = Math.PI * 2.15, ang = lerp(a0, a1, cl(val / (s.max || 100))), cxm = 540, cym = 820, rr = 330;
     x.lineCap = 'round'; x.lineWidth = 60; x.strokeStyle = 'rgba(255,255,255,.1)'; x.beginPath(); x.arc(cxm, cym, rr, a0, a1); x.stroke();
     const gg = x.createLinearGradient(cxm - rr, 0, cxm + rr, 0); gg.addColorStop(0, '#21d07a'); gg.addColorStop(.5, '#ffc83d'); gg.addColorStop(1, '#ff3d55'); x.strokeStyle = gg; x.beginPath(); x.arc(cxm, cym, rr, a0, ang); x.stroke();
@@ -287,8 +294,8 @@ function seek(t, cover) {
   const gc = $('#grain').getContext('2d'), id = gc.createImageData(360, 640), sd = Math.floor(t * 30) * 7.3; for (let i = 0; i < id.data.length; i += 4) { const v2 = hs(i * .013 + sd) * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v2; id.data[i + 3] = 255; } gc.putImageData(id, 0, 0);
 }
 function coverFrame() {             // the thumbnail: WHICH daily chart this is, big, over the whole real chart (the owner, 2026-11-28: "make the thumbnail be more big about the daily chart, and which chart it is")
-  const h = (R.scenes || [])[0] || {}, num = R.number ? 'DAILY CHART #' + R.number : 'THE DAILY CHART';
-  $('#cv-num').textContent = num; $('#cv-when').textContent = (R.when ? R.when + '  ·  ' : '') + 'THE ANSWER';
+  const h = (R.scenes || [])[0] || {}, num = R.number ? 'DAILY CHART #' + R.number : 'THE DAILY CHART';      // (a promo names its twist: R.coverTag)
+  $('#cv-num').textContent = num; $('#cv-when').textContent = (R.when ? R.when + '  ·  ' : '') + (R.coverTag || 'THE ANSWER');
   $('#cv-head').innerHTML = `<div>${h.top || ''}</div><div class="l2">${h.bottom || ''}</div>`;
   ['#beats', '#money', '#caps', '#vote', '#tag', '#gl'].forEach(q => { const e = $(q); if (e) e.style.opacity = '0'; }); $('#coverl').style.display = 'block';
   cx2.clearRect(0, 0, 1080, 1920); cx2.save(); cx2.translate(0, 300); drawChart(cx2, 0, 1, 1, 0, true); cx2.restore();

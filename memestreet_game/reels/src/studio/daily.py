@@ -33,11 +33,23 @@ KINDS = {
  "timeline": 'dated moments down a line. Fields: "items": [[when, what]] (2 to 4; what at most 30 letters)',
  "meter": 'a gauge needle swinging to a value. Fields: "to", "from", "max", "prefix", "suffix", "label"',
  "product": 'the company\'s product turning in 3D, big. Fields: "text" (optional caption under it)',
+ "pause": 'the chart stops at a moment and the viewer gets 3 seconds to decide, a 3-2-1 ring counting down (the sentence should be about 3 seconds: the question). Fields: "at" (0 to 1, or "peak"/"low"), "q" (at most 18 letters, e.g. "HOLD OR SELL?")',
  "blank": 'nothing but the caption (the vote and the midnight line sit on this)',
 }
 COMMON = 'Every beat may also carry "f" (where the YOUR MONEY counter stands when the beat ends: 0 to 1 or "peak"/"low"/"end"), "move" (slam, up, whipL, whipR, flip, drop), "head" (a 1 or 2 line headline, "LINE ONE|LINE TWO") and "stamp": {"text", "on", "color", "y"}.'
 MOTIFS = ["blobs", "grid", "rays", "stripes", "dots", "tape"]
 PRODUCTS = ["camera", "chip", "phone", "laptop", "car", "van", "bottle", "pill", "shoe", "shirt", "game", "food", "box"]
+SLOTS = {
+ "2330": {"tag": None, "cover": "THE ANSWER", "close": "A new mystery chart goes live at midnight.", "twist": ""},
+ "0900": {"tag": "THE PAUSE", "cover": "THE PAUSE", "close": "Today's mystery chart is live on Meme Street now.",
+          "twist": "TONIGHT'S TWIST (09:00, THE PAUSE): this is yesterday's chart, already revealed. The viewer PLAYS ALONG: tell the story up to its biggest moment, then a "
+                   "\"pause\" beat freezes the chart there and asks what they would do (hold or sell, buy or run), with a 3-second countdown; the next sentence shows what "
+                   "really happened. Use exactly one \"pause\" beat, between sentence 5 and the vote. The vote asks what they chose at the pause."},
+ "1600": {"tag": "TWO OF YOU", "cover": "TWO OF YOU", "close": "Today's mystery chart is live on Meme Street now.",
+          "twist": "TONIGHT'S TWIST (16:00, TWO OF YOU): this is one of the past week's charts, already revealed. Follow TWO versions of the viewer with $100,000 each: one who held "
+                   "from the first day to the last, and one who did something else at a real turning point (sold at the peak, bought at the low, panicked at the drop). "
+                   "Use at least one \"versus\" beat for the two results, side by side, with the real figures from the money table. The vote asks which one they would have been."},
+}
 say = lambda *a: print(datetime.datetime.utcnow().strftime("%H:%M:%S"), *a, flush=True)
 
 
@@ -79,14 +91,15 @@ def system():
             "\n\nTHE HOOK (follow it; the reel lives or dies in its first three seconds):\n" + open(os.path.join(HERE, "HOOKS.md"), encoding="utf-8").read())
 
 
-def ask(story, recent, example):
+def ask(story, recent, example, slot="2330"):
     st = story["stock"]; mt = money_table(story["chart"])
     kinds = "\n".join(f"  {k}: {v}" for k, v in KINDS.items())
     rec = "\n".join(f"  {d['date']}: angle \"{d.get('angle')}\", beats {d.get('kinds')}, motif {d.get('motif')}, hook \"{d.get('hook')}\"" for d in recent[-7:]) or "  (none yet)"
     ev = evidence()
     return ((ev + "\n\n" if ev else "") + "THE TRUE STORY. Every figure, date, name and claim must come from here, nothing else:\n" + json.dumps({k: story[k] for k in ("stock", "window", "prices", "research")}, indent=1) +
             "\n\nWHAT THE VIEWER'S $100,000 BECAME (use these figures for 'your money', exactly, with commas: $127,628):\n" + json.dumps(mt) +
-            f"\n\nTHE LAST SEVEN DAILY REELS (do something DIFFERENT: another angle, another opening line shape, another mix of beats, another motif):\n{rec}"
+            f"\n\nTHE LAST SEVEN DAILY REELS (do something DIFFERENT: another angle, another opening line shape, another mix of beats, another motif):\n{rec}" +
+            ("\n\n" + SLOTS[slot]["twist"] if SLOTS[slot]["twist"] else "") +
             "\n\nBEFORE WRITING, pick tonight's ANGLE: one imaginative way into this story that a stranger has not seen (for example: the group chat "
             "where your friend told you to buy; the receipt of everything that went wrong; a face-off between the hype and the result; the "
             "day-by-day diary of your money; the one quote that aged badly; the countdown to the moment it turned; a weather report for your "
@@ -103,7 +116,7 @@ def ask(story, recent, example):
             "THE RULES OF THE FORM:\n"
             "- Sentence 1 begins \"You put $100,000 into\" and names what the stock is in plain words (never its name). Sentences 1 to 3 are the hook's context, lean and snapback.\n"
             f"- Sentence 4 is the reveal and begins \"{story.get('day') or 'Today' + chr(39) + 's'} mystery chart on Meme Street was {st['name'].split(' (')[0]}\"; its beat is \"name\".\n"
-            "- The second to last sentence is the vote, a question; its beat is \"blank\". The last sentence is, word for word: \"A new mystery chart goes live at midnight.\" (beat \"blank\").\n"
+            "- The second to last sentence is the vote, a question; its beat is \"blank\". The last sentence is, word for word: \"" + SLOTS[slot]["close"] + "\" (beat \"blank\").\n"
             "- Scene 0 is \"hook\". Use at least five different kinds of beat, \"chart\" at least once, and no kind more than twice (\"blank\" and \"chart\" excepted).\n"
             "- Sentences of 6 to 16 words, said by one narrator to the viewer (\"you\", \"your money\"). 95 to 120 words in all. Plain words a 12-year-old gets.\n"
             "- Money as written: $100,000 / $127,628 / $2.51 / $9.21 billion. No invented numbers, quotes, people or events. A quote beat only with words the research quotes.\n"
@@ -132,7 +145,7 @@ def numbers_ok(spec, story):
     return [f"these figures are not in the research or the prices: {', '.join(bad[:8])} (use only real figures; your money's values are in the table)"] if bad else []
 
 
-def errors(spec, story, recent):
+def errors(spec, story, recent, slot="2330"):
     F = []; S = spec.get("say") or []; C = spec.get("scenes") or []; st = story["stock"]; name = st["name"].split(" (")[0]
     for k in ("angle", "title", "hook", "say", "scenes", "choice", "theme", "product"):
         if not spec.get(k): F.append(f"no {k}")
@@ -143,8 +156,10 @@ def errors(spec, story, recent):
     if not 95 <= n <= 120: F.append(f"{n} words: write 95 to 120 (about 45 seconds at this pace)")
     if not S[0].startswith("You put $100,000 into"): F.append('sentence 1 begins "You put $100,000 into"')
     if name.lower() in " ".join(S[:3]).lower(): F.append("the name is not said before sentence 4")
-    if len(S) > 3 and not S[3].lower().startswith(("today's mystery chart on meme street was", "yesterday's mystery chart on meme street was")) : F.append(f'sentence 4 begins "{story.get("day") or "Today" + chr(39) + "s"} mystery chart on Meme Street was {name}"')
-    if S and S[-1].strip() != "A new mystery chart goes live at midnight.": F.append('the last sentence is "A new mystery chart goes live at midnight."')
+    if slot == "0900" and [c.get("kind") for c in C].count("pause") != 1: F.append("use exactly one pause beat (the twist)")
+    if slot == "1600" and "versus" not in [c.get("kind") for c in C]: F.append("use a versus beat for the two versions of you (the twist)")
+    if len(S) > 3 and not S[3].lower().startswith(f"{(story.get('day') or 'Today' + chr(39) + 's').lower()} mystery chart on meme street was"): F.append(f'sentence 4 begins "{story.get("day") or "Today" + chr(39) + "s"} mystery chart on Meme Street was {name}"')
+    if S and S[-1].strip() != SLOTS[slot]["close"]: F.append(f'the last sentence is "{SLOTS[slot]["close"]}"')
     if len(S) > 1 and not S[-2].strip().endswith("?"): F.append("the second to last sentence is the vote: a question")
     kinds = [c.get("kind") for c in C]
     for i, k in enumerate(kinds):
@@ -167,29 +182,29 @@ def errors(spec, story, recent):
     if any(d.get("angle", "").lower() == str(spec.get("angle")).lower() for d in last): F.append("this angle was used in the last seven days: find a new one")
     if last and last[-1].get("motif") == (spec.get("theme") or {}).get("motif"): F.append("yesterday used the same motif: pick another")
     h = spec["hook"]; reel = to_reel(spec, story, "x")
-    F += [f for f in ST.lint(reel)[0] if "seconds" not in f]
+    reel = to_reel(spec, story, "x", slot); F += [f for f in ST.lint(reel)[0] if "seconds" not in f]
     F += numbers_ok(spec, story)
     return F
 
 
-def to_reel(spec, story, name):
+def to_reel(spec, story, name, slot="2330"):
     st = story["stock"]; P = story["chart"]; nm = st["name"].split(" (")[0]; c = spec.get("choice") or {}
     vote = len(spec["say"]) - 2
-    return {"name": name, "slot": "2330", "engine": "hf", "entry": "daily/index.html", "style": "your money: " + str(spec.get("angle")), "title": spec["title"],
+    return {"name": name, "slot": slot, "engine": "hf", "entry": "daily/index.html", "style": "your money: " + str(spec.get("angle")), "title": spec["title"],
             "brands": [{"name": nm, "color": spec.get("brand_color", "#2f7cf6")}], "hook": spec["hook"], "say": spec["say"], "choice": c,
             "music": spec.get("music") or "Shock and Awe", "tail": 1.0, "cover": {"t": 1.2}, "tags": f"#stocks #investing #stockmarket #{re.sub(r'[^A-Za-z0-9]', '', st['ticker'])} #MemeStreet",
             "caption": (spec.get("caption") or spec["title"]) + f"\n{story.get('day') or 'Today' + chr(39) + 's'} mystery chart was {nm} ({st['ticker']}), {st['start']} to {st['end']}." + ("\nSources: " + ", ".join(sorted({o for f in story['research'].get('facts', []) for o in (f.get('by') or [])})[:5]) if story['research'].get('facts') else ""),
             "props": {"prices": P, "dates": [st["start"], st["end"]], "name": nm, "color": spec.get("brand_color", "#2f7cf6"), "number": story.get("number"), "product": spec.get("product"),
-                      "label": spec.get("label") or nm.upper()[:12], "tag": f"{(story.get('day') or 'Today' + chr(39) + 's').upper()} MYSTERY CHART", "vote": vote, "base": BASE, "theme": spec.get("theme") or {}, "scenes": spec["scenes"]}}
+                      "label": spec.get("label") or nm.upper()[:12], "tag": SLOTS[slot]["tag"] or f"{(story.get('day') or 'Today' + chr(39) + 's').upper()} MYSTERY CHART", "coverTag": SLOTS[slot]["cover"], "vote": vote, "base": BASE, "theme": spec.get("theme") or {}, "scenes": spec["scenes"]}}
 
 
-def write(story, recent):
+def write(story, recent, slot="2330"):
     import make_spec as MS
     ex = json.load(open(os.path.join(HERE, "reels", "d26-tsmc", "reel.json"), encoding="utf-8")); ex = {"say": ex["say"], "hook": ex["hook"], "scenes": ex["props"]["scenes"], "choice": ex["choice"]}
-    msgs = [{"role": "user", "content": ask(story, recent, ex)}]; sysp = system(); fix = []
+    msgs = [{"role": "user", "content": ask(story, recent, ex, slot)}]; sysp = system(); fix = []
     for k in range(6):
         reply = MS.claude_cli(msgs, sysp, model=os.environ.get("STUDIO_MODEL", "opus"))
-        try: m = re.search(r"\{[\s\S]*\}", reply); spec = json.loads(m.group(0)); fix = errors(spec, story, recent)
+        try: m = re.search(r"\{[\s\S]*\}", reply); spec = json.loads(m.group(0)); fix = errors(spec, story, recent, slot)
         except Exception as e: spec, fix = None, [f"the reply was not valid JSON ({str(e)[:80]})"]
         if not fix: return spec
         say("sent back:", "; ".join(fix)[:500])
@@ -197,13 +212,33 @@ def write(story, recent):
     raise SystemExit("not made: the script failed its checks six times: " + "; ".join(fix))
 
 
-def make(date, where=None):
+def source(date, slot):
+    """Which Daily a slot tells: 23:30 today's; 09:00 yesterday's; 16:00 the past week's most dramatic (biggest swing of $100,000), never the one 09:00 or the
+    last three 16:00 reels told. -> the source date."""
+    d0 = datetime.date.fromisoformat(date)
+    if slot == "2330": return date
+    if slot == "0900": return (d0 - datetime.timedelta(days=1)).isoformat()
     import make as M
-    data = os.path.join(ROOT, "data", f"{date}.json")
+    used = {x.get("source") for x in state()["days"] if x.get("slot") == "1600"}; best = None
+    for k in range(2, 9):
+        dd = (d0 - datetime.timedelta(days=k)).isoformat(); f = os.path.join(ROOT, "data", f"{dd}.json")
+        if not os.path.exists(f) or not os.path.exists(f.replace(".json", ".research.json")) or dd in list(used)[-3:]: continue
+        try: P = M.day_story(dd, f)["chart"]
+        except (SystemExit, Exception): continue
+        swing = max(P) / min(P)
+        if not best or swing > best[0]: best = (swing, dd)
+    if not best: raise SystemExit("not made: no revealed chart with research in the past week")
+    return best[1]
+
+
+def make(date, where=None, slot="2330"):
+    import make as M
+    src = source(date, slot); data = os.path.join(ROOT, "data", f"{src}.json")
     if not os.path.exists(data): subprocess.run([sys.executable, os.path.join(SRC, "fetch.py"), data], cwd=ROOT, check=True)
-    story = M.day_story(date, data); st = state(); recent = st["days"]
-    spec = json.load(open(os.environ["STUDIO_SPEC"], encoding="utf-8")) if os.environ.get("STUDIO_SPEC") else write(story, recent); d = where or os.path.join(ROOT, "work", f"studio-daily-{date}"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-    reel = to_reel(spec, story, f"daily-{date}"); reel["props"]["when"] = datetime.date.fromisoformat(date).strftime("%b %d").upper().replace(" 0", " "); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
+    if slot != "2330": os.environ["EXPLAINER_DAY"] = M.day_word(src) if src != (datetime.date.fromisoformat(date) - datetime.timedelta(days=1)).isoformat() else "Yesterday's"
+    story = M.day_story(src, data); st = state(); recent = [x for x in st["days"] if x.get("slot", "2330") == slot] or st["days"]
+    spec = json.load(open(os.environ["STUDIO_SPEC"], encoding="utf-8")) if os.environ.get("STUDIO_SPEC") else write(story, recent, slot); d = where or os.path.join(ROOT, "work", f"studio-{slot}-{date}"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    reel = to_reel(spec, story, f"studio-{slot}-{date}", slot); reel["props"]["when"] = datetime.date.fromisoformat(src).strftime("%b %d").upper().replace(" 0", " "); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
     say("written:", spec["angle"], "|", " ".join(spec["say"][:3]))
     os.environ["DAILY_DATA"] = data; os.environ.setdefault("EXPLAINER_EL_SPEED", "0.96")
     ST.voice(d); ST.render(d)
@@ -214,20 +249,21 @@ def make(date, where=None):
     out = os.path.join(d, "out"); shutil.copy(os.path.join(d, "out", "cover.jpg"), out) if False else None
     json.dump({"by": "studio", "note": "the owner, 2026-11-27: keep this style for each daily reel, more imaginative every day", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
     import news_reel as N
-    slot = N.queue_out(out, f"{date}T2330", spec["title"])
-    st["days"].append({"date": date, "angle": spec["angle"], "kinds": [c["kind"] for c in spec["scenes"]], "motif": spec["theme"].get("motif"), "hook": spec["say"][0]}); st["days"] = st["days"][-30:]
+    qs = N.queue_out(out, f"{date}T{slot}", spec["title"])
+    st["days"].append({"date": date, "slot": slot, "source": src, "angle": spec["angle"], "kinds": [c["kind"] for c in spec["scenes"]], "motif": spec["theme"].get("motif"), "hook": spec["say"][0]}); st["days"] = st["days"][-30:]
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, "w", encoding="utf-8"), indent=1)
-    return slot
+    return qs
 
 
-def daily(date):
-    """The auto timer's entry: does nothing once the slot has its reel; three tries a day; -> 0 when the slot is filled."""
-    q = os.path.join(ROOT, "queue", f"{date}T2330")
-    if os.path.exists(os.path.join(q, ".auto")) or os.path.exists(os.path.join(q, "posted.json")): say(f"{date}T2330 already has its reel"); return 0
-    tries = os.path.join(ROOT, "state", f"studio-{date}.tries"); n = int(open(tries).read()) if os.path.exists(tries) else 0
-    if n >= 3: say(f"{date}: tried three times, not made"); return 1
+def daily(date, slot="2330"):
+    """The auto timer's entry: does nothing once the slot has its reel or its time has passed; three tries a slot; -> 0 when the slot is filled."""
+    q = os.path.join(ROOT, "queue", f"{date}T{slot}")
+    if os.path.exists(os.path.join(q, ".auto")) or os.path.exists(os.path.join(q, "posted.json")): say(f"{date}T{slot} already has its reel"); return 0
+    if slot != "2330" and datetime.datetime.utcnow().strftime("%Y-%m-%dT%H%M") > f"{date}T{slot}": say(f"{date}T{slot} has passed"); return 0
+    tries = os.path.join(ROOT, "state", f"studio-{date}" + ("" if slot == "2330" else f"-{slot}") + ".tries"); n = int(open(tries).read()) if os.path.exists(tries) else 0
+    if n >= 3: say(f"{date}T{slot}: tried three times, not made"); return 1
     os.makedirs(os.path.dirname(tries), exist_ok=True); open(tries, "w").write(str(n + 1))
-    make(date); return 0
+    make(date, slot=slot); return 0
 
 
 def demo():
@@ -249,5 +285,11 @@ def demo():
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] == "demo": demo()
-    elif "--dir" in a: print(make(a[0], a[a.index("--dir") + 1]))
-    else: sys.exit(daily(a[0]))
+    elif a[0] == "promos":                   # (the auto timer: the day's 09:00 and 16:00, each in its own twist)
+        rc = 0
+        for sl in ("0900", "1600"):
+            try: rc |= daily(a[1], sl)
+            except SystemExit as e: say(f"{a[1]}T{sl}:", e); rc = 1
+        sys.exit(rc)
+    elif "--dir" in a: print(make(a[0], a[a.index("--dir") + 1], a[a.index("--slot") + 1] if "--slot" in a else "2330"))
+    else: sys.exit(daily(a[0], a[a.index("--slot") + 1] if "--slot" in a else "2330"))
