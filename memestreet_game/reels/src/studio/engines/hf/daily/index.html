@@ -93,6 +93,13 @@ html,body{margin:0;background:var(--ink)}
   <div id="caps"></div>
   <div id="vote"></div>
   <div id="flash"></div>
+  <div id="coverl" style="position:absolute;left:0;top:0;width:1080px;height:1920px;display:none">
+    <div id="cv-kick" style="position:absolute;left:0;top:250px;width:1080px;text-align:center;font:800 54px Barlow;letter-spacing:.24em;color:rgba(255,255,255,.85)">MEME STREET</div>
+    <div id="cv-num" style="position:absolute;left:60px;top:330px;width:960px;text-align:center;font:800 132px/1 Barlow;white-space:nowrap;color:#0b0d18;background:var(--gold);border-radius:44px;padding:30px 0 22px;box-shadow:0 30px 70px rgba(0,0,0,.5)"></div>
+    <div id="cv-when" style="position:absolute;left:0;top:560px;width:1080px;text-align:center;font:800 60px Barlow;letter-spacing:.14em;color:#fff"></div>
+    <div id="cv-head" class="head" style="top:1330px;font-size:118px"></div>
+    <div id="cv-url" style="position:absolute;left:0;top:1640px;width:1080px;text-align:center;font:800 50px Barlow;letter-spacing:.1em;color:rgba(255,255,255,.85)">memestreet.net</div>
+  </div>
   <canvas id="grain" width="360" height="640" style="opacity:.10;mix-blend-mode:overlay"></canvas>
 </div>
 <script src="vendor/gsap.min.js"></script>
@@ -279,7 +286,15 @@ function seek(t, cover) {
   // grain (seeded by the frame: the same frame is always the same grain)
   const gc = $('#grain').getContext('2d'), id = gc.createImageData(360, 640), sd = Math.floor(t * 30) * 7.3; for (let i = 0; i < id.data.length; i += 4) { const v2 = hs(i * .013 + sd) * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v2; id.data[i + 3] = 255; } gc.putImageData(id, 0, 0);
 }
-window.addEventListener('hf-seek', e => seek(e.detail.time, e.detail.cover));
+function coverFrame() {             // the thumbnail: WHICH daily chart this is, big, over the whole real chart (the owner, 2026-11-28: "make the thumbnail be more big about the daily chart, and which chart it is")
+  const h = (R.scenes || [])[0] || {}, num = R.number ? 'DAILY CHART #' + R.number : 'THE DAILY CHART';
+  $('#cv-num').textContent = num; $('#cv-when').textContent = (R.when ? R.when + '  ·  ' : '') + 'THE ANSWER';
+  $('#cv-head').innerHTML = `<div>${h.top || ''}</div><div class="l2">${h.bottom || ''}</div>`;
+  ['#beats', '#money', '#caps', '#vote', '#tag', '#gl'].forEach(q => { const e = $(q); if (e) e.style.opacity = '0'; }); $('#coverl').style.display = 'block';
+  cx2.clearRect(0, 0, 1080, 1920); cx2.save(); cx2.translate(0, 300); drawChart(cx2, 0, 1, 1, 0, true); cx2.restore();
+}
+function uncover() { if ($('#coverl').style.display === 'none') return; ['#beats', '#money', '#caps', '#vote', '#tag', '#gl'].forEach(q => { const e = $(q); if (e) e.style.opacity = ''; }); $('#coverl').style.display = 'none'; }
+window.addEventListener('hf-seek', e => { uncover(); seek(e.detail.time, e.detail.cover); if (e.detail.cover) coverFrame(); });
 window.__events = () => EV.filter(e => e[0] >= 0 && e[0] < T).map(e => [+e[0].toFixed(3), e[1]]).sort((a, b) => a[0] - b[0]);
 })();
 </script>

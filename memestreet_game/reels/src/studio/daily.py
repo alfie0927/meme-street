@@ -53,6 +53,24 @@ def money_table(P):
             "end": round(BASE * P[-1] / P[0]), "change_pct": round((P[-1] / P[0] - 1) * 100), "path": [{"at": round(i / n, 3), "value": round(BASE * P[i] / P[0])} for i in pts]}
 
 
+def evidence(slot_end="T2330", days=14):
+    """What the account's own numbers say (the owner, 2026-11-28: "check analytics to see what did well, how it did well, where to
+    improve, and how"): the daily lessons src/learn.py draws from Instagram (state/learned.md), and this slot's last two weeks of
+    reels from the ledger, best hold first, so the writer repeats what held people and drops what lost them."""
+    out = []; f = os.path.join(ROOT, "state", "learned.md")
+    if os.path.exists(f): out.append("WHAT INSTAGRAM'S NUMBERS TAUGHT US (rules drawn daily from every reel's hold, watch time and shares):\n" + open(f, encoding="utf-8").read()[:5000])
+    try: L = json.load(open(os.path.join(ROOT, "state", "reel_ledger.json"), encoding="utf-8"))
+    except Exception: L = {}
+    since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat(); rows = []
+    for r in (L.values() if isinstance(L, dict) else L):
+        if isinstance(r, dict) and str(r.get("slot", "")).endswith(slot_end) and str(r.get("slot", "")) >= since and r.get("hold") is not None: rows.append(r)
+    rows.sort(key=lambda r: -(r.get("hold") or 0))
+    if rows: out.append("THIS SLOT'S RECENT REELS, best hold first (hold = % still watching at 3 s, the account's median is about 58; watched = average share of the reel seen):\n" +
+                        "\n".join(f"- {r.get('slot')}: hold {r.get('hold')}, watched {r.get('watched_pct')}%, views {r.get('views')}, shares {r.get('shares')}, saves {r.get('saved')} | opened: {str(r.get('opening') or r.get('title') or '')[:140]}" for r in rows[:10]) +
+                        "\nKeep what the best ones did in their first 3 seconds; avoid what the worst ones did.")
+    return "\n\n".join(out)
+
+
 def system():
     return ("You write the script and the shot list of one 30 to 45 second vertical reel for Meme Street (memestreet.net), a free daily "
             "game where a visitor gets $100,000 of practice money and two minutes to trade a real stock's chart with its name hidden. "
@@ -65,7 +83,8 @@ def ask(story, recent, example):
     st = story["stock"]; mt = money_table(story["chart"])
     kinds = "\n".join(f"  {k}: {v}" for k, v in KINDS.items())
     rec = "\n".join(f"  {d['date']}: angle \"{d.get('angle')}\", beats {d.get('kinds')}, motif {d.get('motif')}, hook \"{d.get('hook')}\"" for d in recent[-7:]) or "  (none yet)"
-    return ("THE TRUE STORY. Every figure, date, name and claim must come from here, nothing else:\n" + json.dumps({k: story[k] for k in ("stock", "window", "prices", "research")}, indent=1) +
+    ev = evidence()
+    return ((ev + "\n\n" if ev else "") + "THE TRUE STORY. Every figure, date, name and claim must come from here, nothing else:\n" + json.dumps({k: story[k] for k in ("stock", "window", "prices", "research")}, indent=1) +
             "\n\nWHAT THE VIEWER'S $100,000 BECAME (use these figures for 'your money', exactly, with commas: $127,628):\n" + json.dumps(mt) +
             f"\n\nTHE LAST SEVEN DAILY REELS (do something DIFFERENT: another angle, another opening line shape, another mix of beats, another motif):\n{rec}"
             "\n\nBEFORE WRITING, pick tonight's ANGLE: one imaginative way into this story that a stranger has not seen (for example: the group chat "
@@ -184,7 +203,7 @@ def make(date, where=None):
     if not os.path.exists(data): subprocess.run([sys.executable, os.path.join(SRC, "fetch.py"), data], cwd=ROOT, check=True)
     story = M.day_story(date, data); st = state(); recent = st["days"]
     spec = json.load(open(os.environ["STUDIO_SPEC"], encoding="utf-8")) if os.environ.get("STUDIO_SPEC") else write(story, recent); d = where or os.path.join(ROOT, "work", f"studio-daily-{date}"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-    reel = to_reel(spec, story, f"daily-{date}"); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
+    reel = to_reel(spec, story, f"daily-{date}"); reel["props"]["when"] = datetime.date.fromisoformat(date).strftime("%b %d").upper().replace(" 0", " "); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
     say("written:", spec["angle"], "|", " ".join(spec["say"][:3]))
     os.environ["DAILY_DATA"] = data; os.environ.setdefault("EXPLAINER_EL_SPEED", "0.96")
     ST.voice(d); ST.render(d)
