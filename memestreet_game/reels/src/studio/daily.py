@@ -344,6 +344,10 @@ def errors_promo(spec, story, recent, slot):
         if i < len(S):
             for on in [c.get("on")] + [x.get("on") for x in c.get("items", []) + c.get("msgs", []) if isinstance(x, dict)] + [(c.get("stamp") or {}).get("on")]:
                 if on and on not in S[i]: F.append(f"scene {i + 1}: \"on\": \"{on}\" is not a word of its sentence")
+    for c in C:
+        if c.get("kind") == "big" and c.get("to") == BASE and c.get("from") is None: c["from"] = BASE          # ($100,000 is where the money starts: never counted up from 0)
+    for k in ("a", "b", "c"):
+        if (spec.get("choice") or {}).get(k): spec["choice"][k] = re.sub(r"^[ABC][:.)]\s*", "", spec["choice"][k])
     # every figure: the game's, today's 60 days, or the past week's tables
     allowed = set(); txt = json.dumps({"game": story["game"], "past": story["past"], "history": story["history"], "number": story["number"]})
     for m in re.findall(r"\d[\d,]*(?:\.\d+)?", txt): m = m.rstrip(","); allowed.add(m.replace(",", "").rstrip("0").rstrip(".") if "." in m else m.replace(",", ""))

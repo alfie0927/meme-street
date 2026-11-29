@@ -137,10 +137,10 @@ window.__build = function (data) {
   // the vote
   const c = R.choice || {}, v = $('#vote'), vs = (R.vote != null ? t0(R.vote) : T + 9); v.className = 'vote clip'; v.dataset.start = vs; v.dataset.duration = T - vs + 1;
   v.appendChild(el('div', 'kicker', (c.q || 'What would you do?').toUpperCase(), {top: '520px', fontSize: '76px', color: '#fff', letterSpacing: '.04em'}));
-  ['a', 'b', 'c'].filter(k => c[k]).forEach((k, j) => { const o = el('div', 'opt', `<span class="k" style="color:${['#2f7cf6', '#ff3d55', '#21d07a'][j]}">${k.toUpperCase()}</span>${c[k]}`, {top: 700 + j * 190 + 'px', background: ['#2f7cf6', '#ff3d55', '#21d07a'][j]}); v.appendChild(o); tl.from(o, {x: j % 2 ? 1100 : -1100, duration: .45, ease: 'expo.out'}, vs + .2 + j * .14); EV.push([vs + .3 + j * .14, 'pop']); });
+  ['a', 'b', 'c'].filter(k => c[k]).forEach((k, j) => { const o = el('div', 'opt', `<span class="k" style="color:${['#2f7cf6', '#ff3d55', '#21d07a'][j]}">${k.toUpperCase()}</span>${String(c[k]).replace(/^[ABC][:.)]\s*/, '')}`, {top: 700 + j * 190 + 'px', background: ['#2f7cf6', '#ff3d55', '#21d07a'][j]}); v.appendChild(o); tl.from(o, {x: j % 2 ? 1100 : -1100, duration: .45, ease: 'expo.out'}, vs + .2 + j * .14); EV.push([vs + .3 + j * .14, 'pop']); });
   v.appendChild(el('div', 'kicker', 'COMMENT A OR B ↓', {top: '1110px', color: 'var(--gold)', fontSize: '62px'})); v.appendChild(el('div', 'kicker', 'memestreet.net', {top: '1200px', fontSize: '46px', letterSpacing: '.08em'}));
   const mid = el('div', 'kicker', 'NEW MYSTERY CHART AT MIDNIGHT', {top: '400px', color: 'var(--ink)', background: 'var(--gold)', width: '760px', left: '160px', borderRadius: '999px', padding: '14px 0', fontSize: '44px', letterSpacing: '.08em'}); v.appendChild(mid);
-  tl.from(v, {opacity: 0, duration: .35}, vs); tl.from(mid, {scale: 0, duration: .4, ease: 'back.out(2)'}, t0(CUT.length - 1)); EV.push([vs, 'whoosh'], [vs + .9, 'ding'], [t0(CUT.length - 1), 'pop']);
+  tl.from(v, {opacity: 0, duration: .35}, vs); tl.from(mid, {scale: 0, duration: .4, ease: 'back.out(2)'}, t0(CUT.length - 1)); if (R.counter === false) { mid.textContent = "TODAY'S CHART IS LIVE"; }      // (an ad sends them to today's chart, not to midnight) EV.push([vs, 'whoosh'], [vs + .9, 'ding'], [t0(CUT.length - 1), 'pop']);
   $('#tag').textContent = (R.tag || "TODAY'S MYSTERY CHART") + (R.number ? '  ·  DAILY #' + R.number : '');
   setup3d();
 };
