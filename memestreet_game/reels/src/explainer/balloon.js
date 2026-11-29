@@ -54,11 +54,19 @@ const CN = 26, cnt = t => Math.round(HUD.val(t) / B * CN), outs = [];
 { let prev = cnt(0); for (let t = 0; t <= R.T; t += 1 / 30) { const c = cnt(t); if (c < prev) for (let j = prev - 1; j >= c; j--) for (let r = 0; r < 3; r++) outs.push([t + r * .07, outs.length]); prev = c; } }
 outs.forEach(() => { const m = new T3.Mesh(new T3.PlaneGeometry(1.0, .45), bill); scene.add(m); bills.push(m); });
 
-const altAt = t => alt(HUD.val(t)), smooth = t => { let s = 0; for (let i = -4; i <= 4; i++) s += altAt(t + i * .09); return s / 9; };
+const altAt = t => alt(HUD.val(t));
+// smooth curves (the raw daily line zigzags ~8 times a second: a balloon or camera that follows it shakes). A 120 Hz table, box-filtered
+// three times (close to a Gaussian): the balloon over ~0.5 s, the camera over ~1.1 s. The counter and chart above stay exact.
+const HZ = 120, NS = Math.ceil((R.T + 2) * HZ), raw = Float64Array.from({length: NS}, (_, i) => altAt(i / HZ - 1));
+const blur = (a, r) => { let x = a; for (let pass = 0; pass < 3; pass++) { const o = new Float64Array(x.length); let acc = 0, w = 0;
+  for (let i = -r; i < x.length; i++) { if (i + r < x.length) { acc += x[i + r]; w++; } if (i - r - 1 >= 0) { acc -= x[i - r - 1]; w--; } if (i >= 0) o[i] = acc / w; } x = o; } return x; };
+const balS = blur(raw, Math.round(.16 * HZ)), camS = blur(raw, Math.round(.26 * HZ));
+const at = (a, t) => { const x = (t + 1) * HZ, i = Math.max(0, Math.min(NS - 2, Math.floor(x))), f = Math.max(0, Math.min(1, x - i)); return a[i] + (a[i + 1] - a[i]) * f; };
+const smooth = t => at(camS, t);
 function frame(t) {
-  const y = altAt(t), vy = (altAt(t + .08) - altAt(t - .08)) / .16; bal.position.set(Math.sin(t * .4) * .25, y, 0); bal.rotation.y = t * .35; bal.rotation.z = Math.sin(t * .9) * .03;
+  const y = at(balS, t), vy = (at(balS, t + .1) - at(balS, t - .1)) / .2; bal.position.set(Math.sin(t * .4) * .25, y, 0); bal.rotation.y = t * .35; bal.rotation.z = Math.sin(t * .9) * .03;
   const heat = cl(vy / 6); flame.scale.set(1 + heat * .4, .3 + heat * 1.6 + Math.sin(t * 37) * .08 * heat, 1 + heat * .4); flame.visible = heat > .02; glow.intensity = 4 * heat;
-  outs.forEach(([et, i]) => { const m = bills[i], d = t - et; if (d < 0 || d > 3) { m.visible = false; return; } m.visible = true; const y0 = altAt(et) + 1.1;
+  outs.forEach(([et, i]) => { const m = bills[i], d = t - et; if (d < 0 || d > 3) { m.visible = false; return; } m.visible = true; const y0 = at(balS, et) + 1.1;
     m.position.set(Math.sin(i * 1.7) * .5 + Math.sin(d * 2.4 + i) * (.6 + d * .9), y0 + 1.2 * d - 3.4 * d * d * .5 - d * .6, Math.cos(i * 2.1) * .5 + Math.cos(d * 2 + i) * .5 * d); m.rotation.set(d * 5 + i, d * 3.3 + i * .7, d * 2); });
   const cy = smooth(t) + 5.4, a = Math.sin(t * .22) * .18;
   cam.position.set(Math.sin(a) * 37, cy + 1.6 + Math.max(0, 1.4 - t) * 2.2, Math.cos(a) * 37 - Math.max(0, 1.4 - t) * 6); cam.lookAt(0, cy + .9, 0); sky.position.copy(cam.position);      // (frame 0: a small push in from wider, already moving)
