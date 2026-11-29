@@ -1,6 +1,6 @@
 #!/bin/bash
 # Back up the game: the save, the chart file, the money ledger and the game-day price history. Runs every six hours
-# (see setup_server.sh) and keeps two weeks of copies in /var/backups/memestreet. A copy that stays on the same machine
+# (see setup_server.sh) and keeps about two weeks of copies in /var/backups/memestreet (thinned to one a day after three days). A copy that stays on the same machine
 # does not protect against losing the machine: also download them now and then (see deploy/DEPLOY.md, "Backups"), or
 # turn on the provider's own backups.
 set -euo pipefail
@@ -24,6 +24,8 @@ if [ -f "$SRC/history.db" ]; then
     sqlite3 "$SRC/history.db" ".backup '$DEST/$STAMP/history.db'" && gzip -f "$DEST/$STAMP/history.db"
 fi
 
-# keep fourteen days
+# keep every copy of the last three days, then only the midnight copy of each day, back to fifteen days: about 24 copies.
+# (Until 2026-11-29 all sixty were kept: at 215 MB each and growing they filled the 38 GB disk a second time.)
 find "$DEST" -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf {} +
+find "$DEST" -mindepth 1 -maxdepth 1 -type d -mtime +2 ! -name '*-0000' -exec rm -rf {} +
 echo "backup written to $DEST/$STAMP"
