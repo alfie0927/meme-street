@@ -39,17 +39,17 @@ KINDS = {
 COMMON = 'Every beat may also carry "f" (where the YOUR MONEY counter stands when the beat ends: 0 to 1 or "peak"/"low"/"end"), "move" (slam, up, whipL, whipR, flip, drop), "head" (a 1 or 2 line headline, "LINE ONE|LINE TWO") and "stamp": {"text", "on", "color", "y"}.'
 MOTIFS = ["blobs", "grid", "rays", "stripes", "dots", "tape"]
 PRODUCTS = ["camera", "chip", "phone", "laptop", "car", "van", "bottle", "pill", "shoe", "shirt", "game", "food", "box", "none"]      # ("none": a bank, a service, nothing to hold up)
-WAYS = [      # ways into the game for the 09:00 and 16:00 reels; the writer picks one not used in the last 7 of its slot, or invents its own
- "THE PAUSE: tell the chart's story up to its biggest moment, freeze it with a pause beat and a 3-2-1, then show what happened; the vote asks what they chose",
- "TWO OF YOU: two versions of the viewer with $100,000 each, one held, one acted at a real turn; a versus beat for the two results",
- "THE DARE: dare the viewer that they cannot beat a simple rule on this chart (holding, or selling at the first drop); show the rule's real result",
- "THE GROUP CHAT: a chat beat where friends argue buy or sell at a real moment of the chart; who was right",
- "GUESS THE COMPANY: clues from the research one by one (what it makes, a number, an event) while the chart draws; the reveal",
- "THE RECEIPT: what $100,000 bought you at each real turn, printed line by line; the total",
- "THE SPEEDRUN: the whole window told in a fast countdown of dated moments (timeline beat), your money ticking with each",
- "THE BAD ADVICE: a real headline or quote from the research that looked smart then, against what the stock did next",
- "THE ONE DAY: the single biggest day in the window: what happened that day, and your money before and after it",
- "THE HOW-TO: show how a round of the game works with this chart: 60 days shown, two minutes, buy, sell, the reveal; end on today's chart being live",
+WAYS = [      # ways into the game for the 09:00 and 16:00 ads; the writer picks one not used in the last 7, or invents its own
+ "THE 2-MINUTE CHALLENGE: dare the viewer: one real chart, name hidden, $100,000, two minutes; most people panic at the first drop",
+ "POV: it's midnight and a new mystery chart just dropped: what you see, what you do, the reveal",
+ "HOW A ROUND WORKS in 30 seconds: 60 days shown, then 120 to trade, buy and sell, the name at the end",
+ "THE GUESS: show only the shape of a past chart and ask the viewer to guess what happened next; the answer from the real prices",
+ "THE MONTAGE: the past week's mystery charts as quick cuts: what $100,000 became in each, the best and the worst",
+ "THE STREAK: why people come back every day: a new real chart every midnight, your streak, beating yesterday",
+ "PRACTICE BEFORE REAL MONEY: the mistakes real traders pay for, made here with practice money",
+ "THE GROUP CHAT: friends arguing over today's chart before they play; who you side with",
+ "READ THE CHART: one trading idea shown on today's 60 days (a high, a low, a range); then test it on the next 120",
+ "THE LEADERBOARD: what you need to beat: the best and worst results of the past week's charts",
 ]
 SLOTS = {
  "2330": {"tag": None, "cover": "THE ANSWER", "close": "A new mystery chart goes live at midnight.", "twist": "", "words": (95, 120)},
@@ -243,8 +243,29 @@ def source(date, slot):
     return best[1]
 
 
+def promo_story(date):
+    """What an ad may use: the game's rules, today's Daily number and its 60 days BEFORE the game (never what comes next), and the past
+    week's revealed charts with what $100,000 became in each."""
+    import make as M
+    d = json.load(open(os.path.join(ROOT, "data", f"{date}.json"), encoding="utf-8")); g = d.get("game") or {}; rv = g.get("real") or {}; H = g.get("history", 60)
+    hist = [round(c[3] * rv.get("k", 1), 2) for c in (g.get("candles") or [])[:H]]
+    past = []
+    for k in range(1, 9):
+        dd = (datetime.date.fromisoformat(date) - datetime.timedelta(days=k)).isoformat(); f = os.path.join(ROOT, "data", f"{dd}.json")
+        if not os.path.exists(f) or not os.path.exists(f.replace(".json", ".research.json")): continue
+        try: st = M.day_story(dd, f)
+        except (SystemExit, Exception): continue
+        mt = money_table(st["chart"])
+        past.append({"daily": st.get("number"), "date": dd, "company": st["stock"]["name"], "window": f"{st['stock']['start']} to {st['stock']['end']}",
+                     "your_100000": {"peak": mt["peak"]["value"], "low": mt["low"]["value"], "end": mt["end"], "change_pct": mt["change_pct"]}, "headline": (st["research"] or {}).get("headline")})
+    return {"number": d.get("number"), "date": date, "history": hist, "past": past, "day": "Today's",
+            "game": {"site": "memestreet.net", "cash": 100000, "shown_days": 60, "trade_days": 120, "minutes": 2, "new_chart": "every midnight UTC",
+                     "name": "hidden until the end", "money": "practice money, never real", "streaks": "a streak for every day played in a row"}}
+
+
 def make(date, where=None, slot="2330"):
     import make as M
+    if slot != "2330": return make_promo(date, where, slot)
     src = source(date, slot); data = os.path.join(ROOT, "data", f"{src}.json")
     if not os.path.exists(data): subprocess.run([sys.executable, os.path.join(SRC, "fetch.py"), data], cwd=ROOT, check=True)
     if slot != "2330": os.environ["EXPLAINER_DAY"] = M.day_word(src) if src != (datetime.date.fromisoformat(date) - datetime.timedelta(days=1)).isoformat() else "Yesterday's"
@@ -265,6 +286,103 @@ def make(date, where=None, slot="2330"):
     st["days"].append({"date": date, "slot": slot, "source": src, "way": spec.get("way"), "angle": spec["angle"], "kinds": [c["kind"] for c in spec["scenes"]], "motif": spec["theme"].get("motif"), "hook": spec["say"][0]}); st["days"] = st["days"][-30:]
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, "w", encoding="utf-8"), indent=1)
     return qs
+
+
+def ask_promo(story, recent, slot):
+    kinds = "\n".join(f"  {k}: {v}" for k, v in KINDS.items() if k not in ("name", "product"))
+    rec = "\n".join(f"  {d['date']} {d.get('slot')}: way \"{d.get('way')}\", hook \"{d.get('hook')}\", beats {d.get('kinds')}, motif {d.get('motif')}" for d in recent[-10:]) or "  (none yet)"
+    ev = evidence(slot_end="T" + slot)
+    return ((ev + "\n\n" if ev else "") +
+            "MEME STREET, THE GAME (every claim about it must be one of these):\n" + json.dumps(story["game"]) +
+            f"\n\nTODAY'S MYSTERY CHART: Daily #{story['number']}, live now. You may show only its 60 days BEFORE the game (never what comes next, never its name): " + json.dumps(story["history"]) +
+            "\n\nTHE PAST WEEK'S REVEALED CHARTS (real; usable as examples, with these exact figures for $100,000):\n" + json.dumps(story["past"], indent=1) +
+            f"\n\nTHE LAST ADS (do something DIFFERENT: another way in, another hook shape, another mix of beats, another motif):\n{rec}" +
+            "\n\nTHIS IS AN AD FOR MEME STREET, not the story of one chart. Its one job: make a stranger who likes money, markets or games want to play "
+            "today's chart. It can be anything that shows the game and the charts: a challenge, a POV, how a round works, a montage of the week, a dare, the streak... "
+            "Pick tonight's WAY IN (\"way\": a few words; \"tag\": the header, at most 16 letters): one of these, or invent a better one, never one used in the last seven days:\n" +
+            "\n".join("  - " + w for w in WAYS) +
+            "\n\nTHE BEATS (one a sentence; sentence i is scene i):\n" + kinds + "\n" + COMMON +
+            "\n  A \"chart\" beat in an ad draws TODAY's 60 days (from 0 to 1); never invent a line.\n"
+            "\nWRITE JSON only:\n"
+            '{"way", "tag", "title" (8 to 14 words), "brand_color": "#2f7cf6" or another bright colour, "product": "none", "theme": {"motif": one of ' + ", ".join(MOTIFS) + ', "ink", "glow", "glow2"},\n'
+            ' "hook": {"context", "lean", "snapback" (sentences 1 to 3 word for word), "text": "LINE ONE|LINE TWO" (frame 0, at most six words), "visual"},\n'
+            ' "say": [8 to 12 sentences], "scenes": [one beat per sentence], "choice": {"q", "a", "b"}, "caption", "music"}\n'
+            "THE RULES:\n- Scene 1 is \"hook\" (its big number is $100,000: the practice money). Sentences 1 to 3 are the Triple Hook about the VIEWER (their money, their nerve, their guess).\n"
+            "- At least four different kinds of beat; a \"chart\" beat at least once. The last two scenes are \"blank\": the second to last sentence is the vote (a question), the last is, word for word: \"" + SLOTS[slot]["close"] + "\"\n"
+            "- 70 to 100 words. Plain words. Never name today's company; past companies may be named. No invented numbers, players, results or reviews.\n")
+
+
+def errors_promo(spec, story, recent, slot):
+    F = []; S = spec.get("say") or []; C = spec.get("scenes") or []
+    for k in ("way", "title", "hook", "say", "scenes", "choice", "theme"):
+        if not spec.get(k): F.append(f"no {k}")
+    if F: return F
+    if len(S) != len(C): F.append(f"{len(S)} sentences but {len(C)} scenes")
+    if not 8 <= len(S) <= 12: F.append(f"{len(S)} sentences: write 8 to 12")
+    n = sum(len(x.split()) for x in S)
+    if not 70 <= n <= 100: F.append(f"{n} words: write 70 to 100")
+    kinds = [c.get("kind") for c in C]
+    if kinds and kinds[0] != "hook": F.append("scene 1 is the hook beat")
+    if "chart" not in kinds: F.append("no chart beat")
+    if len(kinds) > 1 and (kinds[-1] != "blank" or kinds[-2] != "blank"): F.append("the last two scenes are blank")
+    if len(set(kinds) - {"blank"}) < 4: F.append("use at least four kinds of beat")
+    for i, k in enumerate(kinds):
+        if k not in KINDS: F.append(f"scene {i + 1}: no beat called {k}")
+    if S and S[-1].strip() != SLOTS[slot]["close"]: F.append(f'the last sentence is "{SLOTS[slot]["close"]}"')
+    if len(S) > 1 and not S[-2].strip().endswith("?"): F.append("the second to last sentence is the vote: a question")
+    if any(str(d.get("way", "")).lower() == str(spec.get("way")).lower() for d in recent[-7:]): F.append("this way in was used in the last seven days")
+    if (spec.get("theme") or {}).get("motif") not in MOTIFS: F.append("theme.motif is one of " + ", ".join(MOTIFS))
+    for i, c in enumerate(C):
+        if i < len(S):
+            for on in [c.get("on")] + [x.get("on") for x in c.get("items", []) + c.get("msgs", []) if isinstance(x, dict)] + [(c.get("stamp") or {}).get("on")]:
+                if on and on not in S[i]: F.append(f"scene {i + 1}: \"on\": \"{on}\" is not a word of its sentence")
+    # every figure: the game's, today's 60 days, or the past week's tables
+    allowed = set(); txt = json.dumps({"game": story["game"], "past": story["past"], "history": story["history"], "number": story["number"]})
+    for m in re.findall(r"\d[\d,]*(?:\.\d+)?", txt): m = m.rstrip(","); allowed.add(m.replace(",", "").rstrip("0").rstrip(".") if "." in m else m.replace(",", ""))
+    seen = [x for t in S for x in re.findall(r"\d[\d,]*(?:\.\d+)?", t)]
+    for c in C: seen += re.findall(r"\d[\d,]*(?:\.\d+)?", re.sub(r"#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)", "", json.dumps({k: v for k, v in c.items() if k not in ("f", "from", "to", "y", "max", "dec")}, ensure_ascii=False)))
+    bad = sorted({x for x in seen if (lambda v: not (v in allowed or v.rstrip("0").rstrip(".") in allowed or float(v) <= 12 or 1990 <= float(v) <= 2035))(x.rstrip(",").replace(",", ""))})
+    if bad: F.append("these figures are not real ones from the game or the tables: " + ", ".join(bad[:8]))
+    r = promo_reel(spec, story, "x", slot); F += [f for f in ST.lint(r)[0] if "seconds" not in f and "context is not in the first six" not in f]
+    return F
+
+
+def promo_reel(spec, story, name, slot):
+    c = spec.get("choice") or {}
+    return {"name": name, "slot": slot, "engine": "hf", "entry": "daily/index.html", "style": "ad: " + str(spec.get("way")), "title": spec["title"], "brands": [{"name": "Meme Street", "color": spec.get("brand_color", "#2f7cf6")}],
+            "hook": spec["hook"], "say": spec["say"], "choice": c, "music": spec.get("music") or "Fun and Games", "tail": 1.0, "cover": {"t": 1.2}, "tags": "#stocks #trading #stockmarket #daytrading #MemeStreet",
+            "caption": (spec.get("caption") or spec["title"]) + f"\nToday's mystery chart (Daily #{story['number']}) is live: memestreet.net",
+            "props": {"prices": story["history"], "dates": [story["date"], story["date"]], "name": "MEME STREET", "color": spec.get("brand_color", "#2f7cf6"), "number": story["number"], "product": "none",
+                      "label": "", "tag": str(spec.get("tag") or "MEME STREET").upper()[:16], "coverTag": "LIVE NOW · PLAY IT", "coverHead": f"DAILY CHART #{story['number']} IS LIVE", "counter": False, "vote": len(spec["say"]) - 2, "base": BASE,
+                      "theme": spec.get("theme") or {}, "scenes": spec["scenes"], "when": datetime.date.fromisoformat(story["date"]).strftime("%b %d").upper().replace(" 0", " ")}}
+
+
+def make_promo(date, where, slot):
+    import make_spec as MS
+    story = promo_story(date); st = state(); recent = [x for x in st["days"] if x.get("slot") in ("0900", "1600")]
+    msgs = [{"role": "user", "content": ask_promo(story, recent, slot)}]; sysp = system(); fix = []
+    for k in range(6):
+        reply = MS.claude_cli(msgs, sysp, model=os.environ.get("STUDIO_MODEL", "opus"))
+        try: spec = json.loads(re.search(r"\{[\s\S]*\}", reply).group(0)); fix = errors_promo(spec, story, recent, slot)
+        except Exception as e: spec, fix = None, [f"the reply was not valid JSON ({str(e)[:80]})"]
+        if not fix: break
+        say("sent back:", "; ".join(fix)[:500])
+        msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": "Sent back. Fix only these, keep the rest, reply with the whole JSON again: " + "; ".join(fix)}]
+    if fix: raise SystemExit("not made: the ad failed its checks six times: " + "; ".join(fix))
+    d = where or os.path.join(ROOT, "work", f"studio-{slot}-{date}"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    reel = promo_reel(spec, story, f"studio-{slot}-{date}", slot); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
+    say("written:", spec["way"], "|", " ".join(spec["say"][:3]))
+    os.environ.pop("DAILY_DATA", None); os.environ.setdefault("EXPLAINER_EL_SPEED", "0.96")
+    ST.voice(d); ST.render(d)
+    import sound as SN
+    SN.mix(d); ST.pack(d); res = ST.check(d)
+    if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"] + res["script"]["faults"]))
+    if where: return d
+    out = os.path.join(d, "out"); json.dump({"by": "studio", "note": "the owner, 2026-11-29: the 9am and 4pm are ads for Meme Street, a different way in every day, in the daily's style"}, open(os.path.join(out, "approved.json"), "w"))
+    import news_reel as N
+    qs = N.queue_out(out, f"{date}T{slot}", spec["title"])
+    st["days"].append({"date": date, "slot": slot, "way": spec.get("way"), "kinds": [c["kind"] for c in spec["scenes"]], "motif": spec["theme"].get("motif"), "hook": spec["say"][0]}); st["days"] = st["days"][-40:]
+    json.dump(st, open(STATE, "w", encoding="utf-8"), indent=1); return qs
 
 
 def daily(date, slot="2330"):

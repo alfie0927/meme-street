@@ -263,7 +263,7 @@ function seek(t, cover) {
   if (cover) v = R.base || 100000;
   const chg = v / (R.base || 100000) - 1, col = chg >= 0 ? '#21d07a' : '#ff3d55'; m.querySelector('.val').textContent = money(v); m.querySelector('.val').style.color = Math.abs(chg) < .005 ? '#fff' : col;
   const ch = m.querySelector('.chg'); ch.textContent = (chg >= 0 ? '+' : '') + Math.round(chg * 100) + '%'; ch.style.background = Math.abs(chg) < .005 ? 'rgba(255,255,255,.14)' : col; ch.style.color = Math.abs(chg) < .005 ? '#fff' : '#0b0d18';
-  m.style.transform = `translateX(-50%) scale(${s.kind === 'hook' && !cover ? 0 : 1})`; m.style.visibility = s.kind === 'hook' && !cover ? 'hidden' : 'visible';
+  m.style.transform = `translateX(-50%) scale(${s.kind === 'hook' && !cover ? 0 : 1})`; m.style.visibility = (s.kind === 'hook' && !cover) || R.counter === false ? 'hidden' : 'visible';      // (an ad has no running money)
   // the hook's own big number follows the same money
   if (s.kind === 'hook' && B.parts.num) { B.parts.num.textContent = money(v); B.parts.num.style.color = v < (R.base || 100000) * .9995 ? '#ff3d55' : v > (R.base || 100000) * 1.0005 ? '#21d07a' : '#fff'; const p = ss(cl(t / .4)); B.parts.big.style.transform = `scale(${cover ? 1 : lerp(.86, 1, p) * (crash != null && t > crash && t < crash + .2 ? 1.08 : 1)})`;
     B.parts.hd.style.transform = `translateY(${cover ? 0 : (1 - eo(t / .35)) * -40}px)`; B.parts.hd.style.opacity = 1; }
@@ -295,7 +295,7 @@ function seek(t, cover) {
 }
 function coverFrame() {             // the thumbnail: WHICH daily chart this is, big, over the whole real chart (the owner, 2026-11-28: "make the thumbnail be more big about the daily chart, and which chart it is")
   const h = (R.scenes || [])[0] || {}, num = R.number ? 'DAILY CHART #' + R.number : 'THE DAILY CHART';      // (a promo names its twist: R.coverTag)
-  $('#cv-num').textContent = num; $('#cv-when').textContent = (R.when ? R.when + '  ·  ' : '') + (R.coverTag || 'THE ANSWER');
+  $('#cv-num').textContent = R.coverHead || num; if (R.coverHead) $('#cv-num').style.fontSize = '104px'; $('#cv-when').textContent = (R.when ? R.when + '  ·  ' : '') + (R.coverTag || 'THE ANSWER');
   $('#cv-head').innerHTML = `<div>${h.top || ''}</div><div class="l2">${h.bottom || ''}</div>`;
   ['#beats', '#money', '#caps', '#vote', '#tag', '#gl'].forEach(q => { const e = $(q); if (e) e.style.opacity = '0'; }); $('#coverl').style.display = 'block';
   cx2.clearRect(0, 0, 1080, 1920); cx2.save(); cx2.translate(0, 300); drawChart(cx2, 0, 1, 1, 0, true); cx2.restore();
