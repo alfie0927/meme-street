@@ -156,7 +156,7 @@ def numbers_ok(spec, story):
 
 
 def errors(spec, story, recent, slot="2330"):
-    F = []; S = spec.get("say") or []; C = spec.get("scenes") or []; st = story["stock"]; name = st["name"].split(" (")[0]
+    norm_scenes(spec); F = []; S = spec.get("say") or []; C = spec.get("scenes") or []; st = story["stock"]; name = st["name"].split(" (")[0]
     for k in ("angle", "title", "hook", "say", "scenes", "choice", "theme", "product"):
         if not spec.get(k): F.append(f"no {k}")
     if F: return F
@@ -312,8 +312,15 @@ def ask_promo(story, recent, slot):
             "- 70 to 100 words. Plain words. Never name today's company; past companies may be named. No invented numbers, players, results or reviews.\n")
 
 
+def norm_scenes(spec):
+    """The writer sometimes names a beat's kind "type" or "beat": the same thing."""
+    for c in spec.get("scenes") or []:
+        if isinstance(c, dict) and not c.get("kind"): c["kind"] = c.pop("type", None) or c.pop("beat", None)
+    return spec
+
+
 def errors_promo(spec, story, recent, slot):
-    F = []; S = spec.get("say") or []; C = spec.get("scenes") or []
+    norm_scenes(spec); F = []; S = spec.get("say") or []; C = spec.get("scenes") or []
     for k in ("way", "title", "hook", "say", "scenes", "choice", "theme"):
         if not spec.get(k): F.append(f"no {k}")
     if F: return F
