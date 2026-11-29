@@ -29,8 +29,9 @@ const bG = new T3.BoxGeometry(2.6, .018, 1.12), bMats = [M('#c9d9bd'), M('#c9d9b
 const MAXB = 150, UNIT = 10, bills = [];      // (each bill is $10 of the $1,000: a real tower that grows and shrinks)
  for (let i = 0; i < MAXB; i++) { const b = new T3.Mesh(bG, bMats); b.castShadow = b.receiveShadow = true; b.userData.rest = [(hs(i) - .5) * .06, .01 + i * .021, (hs(i + 9) - .5) * .05, (hs(i + 3) - .5) * .08]; scene.add(b); bills.push(b); }
 // the value along the run
-const P = R.prices, n = P.length - 1, valAt = t => { const k = cl((t - R.run[0]) / (R.run[1] - R.run[0])) * n, i = Math.floor(k), f = k - i; return 1000 * (P[i] + ((P[Math.min(n, i + 1)] || P[i]) - P[i]) * f) / P[0]; };
-const countAt = t => Math.max(1, Math.min(MAXB, Math.round(valAt(t) / UNIT)));
+const BASE = R.base || 1000, SB = R.startBills || 100;      // (the start in dollars, and how many bills stand for it: fewer when the stock triples, so the tower stays in frame)
+const P = R.prices, n = P.length - 1, valAt = t => { const k = cl((t - R.run[0]) / (R.run[1] - R.run[0])) * n, i = Math.floor(k), f = k - i; return BASE * (P[i] + ((P[Math.min(n, i + 1)] || P[i]) - P[i]) * f) / P[0]; };
+const countAt = t => Math.max(1, Math.min(MAXB, Math.round(valAt(t) / BASE * SB)));
 // when did each bill arrive and when did it go (from the count over time): a bill i is present while count > i
 const STEP = 1 / 30, events = []; { let prev = countAt(0); for (let t = 0; t <= R.T; t += STEP) { const c = countAt(t); if (c !== prev) { if (c > prev) for (let i = prev; i < c; i++) events.push([i, t, 'in']); else for (let i = prev - 1; i >= c; i--) events.push([i, t, 'out']); prev = c; } } }
 function billState(i, t) { let st = i < countAt(0) ? ['here', -9] : ['gone', -9]; for (const [j, et, k] of events) { if (et > t) break; if (j === i) st = [k === 'in' ? 'here' : 'gone', et, k]; } return st; }
@@ -51,20 +52,20 @@ function frame(t) {
   // the chart, small, top, drawing as it goes
   const k = cl((t - R.run[0]) / (R.run[1] - R.run[0])) * n, lo = Math.min(...P), hi = Math.max(...P), cx = 120, cy = 430, cw = 840, ch = 300;
   ox.fillStyle = 'rgba(10,8,6,.72)'; ox.beginPath(); ox.roundRect(cx - 30, cy - 30, cw + 60, ch + 60, 28); ox.fill();
-  ox.lineWidth = 7; ox.lineJoin = 'round'; ox.strokeStyle = valAt(t) >= 1000 ? '#2bd47d' : '#ff4d5e'; ox.beginPath(); for (let i = 0; i <= Math.floor(k); i++) { const x = cx + i / n * cw, y = cy + ch - (P[i] - lo) / (hi - lo) * ch; i ? ox.lineTo(x, y) : ox.moveTo(x, y); } ox.stroke();
+  ox.lineWidth = 7; ox.lineJoin = 'round'; ox.strokeStyle = valAt(t) >= BASE ? '#2bd47d' : '#ff4d5e'; ox.beginPath(); for (let i = 0; i <= Math.floor(k); i++) { const x = cx + i / n * cw, y = cy + ch - (P[i] - lo) / (hi - lo) * ch; i ? ox.lineTo(x, y) : ox.moveTo(x, y); } ox.stroke();
   ox.fillStyle = '#ffd23f'; ox.font = `800 34px ${F}`; ox.textAlign = 'left'; ox.fillText('MYSTERY STOCK', cx, cy - 2);
   // the counter
-  const v = valAt(t), up = v >= 1000; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineJoin = 'round';
+  const v = valAt(t), up = v >= BASE; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineJoin = 'round';
   const s = '$' + Math.round(v).toLocaleString('en-US'); ox.font = `900 150px ${F}`; ox.lineWidth = 26; ox.strokeStyle = '#000'; ox.strokeText(s, 540, 230); ox.fillStyle = up ? '#2bd47d' : '#ff4d5e'; ox.fillText(s, 540, 230);
   // the hook and captions
-  if (t < 2.6) { const p = back(cl(t / .25)); ox.save(); ox.translate(540, 1500); ox.scale(p, p); ox.font = `900 88px ${F}`; ox.lineWidth = 18; ox.strokeStyle = '#000'; ['I PUT $1,000', 'IN THIS STOCK'].forEach((l, i) => { ox.strokeText(l, 0, i * 104); ox.fillStyle = i ? '#ffd23f' : '#fff'; ox.fillText(l, 0, i * 104); }); ox.restore(); }
+  if (t < 2.6) { const p = back(cl(t / .25)); ox.save(); ox.translate(540, 1500); ox.scale(p, p); ox.font = `900 88px ${F}`; ox.lineWidth = 18; ox.strokeStyle = '#000'; (R.hook || ['I PUT $1,000', 'IN THIS STOCK']).forEach((l, i) => { ox.strokeText(l, 0, i * 104); ox.fillStyle = i ? '#ffd23f' : '#fff'; ox.fillText(l, 0, i * 104); }); ox.restore(); }
   const cap = (R.caps || []).find(q => t >= q.t0 && t < q.t1); if (cap) { const p = back(cl((t - cap.t0) / .2)); ox.save(); ox.translate(540, 1540); ox.scale(p, p); ox.font = `900 ${cap.size || 92}px ${F}`; ox.lineWidth = 18; ox.strokeStyle = '#000'; ox.strokeText(cap.text, 0, 0); ox.fillStyle = cap.hot ? '#ffd23f' : '#fff'; ox.fillText(cap.text, 0, 0); ox.restore(); }
   const E = R.end; if (E && t >= E.t) { const a = cl((t - E.t) / .3); ox.fillStyle = `rgba(8,6,4,${.9 * a})`; ox.fillRect(0, 0, W, H); ox.globalAlpha = a; ox.font = `900 76px ${F}`; ox.fillStyle = '#fff'; ox.fillText('IT WAS', 540, 640);
     ox.font = `900 ${Math.round(124 * back(cl((t - E.t - .15) / .3)))}px ${F}`; ox.lineWidth = 20; ox.strokeStyle = '#000'; ox.strokeText(R.name, 540, 780); ox.fillStyle = '#ffd23f'; ox.fillText(R.name, 540, 780);
     ox.font = `800 50px ${F}`; ox.fillStyle = '#fff'; E.lines.forEach((l, i) => ox.fillText(l, 540, 960 + i * 80)); ox.fillStyle = '#4cc3cc'; ox.beginPath(); ox.roundRect(190, 1260, 700, 130, 65); ox.fill(); ox.fillStyle = '#04161a'; ox.font = `900 64px ${F}`; ox.fillText('memestreet.net', 540, 1328); ox.globalAlpha = 1; }
 }
 function cover() { const C = R.cover || {}; frame(C.t || 8); ox.clearRect(0, 1350, W, 570); ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineJoin = 'round'; ox.font = `900 120px ${F}`; ox.lineWidth = 24; ox.strokeStyle = '#000';
-  ox.save(); ox.translate(540, 1520); ox.rotate(-.04); ox.strokeText('WATCH MY', 0, 0); ox.fillStyle = '#fff'; ox.fillText('WATCH MY', 0, 0); ox.strokeText('$1,000 BURN', 0, 140); ox.fillStyle = '#ff4d5e'; ox.fillText('$1,000 BURN', 0, 140); ox.restore(); }
+  ox.save(); ox.translate(540, 1520); ox.rotate(-.04); const CL = R.coverLines || ['WATCH MY', '$1,000 BURN']; ox.strokeText(CL[0], 0, 0); ox.fillStyle = '#fff'; ox.fillText(CL[0], 0, 0); ox.strokeText(CL[1], 0, 140); ox.fillStyle = R.coverColor || '#ff4d5e'; ox.fillText(CL[1], 0, 140); ox.restore(); }
 window.render = t => window.__coverOn ? cover() : frame(t);
 window.overlaps = () => [];
 window.ready = document.fonts.load(`900 40px ${F}`).then(() => document.fonts.load(`800 40px ${F}`)).then(() => { billT.needsUpdate = true; frame(0); return true; });

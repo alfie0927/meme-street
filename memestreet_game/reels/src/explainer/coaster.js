@@ -83,11 +83,11 @@ function frame(t) {
   ox.font = `800 34px ${F}`; ox.fillStyle = '#ffd23f'; ox.textAlign = 'center'; ox.fillText('MYSTERY STOCK', 540, 170); ox.font = `900 84px ${F}`; ox.fillStyle = '#fff'; ox.fillText('$' + pr.toFixed(2), 540, 250);
   ox.font = `900 44px ${F}`; ox.fillStyle = up ? green : red; ox.fillText((up ? '+' : '') + Math.round(ch) + '%', 540, 296); ox.restore();
   const cap = (R.caps || []).find(q => t >= q.t0 && t < q.t1); if (cap) { const pp = back(cl((t - cap.t0) / .18)); ox.save(); ox.translate(540, 1500); ox.scale(pp, pp); big(cap.text, 0, 0, cap.size || 96, cap.hot ? '#ffd23f' : '#fff'); ox.restore(); }
-  if (t < 3.2) { big('POV:', 540, 440, 84, '#fff'); big('THIS STOCK IS A', 540, 545, 74, '#fff'); big('ROLLERCOASTER', 540, 655, 108, '#ffd23f'); }
+  if (t < 3.2) { const HK = R.hook || ['POV:', 'THIS STOCK IS A', 'ROLLERCOASTER']; big(HK[0], 540, 440, 84, '#fff'); big(HK[1], 540, 545, 74, '#fff'); big(HK[2], 540, 655, 108, '#ffd23f'); }
   const E = R.end; if (E && t >= E.t) { const a = cl((t - E.t) / .3); ox.fillStyle = `rgba(6,6,14,${.9 * a})`; ox.fillRect(0, 0, W, H); ox.globalAlpha = a; big('IT WAS', 540, 640, 76, '#fff'); big(E.name, 540, 770, 120 * back(cl((t - E.t - .15) / .3)), '#ffd23f');
     E.lines.forEach((l, i) => big(l, 540, 960 + i * 90, 50, '#fff')); ox.fillStyle = '#4cc3cc'; ox.beginPath(); ox.roundRect(190, 1260, 700, 130, 65); ox.fill(); big('memestreet.net', 540, 1327, 68, '#04161a', 'rgba(0,0,0,0)'); ox.globalAlpha = 1; }
 }
-function cover() { const C = R.cover || {}; frame(C.t || 9); ox.clearRect(0, 330, W, 1590); ox.fillStyle = 'rgba(0,0,0,.18)'; ox.fillRect(0, 0, W, H); big('YOU BOUGHT', 540, 1380, 120, '#fff', '#000', -.04); big('AT THE TOP', 540, 1530, 130, '#ff4d5e', '#000', -.04); }
+function cover() { const C = R.cover || {}; frame(C.t || 9); ox.clearRect(0, 330, W, 1590); ox.fillStyle = 'rgba(0,0,0,.18)'; ox.fillRect(0, 0, W, H); const CL = R.coverLines || ['YOU BOUGHT', 'AT THE TOP']; big(CL[0], 540, 1380, 120, '#fff', '#000', -.04); big(CL[1], 540, 1530, 130, R.coverColor || '#ff4d5e', '#000', -.04); }
 window.render = t => window.__coverOn ? cover() : frame(t);
 window.overlaps = () => [];
 window.ready = document.fonts.load(`900 40px ${F}`).then(() => document.fonts.load(`800 40px ${F}`)).then(() => { frame(0); return true; });
