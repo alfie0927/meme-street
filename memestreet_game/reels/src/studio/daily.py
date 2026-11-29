@@ -380,7 +380,9 @@ def make_promo(date, where, slot):
     reel = promo_reel(spec, story, f"studio-{slot}-{date}", slot); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
     say("written:", spec["way"], "|", " ".join(spec["say"][:3]))
     os.environ.pop("DAILY_DATA", None); os.environ["EXPLAINER_EL_SPEED"] = os.environ.get("STUDIO_AD_SPEED", "1.04")      # (an ad reads a little brisker than the daily's story)
-    ST.voice(d); ST.render(d)
+    ST.voice(d)
+    if os.environ.get("STUDIO_STOP") == "voice": return d          # (to film on a faster machine: studio.py render there, then finish())
+    ST.render(d)
     import sound as SN
     SN.mix(d); ST.pack(d); res = ST.check(d)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"] + res["script"]["faults"]))
