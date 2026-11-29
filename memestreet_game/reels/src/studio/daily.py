@@ -309,6 +309,7 @@ def ask_promo(story, recent, slot):
             ' "say": [8 to 12 sentences], "scenes": [one beat per sentence], "choice": {"q", "a", "b"}, "caption", "music"}\n'
             "THE RULES:\n- Scene 1 is \"hook\" (its big number is $100,000: the practice money). Sentences 1 to 3 are the Triple Hook about the VIEWER (their money, their nerve, their guess).\n"
             "- At least four different kinds of beat; a \"chart\" beat at least once. The last two scenes are \"blank\": the second to last sentence is the vote (a question), the last is, word for word: \"" + SLOTS[slot]["close"] + "\"\n"
+            "- Never the same charts, companies or examples as the ads of the last two days (listed above), and a different kind of idea from them: if they used the past week's results, do not.\n"
             "- 60 to 85 words (about 32 seconds). Plain words. Never name today's company; past companies may be named. No invented numbers, players, results or reviews.\n")
 
 
