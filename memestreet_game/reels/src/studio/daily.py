@@ -53,10 +53,10 @@ WAYS = [      # ways into the game for the 09:00 and 16:00 ads; the writer picks
 ]
 SLOTS = {
  "2330": {"tag": None, "cover": "THE ANSWER", "close": "A new mystery chart goes live at midnight.", "twist": "", "words": (95, 120)},
- "0900": {"tag": None, "cover": None, "close": "Today's mystery chart is live on Meme Street now.", "words": (70, 100),
+ "0900": {"tag": None, "cover": None, "close": "Today's mystery chart is live on Meme Street now.", "words": (60, 85),
           "twist": "THIS IS A PROMO (09:00): it tells an already revealed chart in the daily's style, as a NEW WAY of getting a stranger to play Meme Street. Pick tonight's WAY IN "
                    "(write it as \"way\", a few words, and give it a short \"tag\" for the header, at most 16 letters): one from this list, or invent a better one; never one this slot used in the last seven days:\n" },
- "1600": {"tag": None, "cover": None, "close": "Today's mystery chart is live on Meme Street now.", "words": (70, 100),
+ "1600": {"tag": None, "cover": None, "close": "Today's mystery chart is live on Meme Street now.", "words": (60, 85),
           "twist": "THIS IS A PROMO (16:00): it tells an already revealed chart in the daily's style, as a NEW WAY of getting a stranger to play Meme Street. Pick tonight's WAY IN "
                    "(write it as \"way\", a few words, and give it a short \"tag\" for the header, at most 16 letters): one from this list, or invent a better one; never one this slot or the 09:00 used in the last seven days:\n" },
 }
@@ -309,7 +309,7 @@ def ask_promo(story, recent, slot):
             ' "say": [8 to 12 sentences], "scenes": [one beat per sentence], "choice": {"q", "a", "b"}, "caption", "music"}\n'
             "THE RULES:\n- Scene 1 is \"hook\" (its big number is $100,000: the practice money). Sentences 1 to 3 are the Triple Hook about the VIEWER (their money, their nerve, their guess).\n"
             "- At least four different kinds of beat; a \"chart\" beat at least once. The last two scenes are \"blank\": the second to last sentence is the vote (a question), the last is, word for word: \"" + SLOTS[slot]["close"] + "\"\n"
-            "- 70 to 100 words. Plain words. Never name today's company; past companies may be named. No invented numbers, players, results or reviews.\n")
+            "- 60 to 85 words (about 32 seconds). Plain words. Never name today's company; past companies may be named. No invented numbers, players, results or reviews.\n")
 
 
 def norm_scenes(spec):
@@ -327,7 +327,7 @@ def errors_promo(spec, story, recent, slot):
     if len(S) != len(C): F.append(f"{len(S)} sentences but {len(C)} scenes")
     if not 8 <= len(S) <= 12: F.append(f"{len(S)} sentences: write 8 to 12")
     n = sum(len(x.split()) for x in S)
-    if not 70 <= n <= 100: F.append(f"{n} words: write 70 to 100")
+    if not 60 <= n <= 85: F.append(f"{n} words: write 60 to 85 (about 32 seconds)")
     kinds = [c.get("kind") for c in C]
     if kinds and kinds[0] != "hook": F.append("scene 1 is the hook beat")
     if "chart" not in kinds: F.append("no chart beat")
@@ -379,7 +379,7 @@ def make_promo(date, where, slot):
     d = where or os.path.join(ROOT, "work", f"studio-{slot}-{date}"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     reel = promo_reel(spec, story, f"studio-{slot}-{date}", slot); json.dump(reel, open(os.path.join(d, "reel.json"), "w", encoding="utf-8"), indent=1)
     say("written:", spec["way"], "|", " ".join(spec["say"][:3]))
-    os.environ.pop("DAILY_DATA", None); os.environ.setdefault("EXPLAINER_EL_SPEED", "0.96")
+    os.environ.pop("DAILY_DATA", None); os.environ["EXPLAINER_EL_SPEED"] = os.environ.get("STUDIO_AD_SPEED", "1.04")      # (an ad reads a little brisker than the daily's story)
     ST.voice(d); ST.render(d)
     import sound as SN
     SN.mix(d); ST.pack(d); res = ST.check(d)

@@ -94,7 +94,7 @@ def mix(d):
     y = m + hits[:n] + (v[:, None] if v is not None else 0); pre = os.path.join(work, "mix.wav"); sf.write(pre, y, SR)
     heard = re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run([M.FFMPEG, "-hide_banner", "-nostats", "-i", pre, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)
     gain = LUFS - float(heard[-1]) if heard else 0; mp4 = os.path.join(out, "reel.mp4")
-    subprocess.run([M.FFMPEG, "-v", "error", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false",
+    subprocess.run([M.FFMPEG, "-v", "error", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.70:attack=1:release=40:level=false",
                     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{T:.3f}", mp4], check=True)
     os.remove(pre); print(mp4, tr["title"], f"gain {gain:+.1f} dB", "voice" if v is not None else "no voice", len(r.get("events") or (json.load(open(evf)) if os.path.exists(evf) else [])), "hits"); return mp4
 
