@@ -239,7 +239,7 @@ norm_keep = lambda s: re.sub(r"[^a-z0-9 ]", " ", str(s).lower())
 
 
 def demo():
-    ok = {"slot": "0900", "engine": "hf", "title": "t", "music": "m", "caption": "c",
+    ok = {"slot": "0400", "engine": "hf", "title": "t", "music": "m", "caption": "c",
           "hook": {"context": "This stock had just landed UPS.", "lean": "An order for up to 1,000 electric vans.", "snapback": "It still lost 78% that year.", "text": "LANDED UPS", "visual": "a van bursts out of a crate"},
           "say": ["This stock had just landed UPS.", "An order for up to 1,000 electric vans.", "It still lost 78% that year.", "Would you have held it or sold it that day, knowing only the chart?"],
           "choice": {"q": "The day of the deal:", "a": "Buy the news", "b": "Stay away"}}
