@@ -283,7 +283,7 @@ function seek(t, cover) {
     x.font = '800 150px Barlow'; x.textAlign = 'center'; x.fillText((s.prefix || '') + Math.round(val) + (s.suffix || ''), cxm, cym + 210); }
   if (s.kind === 'chart') drawChart(cx2, B.parts.f0, B.parts.f1, ss(lt / Math.max(.8, (B.b - B.a) * .75)), t);
   if (s.kind === 'hook') { cx2.save(); cx2.globalAlpha = .22; drawChart(cx2, 0, 1, cover ? 1 : eo(t / 1.6), t, true); cx2.restore(); }
-  const show3 = s.kind === 'product' || s.kind === 'name'; prod.visible = show3;
+  const show3 = (s.kind === 'product' || s.kind === 'name') && R.product !== 'none';      // (a bank or a service has nothing to hold up: just its name) prod.visible = show3;
   if (show3) { const u = back(cl(lt / .5)); prod.rotation.set(.18 + .05 * Math.sin(t), -.6 + lt * .55, 0); prod.position.set(0, s.kind === 'name' ? .95 : .9, 0); prod.scale.setScalar(prod.userData.s0 || (prod.userData.s0 = prod.scale.x)); prod.scale.multiplyScalar(Math.max(.001, u) * (s.kind === 'name' ? (R.product === 'car' || R.product === 'van' ? .5 : .4) : 1)); }
   rn.render(scene, cam);
   // captions: one to three words, the one being said lit

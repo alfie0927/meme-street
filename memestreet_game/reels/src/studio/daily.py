@@ -38,7 +38,7 @@ KINDS = {
 }
 COMMON = 'Every beat may also carry "f" (where the YOUR MONEY counter stands when the beat ends: 0 to 1 or "peak"/"low"/"end"), "move" (slam, up, whipL, whipR, flip, drop), "head" (a 1 or 2 line headline, "LINE ONE|LINE TWO") and "stamp": {"text", "on", "color", "y"}.'
 MOTIFS = ["blobs", "grid", "rays", "stripes", "dots", "tape"]
-PRODUCTS = ["camera", "chip", "phone", "laptop", "car", "van", "bottle", "pill", "shoe", "shirt", "game", "food", "box"]
+PRODUCTS = ["camera", "chip", "phone", "laptop", "car", "van", "bottle", "pill", "shoe", "shirt", "game", "food", "box", "none"]      # ("none": a bank, a service, nothing to hold up)
 WAYS = [      # ways into the game for the 09:00 and 16:00 reels; the writer picks one not used in the last 7 of its slot, or invents its own
  "THE PAUSE: tell the chart's story up to its biggest moment, freeze it with a pause beat and a 3-2-1, then show what happened; the vote asks what they chose",
  "TWO OF YOU: two versions of the viewer with $100,000 each, one held, one acted at a real turn; a versus beat for the two results",
@@ -117,7 +117,7 @@ def ask(story, recent, example, slot="2330"):
             "\n\nTHE BEATS you can use, one a sentence (in order: sentence i is scene i):\n" + kinds + "\n" + COMMON +
             "\n\nWRITE JSON only:\n"
             '{"angle": a few words, "title": the post title (8 to 14 words, the company named), "brand_color": "#rrggbb" (the company\'s own colour, readable on near-black),\n'
-            ' "product": one of ' + ", ".join(PRODUCTS) + ' (what it makes, nearest), "label": what is printed on the product (at most 12 letters),\n'
+            ' "product": one of ' + ", ".join(PRODUCTS) + ' (what it makes, nearest; "none" for a bank, an insurer or a service: never a box for something that is not shipped), "label": what is printed on the product (at most 12 letters),\n'
             ' "theme": {"motif": one of ' + ", ".join(MOTIFS) + ', "ink": a near-black background "#rrggbb", "glow": "#rrggbb55", "glow2": "rgba(...)"},\n'
             ' "hook": {"context", "lean", "snapback" (the first three sentences, word for word), "text": "LINE ONE|LINE TWO" (the words on frame 0, at most six words, 30 letters), "visual"},\n'
             ' "say": [11 to 14 sentences], "scenes": [one beat per sentence],\n'
