@@ -194,7 +194,7 @@ def errors(spec, story, recent, slot="2330"):
     if any(d.get("angle", "").lower() == str(spec.get("angle")).lower() for d in last): F.append("this angle was used in the last seven days: find a new one")
     if last and last[-1].get("motif") == (spec.get("theme") or {}).get("motif"): F.append("yesterday used the same motif: pick another")
     h = spec["hook"]; reel = to_reel(spec, story, "x")
-    reel = to_reel(spec, story, "x", slot); F += [f for f in ST.lint(reel)[0] if "seconds" not in f]
+    reel = to_reel(spec, story, "x", slot); F += [f for f in ST.lint(reel)[0] if "this slot's reel is" not in f]
     F += numbers_ok(spec, story)
     return F
 
@@ -343,7 +343,7 @@ def errors_promo(spec, story, recent, slot):
     for c in C: seen += re.findall(r"\d[\d,]*(?:\.\d+)?", re.sub(r"#[0-9a-fA-F]{3,8}|rgba?\([^)]*\)", "", json.dumps({k: v for k, v in c.items() if k not in ("f", "from", "to", "y", "max", "dec")}, ensure_ascii=False)))
     bad = sorted({x for x in seen if (lambda v: not (v in allowed or v.rstrip("0").rstrip(".") in allowed or float(v) <= 12 or 1990 <= float(v) <= 2035))(x.rstrip(",").replace(",", ""))})
     if bad: F.append("these figures are not real ones from the game or the tables: " + ", ".join(bad[:8]))
-    r = promo_reel(spec, story, "x", slot); F += [f for f in ST.lint(r)[0] if "seconds" not in f and "context is not in the first six" not in f]
+    r = promo_reel(spec, story, "x", slot); F += [f for f in ST.lint(r)[0] if "this slot's reel is" not in f and "context is not in the first six" not in f]
     return F
 
 
