@@ -26,7 +26,10 @@ exec 8>queue/.auto.lock; flock 8                   # (one reel at a time: the cr
 # game, made from templates (src/explainer/promo.py); a slot already queued or past is left alone; its failure never stops the reel.
 # (since 2026-11-28, the owner: "the 9am and 4pm reels should follow the same style as the daily chart but with their own twists": the studio makes both,
 #  09:00 THE PAUSE on yesterday's chart, 16:00 TWO OF YOU on the past week's most dramatic; the old template promo fills a slot only after three failed tries)
-[ -z "${REEL_OLD:-}" ] && D=$(date -u +%F) && { python3 src/studio/daily.py promos "$D" >> logs/studio.log 2>&1 || { [ "$(cat state/studio-$D-0900.tries 2>/dev/null || echo 0)" -ge 3 ] || [ "$(cat state/studio-$D-1600.tries 2>/dev/null || echo 0)" -ge 3 ]; } && { python3 src/explainer/promo.py day "$D" >> logs/promo.log 2>&1 || echo "promo reels not made (logs/promo.log)"; }; }
+# (since 2026-11-29, the owner: "i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHING ... completely different as that's the whole POINT:
+#  to see what style works": the lab (src/studio/lab.py) invents each one new, checked against every earlier reel and for smooth motion; after three failed
+#  tries of a slot it hands that slot to the ad maker above itself, and the template promo still comes last)
+[ -z "${REEL_OLD:-}" ] && D=$(date -u +%F) && { python3 src/studio/lab.py day "$D" >> logs/lab.log 2>&1 || { [ "$(cat state/studio-$D-0900.tries 2>/dev/null || echo 0)" -ge 3 ] || [ "$(cat state/studio-$D-1600.tries 2>/dev/null || echo 0)" -ge 3 ]; } && { python3 src/explainer/promo.py day "$D" >> logs/promo.log 2>&1 || echo "promo reels not made (logs/promo.log)"; }; }
 if [ -z "${REEL_OLD:-}" ]; then
   # (since 2026-11-27, the owner: "keep this style for each daily reel ... more imaginative every day": the studio's "your money" daily,
   #  a new idea each day; the old explainer only when the studio has failed three times that day)

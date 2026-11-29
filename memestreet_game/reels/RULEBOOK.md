@@ -4,6 +4,17 @@ The owner's rules for every reel. They override every other instruction. New rul
 at the bottom with the date; the writer reads this file before every reel, and rules that can be checked by code are
 also checked automatically (make_spec.py, render.py, narrate.py).
 
+## The 09:00 and 16:00 reels: every one unique (the owner, 2026-11-29: these lines win for those two slots)
+- "i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHING. I WANT YOU TO BE DYNAMIC AND MAKE THEM UNIQUE. they should also be completely different as that's the whole POINT: to see what style
+  works and gets people to watch. make SURE this time, every time a 9am and 4pm reel si generated, it's UNIQUELY DIFFERENT to other reels, but make sure the animation is SMOOTH and not jerky. you can do
+  voiceovers, no voiceover reels or anything. i'm setting you free to make ANYTHING." Made by `src/studio/lab.py`: a new device, technique, look and sound every time, checked against every earlier reel.
+- Earlier the same day, on two reels that reused the cash stack and the rollercoaster: "no. i don't want you to copy these reels. i want you to copy the STYLE and make unique ideas for new reels."
+  A device that was made once is never made again.
+- On the first balloon reel: "the balloon is good. but the animation is so jerky... it shouldn't be like that." Nothing that moves follows raw prices; the build measures every object's motion and sends a jerky reel back.
+- "also change the music for each reel." A track is not reused within six reels.
+- "the thumbnail for the 9am and 4pm reels should reference the daily chart in them." Every cover carries the "DAILY CHART #N · LIVE NOW" pill.
+- "the 9am and 4pm reels aren't really supposed to be about the daily chart as much. they can be anything that references memestreet and the charts but maybe not specifically about that."
+
 ## One style for every reel (the owner, 2026-11-22: these lines win over every line below)
 - "the reels are horrible. completely remake everything from the ground up ... copy their styles, there should be NO
   differences (except mine is one unique style for all reels)". Every reel is the story explainer (src/explainer/, the

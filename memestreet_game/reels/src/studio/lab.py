@@ -1,0 +1,491 @@
+"""The lab: the 09:00 and 16:00 reels, each one its own invention. The owner, 2026-11-29: "i want these 9am and 4pm reels to be
+UNIQUE. like they can be ANYTHING. I WANT YOU TO BE DYNAMIC AND MAKE THEM UNIQUE. they should also be completely different as
+that's the whole POINT: to see what style works and gets people to watch. make SURE this time, every time a 9am and 4pm reel is
+generated, it's UNIQUELY DIFFERENT to other reels, but make sure the animation is SMOOTH and not jerky. you can do voiceovers,
+no voiceover reels or anything. i'm setting you free to make ANYTHING."
+
+How one reel is made:
+  1 the brief     the facts it may use (the game, today's 60 days, the revealed charts); every earlier reel (state/lab_ledger.json);
+                  what is NOT ALLOWED this time: every device ever used, and the last reels' technique, hook form, music, typeface,
+                  background, charts and voice; three sparks drawn by lot; what Instagram measured on the earlier ones
+  2 the director  Claude Code on the owner's plan, shut in the reel's own folder (it reads and writes there and nowhere else, no
+                  shell, no network): invents the reel and writes it as a page (reel.json, scene.js; lab/KIT.md is its manual)
+  3 the look      the robot films stills, the first three seconds, the cover and the fastest moment; follows every object, shape
+                  and word through every frame (lab/kit.js: anything jerky is named); checks the facts, the bans, the contract
+  4 the review    the director is shown its own pictures and the faults, and fixes them (LOOKS rounds at most)
+  5 the checker   a second Claude that saw none of the work looks once, as a viewer; what it blocks gets one fix
+  6 the film      the real voice if it has one, every frame, the sound, the frame check, the cover's pill, the queue, the ledger
+
+  python3 src/studio/lab.py day <YYYY-MM-DD>              the timer: that day's 09:00 and 16:00 (three tries a slot, then the old ad maker)
+  python3 src/studio/lab.py make <date> <slot> [--now]    one reel; --now: it posts at the next queue run instead of in the slot
+  python3 src/studio/lab.py build <date> <slot>           write and review one reel into work/lab-<slot>-<date>-now, not filmed
+  python3 src/studio/lab.py look <reel dir>               film the stills and run the checks on a reel folder
+  python3 src/studio/lab.py finish <reel dir> <date> <slot> [--now]   film and queue a reel folder that passed its look
+  python3 src/studio/lab.py board                         every lab reel: what it was, what Instagram measured
+  python3 src/studio/lab.py demo                          self-check (no Claude, no browser)
+"""
+import asyncio, colorsys, datetime, json, os, random, re, shutil, subprocess, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); ROOT = os.path.dirname(SRC); EXPL = os.path.join(SRC, "explainer"); LAB = os.path.join(HERE, "lab")
+sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
+import studio as ST
+BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
+SECS = (12, 38); SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
+FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
+RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
+say = lambda *a: print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
+TECH = {
+ "3d-object": "one physical object in a small lit 3D set that changes with the data",
+ "3d-pov": "a first-person ride, flight, fall or drive through a 3D world",
+ "3d-diorama": "a miniature 3D world seen from above with many small things moving in it",
+ "2d-flat": "flat vector shapes on a 2D canvas: bold cut-out motion graphics",
+ "kinetic-type": "the words ARE the picture: huge type that moves, splits, stacks, fills the frame",
+ "ui-screen": "a fake screen: a phone, a chat, notifications, a search bar, a desktop, a game HUD, a terminal",
+ "pixel-art": "low-resolution pixel art: a retro arcade or handheld game",
+ "paper-collage": "torn paper, tape, sticky notes, newsprint and photocopy textures, all drawn in code",
+ "hand-drawn": "marker, chalk or pencil lines that draw themselves: a whiteboard, a notebook, a blueprint",
+ "data-art": "the chart itself becomes the picture: a skyline, a landscape, rings, dots, bars with a life of their own",
+ "physics": "many bodies pouring, stacking, sorting or bouncing (worked out in closed form, never simulated frame to frame)",
+ "neon-vector": "glowing line art on dark: arcade vectors, an oscilloscope, a radar, synthwave",
+}
+HOOKF = ["first-person stunt (I did X with $100,000)", "pov (you are inside it)", "a dare to the viewer", "a guess the viewer makes before the answer", "a flat claim that sounds wrong",
+         "a clock or countdown", "versus: two things side by side", "how it works in N seconds", "a person's story", "a ranking or a list", "a satisfying process to watch finish", "a game the viewer plays along with"]
+SPARKS = ("an hourglass, a thermometer, a fuel gauge, a battery icon, a loading bar, a lift between floors, a diver's depth gauge, a mountain climb, a rocket's altitude, a tug of war, "
+          "a pair of scales, a piggy bank, a slot machine, a marble run, falling blocks, a snake game, a claw machine, pinball, a tower of wooden blocks, dominoes, a plant growing, a candle, "
+          "a bathtub filling, a vending machine, a jukebox, a weather forecast, a sports commentary, a museum label, a courtroom, a cooking recipe, a boarding pass, a train departure board, "
+          "a taxi meter, a parking meter, a heart monitor, a seismograph, a tide table, a lighthouse, a submarine, an ant farm, a beehive, a fish tank, a snow globe, a kite, a paper plane, "
+          "a yo-yo, a skate ramp, a ski jump, a trampoline, a diving board, a climbing wall, a zip line, a drawbridge, a canal lock, a dam, a windmill, a sundial, a metronome, a piano roll, "
+          "an equaliser, a vinyl record, a cassette tape, a film strip, a flip book, a pop-up book, an advent calendar, a scratch card, a fortune cookie, a magic 8 ball, a compass, "
+          "a treasure map, a maze, a jigsaw, a crossword, a chess clock, a dartboard, a bowling lane, a golf putt, a penalty kick, a speedometer, a tachometer, "
+          "an odometer, a satellite orbit, a telescope, a microscope, a petri dish, a test tube rack, a periodic table, a blueprint, a city skyline, a subway map, a lift shaft, "
+          "a construction crane, a demolition, a garden hose, a kettle, a toaster, a washing machine, a fridge door, a shopping receipt, a price tag gun, a cash register, a bank vault, "
+          "a safe's dial, a keypad, a padlock, a text thread with a parent, a voicemail, a phone's lock screen, a browser history, a search autocomplete, a spreadsheet, a progress report card").split(", ")
+SEED = [   # the reels made before the lab: their devices are never made again
+ {"date": "2026-11-22", "slot": "seed", "title": "the studio's sample reels (shown to the owner, not posted)", "concept": {"device": "a rope pulled between buyers and sellers; lanes of a race between stocks; a ride along the chart", "nouns": ["race", "lane", "ride"], "technique": "2d-flat", "voice": "narrator", "hook_form": "versus: two things side by side", "bg": "#0b0b12", "font": "Montserrat"}},
+ {"date": "2026-11-23", "slot": "seed", "title": "the 3D story explainer of the day's chart", "concept": {"device": "toy figures in a 3D town act out a company's story", "nouns": ["town", "figure", "factory"], "technique": "3d-diorama", "voice": "narrator", "hook_form": "a person's story", "bg": "#5aa9e6", "font": "Montserrat"}},
+ {"date": "2026-11-26", "slot": "seed", "title": "chat story", "concept": {"device": "a text-message thread between two friends about a stock", "nouns": ["chat", "message", "bubble"], "technique": "ui-screen", "voice": "none", "hook_form": "a person's story", "bg": "#0b0d14", "font": "Montserrat"}},
+ {"date": "2026-11-26", "slot": "seed", "title": "higher or lower", "concept": {"device": "a game-show quiz: will the line go higher or lower", "nouns": ["quiz", "gameshow"], "technique": "2d-flat", "voice": "none", "hook_form": "a game the viewer plays along with", "bg": "#1b1464", "font": "Montserrat"}},
+ {"date": "2026-11-26", "slot": "seed", "title": "the pause challenge", "concept": {"device": "a recording of the real game frozen: pause, buy or short", "nouns": ["pause", "recording"], "technique": "ui-screen", "voice": "none", "hook_form": "a dare to the viewer", "bg": "#0b0d14", "font": "Montserrat"}},
+ {"date": "2026-11-27", "slot": "seed", "title": "watch my $1,000 burn", "concept": {"device": "a stack of banknotes on a table that grows and burns", "nouns": ["cash", "banknote", "stack", "fire"], "technique": "3d-object", "voice": "none", "hook_form": "first-person stunt (I did X with $100,000)", "bg": "#120d0a", "font": "Montserrat"}},
+ {"date": "2026-11-27", "slot": "seed", "title": "you bought at the top", "concept": {"device": "the chart as a rollercoaster ridden in first person", "nouns": ["rollercoaster", "coaster", "track"], "technique": "3d-pov", "voice": "none", "hook_form": "pov (you are inside it)", "bg": "#7fb6ff", "font": "Montserrat"}},
+ {"date": "2026-11-28", "slot": "seed", "title": "your money (the daily's style)", "concept": {"device": "a kinetic collage: a live money counter, receipts, notifications, a newspaper clipping, a gauge, a face-off", "nouns": ["receipt", "notification", "newspaper", "gauge", "counter"], "technique": "kinetic-type", "voice": "narrator", "hook_form": "a flat claim that sounds wrong", "bg": "#0b0b12", "font": "Montserrat"}},
+ {"date": "2026-11-29", "slot": "seed", "title": "I tied $100,000 to a balloon", "music": "Secret Garden", "concept": {"device": "a hot-air balloon whose height is the money", "nouns": ["balloon", "basket", "cloud"], "technique": "3d-object", "voice": "none", "hook_form": "first-person stunt (I did X with $100,000)", "bg": "#6fb0ff", "font": "Montserrat", "charts": ["Express"]}},
+ {"date": "2026-11-29", "slot": "seed", "title": "I froze $100,000 in this stock", "music": "The Snail", "concept": {"device": "a block of ice with cash inside that melts under a heat lamp", "nouns": ["ice", "lamp", "puddle"], "technique": "3d-object", "voice": "none", "hook_form": "first-person stunt (I did X with $100,000)", "bg": "#1f8a8a", "font": "Montserrat", "charts": ["Nokia"]}},
+]
+OWNER = ('"i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHING... they should also be completely different as that\'s the whole POINT: to see what style works and gets '
+         'people to watch... make sure the animation is SMOOTH and not jerky. you can do voiceovers, no voiceover reels or anything. i\'m setting you free to make ANYTHING."')
+
+
+# ---------------------------------------------------------------- the ledger, and what is not allowed this time
+def ledger():
+    return SEED + (json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else [])
+
+
+norm = lambda s: re.sub(r"(es|s)$", "", re.sub(r"[^a-z]", "", str(s).lower()))
+
+
+def family(hexcol):
+    """A background's colour family: dark, light, or one of six hues. Two reels in a row never share one."""
+    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", str(hexcol or "").strip())
+    if not m: return None
+    r, g, b = (int(m[1][i:i + 2], 16) / 255 for i in (0, 2, 4)); h, l, s = colorsys.rgb_to_hls(r, g, b)
+    if l < .2: return "dark"
+    if l > .82 or s < .12: return "light" if l > .5 else "dark"
+    return ("red", "yellow", "green", "cyan", "blue", "magenta")[int(((h * 360 + 30) % 360) // 60)]
+
+
+def bans(L):
+    C = [e.get("concept") or {} for e in L]; last = lambda k, n: [c.get(k) for c in C[-n:] if c.get(k)]
+    return {"nouns": sorted({norm(n) for c in C for n in c.get("nouns") or []} - {""}), "technique": last("technique", 4), "hook_form": last("hook_form", 3), "font": last("font", 2),
+            "bg": [f for f in (family(c.get("bg")) for c in C[-2:]) if f], "music": [e.get("music") for e in L[-6:] if e.get("music")],
+            "charts": sorted({n for c in C[-3:] for n in c.get("charts") or [] if n != "today"}),
+            "voice": C[-1].get("voice") if len(C) >= 3 and C[-1].get("voice") == C[-2].get("voice") == C[-3].get("voice") else None}
+
+
+def clash(noun, banned):
+    n = norm(noun); return next((b for b in banned if n and (n == b or (len(n) >= 5 and len(b) >= 5 and (n in b or b in n)))), None)
+
+
+def concept_faults(a, L, tracks):
+    """The reel.json the director wrote against the bans. -> [fault]"""
+    c = a.get("concept") or {}; B = bans(L); F = []
+    for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "font", "why_new"):
+        if not c.get(k): F.append(f'reel.json concept has no "{k}"')
+    if F: return F
+    hit = sorted({f"{n} (like the earlier reels' {clash(n, B['nouns'])})" for n in c["nouns"] if clash(n, B["nouns"])})
+    if hit: F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
+    if c["technique"] in B["technique"]: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
+    if c["hook_form"] in B["hook_form"]: F.append("this hook form opened one of the last three reels: open another way")
+    if c["font"] in B["font"]: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
+    if c["font"] not in FONTS: F.append("concept.font is one of " + ", ".join(FONTS))
+    if not family(c["bg"]): F.append('concept.bg is a colour like "#1f8a8a"')
+    elif family(c["bg"]) in B["bg"]: F.append(f"the background is {family(c['bg'])}, like one of the last two reels ({', '.join(B['bg'])}): choose another colour world")
+    if c["voice"] not in ("none", "narrator"): F.append('concept.voice is "none" or "narrator"')
+    elif B["voice"] == c["voice"]: F.append(f'the last three reels were all voice "{c["voice"]}": this one is the other')
+    used = [n for n in c.get("charts") or [] if n in B["charts"]]
+    if used: F.append("these charts were used by the last three reels: " + ", ".join(used) + ". Use another, or none")
+    if (c["voice"] == "narrator") != bool(a.get("say")): F.append('"say" holds the narrator\'s sentences when concept.voice is "narrator", and is [] when it is "none"')
+    if not a.get("music") or (tracks and a["music"] not in tracks): F.append("music is one of: " + ", ".join(tracks))
+    elif a["music"] in B["music"]: F.append(f"the track {a['music']} was on one of the last six reels: pick another")
+    for k in ("title", "caption"):
+        if not str(a.get(k) or "").strip(): F.append(f"reel.json has no {k}")
+    n = sum(len(str(s).split()) for s in a.get("say") or [])
+    if a.get("say") and not 25 <= n <= 70: F.append(f"the narrator says {n} words: 25 to 70")
+    if not a.get("say") and not SECS[0] <= float(a.get("T") or 0) <= SECS[1] - 8: F.append(f'a silent reel gives its length "T": {SECS[0]} to {SECS[1] - 8} seconds')
+    return F
+
+
+# ---------------------------------------------------------------- the facts
+def pack(date):
+    """What a lab reel may use: the game's rules, today's Daily number and its 60 days BEFORE the game (never what comes next,
+    never its name), and the charts already revealed in the past two weeks with what $100,000 became in each."""
+    import daily as D
+    f = os.path.join(ROOT, "data", f"{date}.json")
+    if not os.path.exists(f): subprocess.run([sys.executable, os.path.join(SRC, "fetch.py"), f], cwd=ROOT, check=True)
+    d = json.load(open(f, encoding="utf-8")); g = d.get("game") or {}; rv = g.get("real") or {}; H = g.get("history", 60)
+    charts = []
+    for k in range(1, 15):
+        dd = (datetime.date.fromisoformat(date) - datetime.timedelta(days=k)).isoformat(); p = os.path.join(ROOT, "data", f"{dd}.json")
+        try: x = json.load(open(p, encoding="utf-8")); gx = x["game"]; r = gx["real"]; Hx = gx.get("history", 60); P = [round(c[3] * r["k"], 3) for c in gx["candles"][Hx - 1:]]
+        except Exception: continue          # (no file, or a model chart: not a real stock)
+        mt = D.money_table(P); about = None; rf = p.replace(".json", ".research.json")
+        if os.path.exists(rf):
+            try: about = (json.load(open(rf, encoding="utf-8")).get("company") or None)
+            except Exception: pass
+        charts.append({"company": r["name"].split(" (")[0], "what_it_is": about or (re.search(r"\((.+)\)", r["name"]) or [None, None])[1], "daily_number": x.get("number"), "window": [r["start"], r["end"]], "trading_days": len(P) - 1,
+                       "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]}, "prices": P})
+    return {"game": {"site": "memestreet.net", "practice_cash": BASE, "days_shown_first": 60, "days_you_trade": 120, "minutes": 2, "you_can": "buy, sell, short", "new_chart": "every midnight UTC",
+                     "name": "hidden until the round ends", "money": "practice money, never real", "price": "free, no account, no app", "streak": "one for every day played in a row"},
+            "today": {"daily_number": d.get("number"), "date": date, "history_60_days": [round(c[3] * rv.get("k", 1), 2) for c in (g.get("candles") or [])[:H]],
+                      "note": "today's mystery chart, live now: only these 60 days BEFORE the game may be shown; what it does next and its name are never shown or guessed"},
+            "charts": charts}
+
+
+def numbers_ok(texts, code, pk):
+    """Every figure typed into the post's words, and every dollar amount typed into the page, is a real one. -> [fault]"""
+    vals = [BASE * p / c["prices"][0] for c in pk["charts"] for p in c["prices"]]; raw = {f"{p:g}" for c in pk["charts"] for p in c["prices"]} | {f"{p:g}" for p in pk["today"]["history_60_days"]}
+    free = set(re.findall(r"\d+", json.dumps(pk["game"]))) | {str(c["daily_number"]) for c in pk["charts"]} | {str(pk["today"]["daily_number"]), str(BASE), "100", "24", "7", "30"} | {str(c["trading_days"]) for c in pk["charts"]}
+    def fine(x):
+        v = x.replace(",", ""); f = float(v)
+        if v in free or v.rstrip("0").rstrip(".") in raw or f <= 12 or 1990 <= f <= 2035: return True
+        for a in vals:
+            for b in (a, abs(a - BASE)):                                          # what the money was, or what was won or lost
+                if abs(f - b) <= max(2, b * .004) or abs(f - b / 1000) <= max(.6, b / 1000 * .01): return True      # ($318,653, or 319 for $319K)
+            if abs(f - abs(a / BASE - 1) * 100) < 1.01 or abs(f - a / BASE) < .06: return True                      # (a percent of it, or 3.2 times)
+        return False
+    seen = [x for t in texts for x in re.findall(r"\d[\d,]*(?:\.\d+)?", str(t))] + [m for m in re.findall(r"\$(\d[\d,]*(?:\.\d+)?)", code)]
+    bad = sorted({x.rstrip(",.") for x in seen if x.rstrip(",.") and not fine(x.rstrip(",."))})
+    return [f"these figures are not real ones from data.json: {', '.join(bad[:8])}. Never type a stock's figure: compute it from R.data in the page (KIT.money), and in the caption use only the tables' own values"] if bad else []
+
+
+# ---------------------------------------------------------------- the brief
+def worked(L):
+    """What Instagram measured on the lab's own reels, best hold first."""
+    try: led = json.load(open(os.path.join(ROOT, "state", "reel_ledger.json"), encoding="utf-8"))
+    except Exception: return ""
+    by = {str(r.get("slot")): r for r in (led.values() if isinstance(led, dict) else led) if isinstance(r, dict)}; rows = []
+    for e in L:
+        r = by.get(str(e.get("slot")))
+        if r and r.get("hold") is not None: rows.append((r["hold"], f"- hold {r['hold']}%, watched {r.get('watched_pct')}%, views {r.get('views')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')}, voice {(e.get('concept') or {}).get('voice')}, opened \"{(e.get('concept') or {}).get('hook_text')}\""))
+    rows.sort(key=lambda x: -x[0])
+    return ("WHAT INSTAGRAM MEASURED ON THE EARLIER LAB REELS (hold = % still watching after 3 seconds; the account's median is about 58). Learn from the first frames of the best; "
+            "their devices stay forbidden:\n" + "\n".join(r for _, r in rows[:12])) if rows else ""
+
+
+def brief(date, slot, pk, L, tracks, attempt=0):
+    B = bans(L); rng = random.Random(f"{date}{slot}{attempt}"); free = [s for s in SPARKS if not any(clash(w, B["nouns"]) for w in s.split())]
+    lines = "\n".join(f"- {e['date']} {e.get('slot', '')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')} | voice {(e.get('concept') or {}).get('voice')} | {(e.get('concept') or {}).get('hook_form')} | {(e.get('concept') or {}).get('font')} on {family((e.get('concept') or {}).get('bg'))}" for e in L[-60:])
+    w = worked(L)
+    return (f"# The brief: Meme Street lab reel for {date} {slot[:2]}:{slot[2:]} UTC\n\n"
+            "Meme Street (memestreet.net) is a free daily game: one REAL stock chart with its name hidden, $100,000 of practice money, two minutes to trade it "
+            "(buy, sell, short) while 120 days print, then the name is revealed. A new chart every midnight.\n\n"
+            "## The job\nOne short vertical video (12 to 30 seconds) that makes a stranger who is scrolling stop, watch to the end, and want to play today's chart. "
+            "It may be about anything that belongs to the game: money, nerve, charts, a past chart's true story, how a round feels, today's chart as a teaser. It is an experiment: "
+            "the account posts two of these a day to learn which KIND of reel people watch, so each must be a different kind.\n\n"
+            f"The owner's words: {OWNER}\n\n"
+            "## It must be unlike every reel before it\nEvery earlier reel (device | technique | voice | hook form | typeface on background):\n" + lines + "\n\n"
+            "NOT ALLOWED this time (the robot checks):\n"
+            f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n"
+            f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n"
+            f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n"
+            f"- music: {', '.join(B['music']) or 'none banned'}.\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] else "") +
+            "\nDifferent means a stranger shown this reel and any earlier one would say two different people made them: another idea, another look, another rhythm, another sound.\n\n"
+            "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
+            f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n"
+            "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") +
+            "## The facts (data.json; the page gets the same as R.data)\n"
+            "- `game`: the only claims you may make about Meme Street.\n- `today`: today's chart. Only its 60 days before the game. Never its name, never what it does next.\n"
+            "- `charts`: revealed charts (company, what it is, dates, `prices`: day 0 is the day the game began, and `your_100000`: what $100,000 became). A past company may be named.\n"
+            "Every figure on screen, spoken or in the caption comes from these, computed by the page from `R.data` (never typed). No invented players, results, quotes, reviews or events. "
+            "A company is described only by what it plainly is.\n\n"
+            "## What a good one does\n"
+            "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
+            "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
+            "- It ends by sending them to play: \"memestreet.net\" on screen, large, for the last 2 seconds or more, with what to do there (today's chart is live).\n"
+            "- Polish: lighting, depth, colour, small secondary motion, sounds on every event. It should look made by a studio, not a template.\n\n"
+            "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files). Then write `reel.json` and `scene.js` "
+            "(and edit `index.html` only if you need HTML or CSS of your own). You cannot run anything: when you stop, the robot films stills and shows them to you, with its checks.\n")
+
+
+def director():
+    return ("You are the director and animator of one short vertical video for Meme Street. Everything you make is code: a web page that a robot films frame by frame. "
+            "You have complete freedom of idea, look and sound, and three rules that are never broken: it is unlike every reel before it; every motion glides; every number is true. "
+            "You work in the current folder only. You are judged on the finished picture, so be ambitious in the idea and exact in the craft.\n\n"
+            "THE HOOK (principles for the first three seconds; the forms are free, the reasons are not):\n" + open(os.path.join(HERE, "HOOKS.md"), encoding="utf-8").read())
+
+
+# ---------------------------------------------------------------- the folder
+def tracks():
+    try: import make as M; return [t["title"] for t in json.load(open(os.path.join(M.MUSIC_DIR, "tracks.json"), encoding="utf-8")) if not t.get("credit") and os.path.exists(os.path.join(M.MUSIC_DIR, t["file"]))]
+    except Exception: return []
+
+
+def setup(d, date, slot, pk, L, attempt=0):
+    page = os.path.join(d, "page"); shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(page, "vendor"))
+    shutil.copytree(os.path.join(LAB, "fonts"), os.path.join(page, "fonts")); shutil.copy(os.path.join(LAB, "kit.js"), page); shutil.copy(os.path.join(LAB, "KIT.md"), page)
+    shutil.copy(os.path.join(SRC, "oneshot", "vendor", "three.min.js"), os.path.join(page, "vendor")); shutil.copy(os.path.join(HERE, "engines", "hf", "lib", "gsap.min.js"), os.path.join(page, "vendor"))
+    faces = "\n".join(f"@font-face{{font-family:'{f}';src:url('fonts/{f}.ttf');font-weight:{RANGES.get(f, 'normal')}}}" for f in FONTS)
+    open(os.path.join(page, "index.html"), "w", encoding="utf-8").write(
+        "<!doctype html>\n<html><head><meta charset=\"utf-8\">\n<style>\n" + faces + "\nhtml,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}\n</style></head>\n<body>\n"
+        "<script src=\"vendor/three.min.js\"></script>\n<script src=\"vendor/gsap.min.js\"></script>\n<script src=\"kit.js\"></script>\n<script src=\"scene.js\"></script>\n</body></html>\n")
+    json.dump(pk, open(os.path.join(page, "data.json"), "w", encoding="utf-8"), indent=1); json.dump({"date": date, "slot": slot}, open(os.path.join(d, "lab.json"), "w"))
+    b = brief(date, slot, pk, L, tracks(), attempt); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
+
+
+def compose(d, pk):
+    """The director's reel.json -> the studio's (the page, the facts in its props, the voice's sentences)."""
+    d = os.path.abspath(d); page = os.path.join(d, "page"); a = json.load(open(os.path.join(page, "reel.json"), encoding="utf-8")); S = [str(s) for s in a.get("say") or [] if str(s).strip()]
+    props = dict(a.get("props") or {}, data=pk)
+    if not S: props["T"] = float(a.get("T") or 0)
+    r = {"name": os.path.basename(d), "slot": json.load(open(os.path.join(d, "lab.json")))["slot"], "engine": "page", "entry": os.path.join(page, "index.html"), "style": "lab: " + str((a.get("concept") or {}).get("device")),
+         "title": a.get("title") or "", "say": S, "brands": [], "music": a.get("music"), "caption": a.get("caption"), "cover": {"t": float(a.get("cover_t") or 1.5)}, "tail": 1.4, "props": props, "concept": a.get("concept") or {}}
+    json.dump(r, open(os.path.join(d, "reel.json"), "w", encoding="utf-8")); return a, r
+
+
+def timeline(d, fake=True):
+    r = ST.load(d); os.environ.pop("DAILY_DATA", None)
+    return ST.voice(d, fake=fake) if r["say"] else ST.silent_timeline(d)
+
+
+# ---------------------------------------------------------------- the look
+def pill(src, dst, number, k=1.0):
+    """The cover's pill (the owner, 2026-11-29: "the thumbnail for the 9am and 4pm reels should reference the daily chart in them")."""
+    t = f"DAILY CHART #{number}  ·  LIVE NOW"
+    subprocess.run([ST.FFMPEG, "-v", "error", "-y", "-i", os.path.abspath(src), "-vf", f"drawtext=fontfile=ArchivoBlack.ttf:text='{t}':fontsize={round(46 * k)}:fontcolor=0x111111:box=1:boxcolor=0xffd23f:boxborderw={round(22 * k)}:x=(w-text_w)/2:y={round(300 * k)}",
+                    "-q:v", "2", os.path.abspath(dst)], check=True, cwd=os.path.join(LAB, "fonts"))
+
+
+async def _look(R, index, out):
+    import make as M
+    from playwright.async_api import async_playwright
+    rep = {"errors": [], "T": R.get("T")}; T = float(R["T"]); shot = lambda pg, f: pg.screenshot(path=os.path.join(out, f), type="jpeg", quality=82)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=M.GL); pg = await b.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1 / 3); pg.set_default_timeout(180000)
+        pg.on("pageerror", lambda e: rep["errors"].append(str(e)[:300])); pg.on("console", lambda m: rep["errors"].append("console: " + m.text[:300]) if m.type == "error" else None)
+        try:
+            await pg.add_init_script(f"window.__R={json.dumps(R)};window.__Q=0.34;"); await pg.goto("file:///" + index.replace("\\", "/").lstrip("/"))
+            if not await pg.evaluate("typeof window.render === 'function' && !!window.ready"): raise RuntimeError("the page does not define window.render and window.ready")
+            await pg.evaluate("window.ready"); at = round(T * .37, 2)
+            await pg.evaluate("t=>render(t)", at); first = await pg.screenshot(type="png")
+            for k in range(12): await pg.evaluate("t=>render(t)", round(T * (k + .5) / 12, 2)); await shot(pg, f"s{k:02d}.jpg")
+            for k, t in enumerate((0, .3, .6, 1, 1.5, 2, 2.5, 3)): await pg.evaluate("t=>render(t)", t); await shot(pg, f"h{k:02d}.jpg")
+            await pg.evaluate("t=>{window.__coverOn=1;render(t);window.__coverOn=0}", float((R.get("cover") or {}).get("t") or 1.5)); await shot(pg, "cover_raw.jpg")
+            await pg.evaluate("t=>render(t)", at); rep["pure"] = (await pg.screenshot(type="png")) == first
+            rep["motion"] = await pg.evaluate("KIT.smoothness(window.__R.T)"); f0 = max(0, min(T - .3, rep["motion"]["fastest"]))
+            for k in range(8): await pg.evaluate("t=>render(t)", f0 + k / 30); await shot(pg, f"b{k:02d}.jpg")
+            rep["events"] = await pg.evaluate("window.__events ? window.__events() : []")
+        except Exception as e: rep["errors"].append("the page could not be filmed: " + str(e)[:400])
+        await b.close()
+    return rep
+
+
+def look(d, pk):
+    """Film the stills, run the probe and the checks. -> (report, faults). Everything the director is shown lands in page/look/."""
+    d = os.path.abspath(d); page = os.path.join(d, "page"); out = os.path.join(page, "look"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); F = []; rep = {"errors": []}
+    try: a, r = compose(d, pk)
+    except Exception as e: return rep, [f"reel.json could not be read: {str(e)[:200]}"]
+    if not os.path.exists(os.path.join(page, "scene.js")): return rep, ["there is no scene.js"]
+    F += concept_faults(a, [e for e in ledger() if e.get("dir") != d], tracks())
+    code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
+    F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []), code, pk)
+    if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
+    if a.get("say") and "KIT.captions" not in code and "KIT.words" not in code: F.append("a narrated reel shows its captions: KIT.captions(ctx, t) or your own from KIT.words(t)")
+    for bad, why in ((r"Math\.random\s*\(", "Math.random (use KIT.hash)"), (r"requestAnimationFrame", "requestAnimationFrame"), (r"\bDate\.now|new Date\(", "the clock"), (r"https?://", "a network address")):
+        if re.search(bad, code): F.append(f"the page uses {why}: a frame is a pure function of t, drawn from the files here")
+    if any("could not be read" in f or "has no" in f for f in F) and not a.get("say") and not a.get("T"): return rep, F
+    try: R = timeline(d, fake=True)
+    except SystemExit as e: return rep, F + [str(e)]
+    rep = asyncio.run(_look(R, os.path.join(page, "index.html"), out)); T = float(R["T"])
+    def sheet(pat, n, cols, name):
+        if os.path.exists(os.path.join(out, pat % 0)): subprocess.run([ST.FFMPEG, "-v", "error", "-y", "-start_number", "0", "-i", os.path.join(out, pat), "-vf", f"tile={cols}x{-(-n // cols)}", "-frames:v", "1", "-q:v", "3", os.path.join(out, name)], check=True)
+    small = [round(T * (k + .5) / 12, 1) for k in range(12) if os.path.exists(os.path.join(out, f"s{k:02d}.jpg")) and os.path.getsize(os.path.join(out, f"s{k:02d}.jpg")) < 4500]
+    sheet("s%02d.jpg", 12, 4, "sheet.jpg"); sheet("h%02d.jpg", 8, 4, "first3.jpg"); sheet("b%02d.jpg", 8, 4, "burst.jpg")
+    if os.path.exists(os.path.join(out, "cover_raw.jpg")): pill(os.path.join(out, "cover_raw.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"], 1 / 3)
+    for f in os.listdir(out):
+        if re.fullmatch(r"[shb]\d\d\.jpg|cover_raw\.jpg", f): os.remove(os.path.join(out, f))
+    F += ["page error: " + e for e in rep["errors"][:4]]
+    if rep.get("pure") is False: F.append(f"render({round(T * .37, 2)}) drew two different pictures: the frame depends on something other than t (state kept between frames, a timer, an unfinished load)")
+    if small: F.append(f"almost nothing is on screen at {', '.join(map(str, small))}s")
+    for j in (rep.get("motion") or {}).get("jerky", [])[:5]:
+        F.append(f"JERKY: {j['what']} near x {j.get('x')}, y {j.get('y')} {j['how']} {j['times']} times in a second ({j['axis']}, {j['t0']}s to {j['t1']}s). Drive it with a smoothed curve (series.glide / KIT.smooth) or an eased tween; no shakes; raw values only for digits and thin chart lines")
+    if not SECS[0] <= T <= SECS[1]: F.append(f"the reel is {T:.1f}s: {SECS[0]} to {SECS[1]} seconds")
+    ev = rep.get("events") or []; wrong = sorted({str(e[1]) for e in ev if len(e) < 2 or e[1] not in SOUNDS})
+    if wrong: F.append("no such sounds: " + ", ".join(wrong) + " (kinds: " + " ".join(SOUNDS) + ")")
+    if len(ev) < (3 if a.get("say") else 6) and not rep["errors"]: F.append(f"only {len(ev)} sounds: name one with KIT.sound(t, kind) at set-up for every event the eye sees")
+    if any(float(e[0]) > T for e in ev if len(e) > 1): F.append("a sound is placed after the reel ends")
+    rep["faults"] = F; json.dump(rep, open(os.path.join(out, "report.json"), "w"), indent=1); return rep, F
+
+
+# ---------------------------------------------------------------- Claude (the director and the checker)
+def claude(prompt, cwd, system=None, resume=None, write=True, timeout=2700):
+    """Claude Code on this server, logged in to the owner's plan (no API bill), shut in `cwd`: Read anywhere it is, Write and Edit
+    only under it, no shell, no network. -> (its last words, the session to resume)."""
+    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "90", "--allowedTools", "Read", "Glob", "Grep"] + (["Edit(./**)", "Write(./**)"] if write else []) + \
+          ["--disallowedTools", "Bash,WebFetch,WebSearch,Task,NotebookEdit"] + (["--resume", resume] if resume else ["--append-system-prompt", system or ""])
+    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout, cwd=cwd, env={k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"})
+    if re.search(r"hit your|usage limit|rate limit", (r.stderr or "") + r.stdout[:2000], re.I) and r.returncode: raise SystemExit("LIMIT: the plan's limit is reached")
+    try: j = json.loads(r.stdout)
+    except ValueError: raise SystemExit("claude failed: " + ((r.stderr or "") + r.stdout)[-400:])
+    if j.get("is_error"): raise SystemExit("claude failed: " + str(j.get("result"))[-400:])
+    return str(j.get("result") or ""), j.get("session_id")
+
+
+LOOK_AT = "look/first3.jpg (0 to 3 seconds), look/sheet.jpg (twelve moments, in order), look/burst.jpg (eight consecutive frames at the fastest moment) and look/cover.jpg (the thumbnail, with the pipeline's pill)"
+
+
+def build(d, date, slot, pk, L, attempt=0):
+    page = os.path.join(d, "page"); b = setup(d, date, slot, pk, L, attempt)
+    txt, sid = claude(b + "\n\nWrite the reel now. When the files are written, stop and say in one line what the reel is.", page, system=director() + "\n\n" + open(os.path.join(LAB, "KIT.md"), encoding="utf-8").read())
+    say("the director:", txt.strip()[-300:]); F = ["not looked at yet"]
+    for k in range(LOOKS):
+        rep, F = look(d, pk); say(f"look {k + 1}:", len(F), "faults", "|", "; ".join(F)[:600])
+        ask = (f"The robot filmed your reel. Read look/report.json, then LOOK (Read each image) at {LOOK_AT}.\n" +
+               ("FAULTS the robot found, all to be fixed:\n" + "\n".join("- " + f for f in F) + "\n" if F else "The robot found no faults.\n") +
+               "Then judge the pictures as a stranger scrolling past, hard: Is frame 0 striking and clear in one glance? Does the subject fill the frame? Can every word be read, with nothing "
+               "overlapping, cut off or under the app's buttons (top 250 px, bottom 440 px)? Put the twelve stills side by side: does the SUBJECT itself visibly change from one to the next (where it is, its size, its pose, what is left of it), in step with what the words say? If the stills look alike, a viewer sees a frozen picture, however much the numbers change: a camera that follows its subject exactly cancels the motion. Does it look made with care (light, colour, depth), and unlike the earlier reels? "
+               "Does the end send the viewer to memestreet.net? Is the cover a thumbnail you would tap?\n"
+               "Fix everything that is wrong by editing the files. On your last line reply with JSON: {\"done\": true or false, \"changed\": what you changed}. "
+               "\"done\" is true only if there were no faults AND you changed nothing this round (you will be shown new pictures after any change).")
+        txt, sid = claude(ask, page, resume=sid); m = re.findall(r"\{[^{}]*\"done\"[^{}]*\}", txt); done = bool(m) and '"done": true' in re.sub(r"\s+", " ", m[-1]).replace('"done":true', '"done": true')
+        say(f"review {k + 1}:", "done" if done else "changed", "|", txt.strip()[-240:].replace("\n", " "))
+        if done and not F: break
+    else:
+        rep, F = look(d, pk)
+        if F: raise SystemExit("not made: after its reviews the reel still has faults: " + "; ".join(F)[:600])
+    # the checker: a viewer who saw none of the work
+    led = "\n".join(f"- {(e.get('concept') or {}).get('device')} ({(e.get('concept') or {}).get('technique')})" for e in L[-40:]); a = json.load(open(os.path.join(page, "reel.json"), encoding="utf-8"))
+    txt, _ = claude(f"You are the last check before a short vertical video is posted. You did not make it. Look (Read each image) at {LOOK_AT}.\n"
+                    f"It is meant to be: {json.dumps(a.get('concept'))}.\n\nReport ONLY what a viewer would see wrong, as blockers: words cut off, overlapping, unreadable (small, low contrast, under the app's "
+                    "buttons: the top 250 px and bottom 440 px of the frame), an empty or broken frame, things passing through each other by mistake, a subject too small or out of frame, a picture "
+                    "that does not show what its words say, a dull or unclear first frame, a thing that jumps back and forth between the consecutive frames of burst.jpg, an unreadable or untempting cover, "
+                    "no memestreet.net at the end. And SAMENESS: it is a blocker if it looks like one of the earlier reels:\n" + led +
+                    "\n\nDo not rewrite the idea and do not ask for taste changes. Reply with JSON only: {\"blockers\": [{\"where\": the second or picture, \"what\": the fault, \"fix\": what to change}]} (an empty list if it can post).",
+                    page, system="You check finished reels. You are exact, brief and hard to fool.", write=False, timeout=900)
+    try: blockers = json.loads(re.search(r"\{[\s\S]*\}", txt).group(0)).get("blockers") or []
+    except Exception: blockers = []
+    say("the checker:", len(blockers), "blockers", "|", json.dumps(blockers)[:600])
+    if blockers:
+        txt, sid = claude("A checker who had not seen your work looked at the same pictures and blocks the reel for these. Fix each one by editing the files (keep everything that already works), then say what you changed:\n" +
+                          "\n".join(f"- {x.get('where')}: {x.get('what')} -> {x.get('fix')}" for x in blockers), page, resume=sid)
+        rep, F = look(d, pk); say("after the checker's fix:", len(F), "faults", "|", "; ".join(F)[:400])
+        if F:
+            txt, sid = claude("The robot filmed it again and found:\n" + "\n".join("- " + f for f in F) + f"\nLook at {LOOK_AT} and fix them.", page, resume=sid); rep, F = look(d, pk)
+        if F: raise SystemExit("not made: the checker's fix left faults: " + "; ".join(F)[:600])
+    return d
+
+
+# ---------------------------------------------------------------- the film
+def finish(d, date, slot, now=False):
+    import check as C, sound as SN, news_reel as N
+    d = os.path.abspath(d); pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); a, r = compose(d, pk); out = os.path.join(d, "out"); os.makedirs(out, exist_ok=True)
+    os.environ.setdefault("EXPLAINER_EL_SPEED", "1.0")
+    if r["say"]:
+        timeline(d, fake=False); rep, F = look_real(d, pk)          # (the real voice moved every cut: the probe and the page run once more on the true times)
+        if F: raise SystemExit("not made: with the real voice the reel has faults: " + "; ".join(F)[:500])
+    ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
+    if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
+    SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), SECS[0] - 2, SECS[1] + 4)
+    if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
+    pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
+    B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: memestreet.net", B["disclaimer"], B["tags"]]) + "\n")
+    json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
+    q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True)
+    L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
+    L.append({"date": date, "slot": q, "title": a["title"], "music": a.get("music"), "T": res["info"]["secs"], "words": sum(len(s.split()) for s in r["say"]), "concept": a["concept"], "dir": d})
+    os.makedirs(os.path.dirname(LEDGER), exist_ok=True); json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); say("queued", q, "|", a["concept"].get("device")); return q
+
+
+def look_real(d, pk):
+    """The look again on the timeline the real voice wrote (work/timeline.json as it stands)."""
+    R = json.load(open(os.path.join(d, "work", "timeline.json"), encoding="utf-8")); out = os.path.join(d, "page", "look_voice"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+    rep = asyncio.run(_look(R, os.path.join(d, "page", "index.html"), out)); F = ["page error: " + e for e in rep["errors"][:4]]
+    F += [f"JERKY: {j['what']} {j['how']} {j['times']} times in a second ({j['t0']}s to {j['t1']}s)" for j in (rep.get("motion") or {}).get("jerky", [])[:4]]
+    if not SECS[0] <= float(R["T"]) <= SECS[1] + 4: F.append(f"the reel is {R['T']}s with the real voice")
+    shutil.rmtree(out, ignore_errors=True); return rep, F
+
+
+def make(date, slot, now=False, attempt=0):
+    pk = pack(date); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now else ""))
+    say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts"); build(d, date, slot, pk, L, attempt); return finish(d, date, slot, now)
+
+
+def day(date):
+    """The timer's entry: each slot once a run; does nothing for a slot that has its reel or whose time has passed; after three
+    failed tries the old ad maker (studio/daily.py) fills the slot. -> 0 when both slots are filled."""
+    rc = 0
+    for slot in ("0900", "1600"):
+        q = os.path.join(ROOT, "queue", f"{date}T{slot}")
+        if os.path.exists(os.path.join(q, ".auto")) or os.path.exists(os.path.join(q, "posted.json")): continue
+        if datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M") > f"{date}T{slot}": continue
+        tf = os.path.join(ROOT, "state", f"lab-{date}-{slot}.tries"); n = int(open(tf).read()) if os.path.exists(tf) else 0
+        if n >= 3:
+            import daily as D
+            try: rc |= D.daily(date, slot)
+            except SystemExit as e: say(f"{date}T{slot} (the old ad maker):", e); rc = 1
+            continue
+        os.makedirs(os.path.dirname(tf), exist_ok=True); open(tf, "w").write(str(n + 1))
+        try: make(date, slot, attempt=n)
+        except SystemExit as e:
+            say(f"{date}T{slot}:", e); rc = 1
+            if str(e).startswith("LIMIT"): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)
+        except Exception as e: say(f"{date}T{slot}: failed:", repr(e)[:400]); rc = 1
+    return rc
+
+
+def board():
+    try: led = json.load(open(os.path.join(ROOT, "state", "reel_ledger.json"), encoding="utf-8"))
+    except Exception: led = {}
+    by = {str(r.get("slot")): r for r in (led.values() if isinstance(led, dict) else led) if isinstance(r, dict)}
+    for e in ledger():
+        c = e.get("concept") or {}; r = by.get(str(e.get("slot"))) or {}
+        print(f"{e['date']} {str(e.get('slot'))[-5:]:>5} | hold {str(r.get('hold', '-')):>5} watched {str(r.get('watched_pct', '-')):>4} views {str(r.get('views', '-')):>5} | {c.get('technique', ''):13} voice {c.get('voice', ''):8} | {c.get('device')}")
+
+
+def demo():
+    assert family("#000000") == "dark" and family("#ffffff") == "light" and family("#1f8a8a") == "cyan" and family("#ff3b30") == "red" and family("nope") is None
+    assert clash("Balloons", ["balloon"]) == "balloon" and clash("rollercoasters", ["coaster"]) == "coaster" and clash("kite", ["balloon", "ice"]) is None
+    B = bans(SEED); assert "balloon" in B["nouns"] and B["technique"][-1] == "3d-object" and B["voice"] is None and "Nokia" in B["charts"], B
+    L3 = SEED + [{"date": "x", "concept": {"voice": "none", "nouns": ["kettle"]}}]; assert bans(L3)["voice"] == "none"
+    P = [10 + i * .1 for i in range(121)]; pk = {"game": {"cash": 100000, "minutes": 2}, "today": {"daily_number": 28, "history_60_days": [5.0, 5.5]},
+                                                 "charts": [{"company": "Acme", "daily_number": 27, "trading_days": 120, "prices": P, "your_100000": {"peak": 220000, "low": 100000, "end": 220000}}]}
+    assert numbers_ok(["$220,000 from $100,000, up 120%, 2.2 times, $120K won in 2 minutes"], "big('$220,000')", pk) == []
+    assert numbers_ok(["it hit $999,999"], "", pk) and numbers_ok([], "x = '$431,000'", pk)
+    ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w"}}
+    F = concept_faults(ok, SEED, ["A", "B"]); assert any('"say" holds' in f for f in F) and len(F) == 1, F
+    ok["say"] = ["word " * 30]; assert concept_faults(ok, SEED, ["A", "B"]) == []
+    bad = json.loads(json.dumps(ok)); bad["concept"].update(nouns=["balloon"], technique="3d-object", font="Montserrat", bg="#1a8f8f", voice="none"); bad["say"] = []
+    F = concept_faults(bad, L3, ["A"]); assert sum(any(w in f for f in F) for w in ("made before", "technique", "typeface", "background", "last three reels were all")) == 5, F
+    b = brief("2026-11-30", "0900", dict(pk, charts=pk["charts"]), SEED, ["A", "B"]); assert "NOT ALLOWED" in b and "balloon" in b and "sparks" in b
+    assert os.path.exists(os.path.join(LAB, "kit.js")) and all(os.path.exists(os.path.join(LAB, "fonts", f + ".ttf")) for f in FONTS)
+    print("ok")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] == "demo": demo()
+    elif a[0] == "day": sys.exit(day(a[1]))
+    elif a[0] == "make": print(make(a[1], a[2], now="--now" in a))
+    elif a[0] == "build": d = os.path.join(ROOT, "work", f"lab-{a[2]}-{a[1]}-now"); print(build(d, a[1], a[2], pack(a[1]), ledger()))          # (written and reviewed, not filmed: to look before finish)
+    elif a[0] == "look": rep, F = look(a[1], json.load(open(os.path.join(a[1], "page", "data.json"), encoding="utf-8"))); [say("FAULT", f) for f in F]; say(json.dumps(rep.get("motion"))[:600]); sys.exit(1 if F else 0)
+    elif a[0] == "finish": print(finish(a[1], a[2], a[3], now="--now" in a))
+    elif a[0] == "board": board()
+    else: raise SystemExit(__doc__)

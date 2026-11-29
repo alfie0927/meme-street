@@ -350,6 +350,7 @@ then depth.
 
 ### RL and A. The reels
 
+- **RL-LAB (2026-11-29, the owner: every 9am and 4pm reel unique, "i'm setting you free to make ANYTHING", smooth).** `src/studio/lab.py` invents each 09:00 and 16:00 reel new (a director Claude writes the page, a robot films and measures it, a checker Claude looks once), never repeating a device and rotating technique, hook form, typeface, colour, music, charts and voice; `lab.py board` shows which kinds hold viewers. Details: `HOW_IT_WORKS.md`, "The lab". Open: more music moods (the library has 14 light tracks); read the board after two weeks and feed the winners' traits back.
 - **RL-ONE (2026-11-22, the owner's ground-up remake; since the same evening ONE reel a day at 23:30 UTC on the day's Daily stock, `src/explainer/make.py daily`).** One style for every reel: the 3D story explainer
   (`memestreet_game/reels/src/explainer/`, skill `memestreet-reel`; the 3D one-shot in `src/oneshot/` is retired). 22 Nov night: a 2D explainer copied from the owner's AMD vs Intel reference; 23 Nov 00:00: the same in 3D, posted
   01:09 UTC (29 views, 59% gone in 3 s; the owner: "i still don't like it... make the reel better"); 23 Nov afternoon: remade as SHOTS (one or two subjects filling the frame in a bright set, a hook title, a headline that
