@@ -17,7 +17,10 @@ How one reel is made:
   6 the film      the real voice if it has one, every frame, the sound, the frame check, the cover's pill, the queue, the ledger
 
   python3 src/studio/lab.py day <YYYY-MM-DD>              the timer: that day's 09:00 and 16:00 (three tries a slot, then the old ad maker)
-  python3 src/studio/lab.py make <date> <slot> [--now]    one reel; --now: it posts at the next queue run instead of in the slot
+  python3 src/studio/lab.py make <date> <slot> [--now] [--hold] [--formula <dir>]   one reel; --now: it posts at the next queue run instead of
+                                                          in the slot; --hold: made and checked, not queued; --formula: a folder with FORMULA.md
+                                                          and ref/*.jpg (a reference reel's form and style to follow: lab/formulas/)
+  python3 src/studio/lab.py queue <reel dir> <date> <slot> [--now]   queue a held reel
   python3 src/studio/lab.py build <date> <slot>           write and review one reel into work/lab-<slot>-<date>-now, not filmed
   python3 src/studio/lab.py look <reel dir>               film the stills and run the checks on a reel folder
   python3 src/studio/lab.py finish <reel dir> <date> <slot> [--now]   film and queue a reel folder that passed its look
@@ -105,16 +108,16 @@ def clash(noun, banned):
     n = norm(noun); return next((b for b in banned if n and (n == b or (len(n) >= 5 and len(b) >= 5 and (n in b or b in n)))), None)
 
 
-def concept_faults(a, L, tracks):
-    """The reel.json the director wrote against the bans. -> [fault]"""
+def concept_faults(a, L, tracks, formula=False):
+    """The reel.json the director wrote against the bans (with a formula, the formula sets the technique and the hook form). -> [fault]"""
     c = a.get("concept") or {}; B = bans(L); F = []
     for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "font", "why_new"):
         if not c.get(k): F.append(f'reel.json concept has no "{k}"')
     if F: return F
     hit = sorted({f"{n} (like the earlier reels' {clash(n, B['nouns'])})" for n in c["nouns"] if clash(n, B["nouns"])})
     if hit: F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
-    if c["technique"] in B["technique"]: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
-    if c["hook_form"] in B["hook_form"]: F.append("this hook form opened one of the last three reels: open another way")
+    if c["technique"] in B["technique"] and not formula: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
+    if c["hook_form"] in B["hook_form"] and not formula: F.append("this hook form opened one of the last three reels: open another way")
     if c["font"] in B["font"]: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
     if c["font"] not in FONTS: F.append("concept.font is one of " + ", ".join(FONTS))
     if not family(c["bg"]): F.append('concept.bg is a colour like "#1f8a8a"')
@@ -191,7 +194,7 @@ def worked(L):
             "their devices stay forbidden:\n" + "\n".join(r for _, r in rows[:12])) if rows else ""
 
 
-def brief(date, slot, pk, L, tracks, attempt=0):
+def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
     B = bans(L); rng = random.Random(f"{date}{slot}{attempt}"); free = [s for s in SPARKS if not any(clash(w, B["nouns"]) for w in s.split())]
     lines = "\n".join(f"- {e['date']} {e.get('slot', '')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')} | voice {(e.get('concept') or {}).get('voice')} | {(e.get('concept') or {}).get('hook_form')} | {(e.get('concept') or {}).get('font')} on {family((e.get('concept') or {}).get('bg'))}" for e in L[-60:])
     w = worked(L)
@@ -208,6 +211,9 @@ def brief(date, slot, pk, L, tracks, attempt=0):
             f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n"
             f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n"
             f"- music: {', '.join(B['music']) or 'none banned'}.\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] else "") +
+            ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
+             "everything else above still applies)\nRead FORMULA.md, then LOOK at every picture in ref/ (frames of the reference reel, by second). Copy the form, the pacing, "
+             "the look and the caption style; never its character, its world, its words or its claims.\n" if formula else "") +
             "\nDifferent means a stranger shown this reel and any earlier one would say two different people made them: another idea, another look, another rhythm, another sound.\n\n"
             "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
             f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n"
@@ -239,7 +245,7 @@ def tracks():
     except Exception: return []
 
 
-def setup(d, date, slot, pk, L, attempt=0):
+def setup(d, date, slot, pk, L, attempt=0, formula=None):
     page = os.path.join(d, "page"); shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(page, "vendor"))
     shutil.copytree(os.path.join(LAB, "fonts"), os.path.join(page, "fonts")); shutil.copy(os.path.join(LAB, "kit.js"), page); shutil.copy(os.path.join(LAB, "KIT.md"), page)
     shutil.copy(os.path.join(SRC, "oneshot", "vendor", "three.min.js"), os.path.join(page, "vendor")); shutil.copy(os.path.join(HERE, "engines", "hf", "lib", "gsap.min.js"), os.path.join(page, "vendor"))
@@ -248,7 +254,11 @@ def setup(d, date, slot, pk, L, attempt=0):
         "<!doctype html>\n<html><head><meta charset=\"utf-8\">\n<style>\n" + faces + "\nhtml,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}\n</style></head>\n<body>\n"
         "<script src=\"vendor/three.min.js\"></script>\n<script src=\"vendor/gsap.min.js\"></script>\n<script src=\"kit.js\"></script>\n<script src=\"scene.js\"></script>\n</body></html>\n")
     json.dump(pk, open(os.path.join(page, "data.json"), "w", encoding="utf-8"), indent=1); json.dump({"date": date, "slot": slot}, open(os.path.join(d, "lab.json"), "w"))
-    b = brief(date, slot, pk, L, tracks(), attempt); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
+    if formula:              # a folder holding FORMULA.md and the reference's frames (ref/*.jpg)
+        shutil.copy(os.path.join(formula, "FORMULA.md"), os.path.join(page, "FORMULA.md"))
+        if os.path.isdir(os.path.join(formula, "ref")): shutil.copytree(os.path.join(formula, "ref"), os.path.join(page, "ref"))
+        json.dump({"date": date, "slot": slot, "formula": os.path.basename(formula.rstrip("/"))}, open(os.path.join(d, "lab.json"), "w"))
+    b = brief(date, slot, pk, L, tracks(), attempt, formula); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
 
 
 def compose(d, pk):
@@ -304,7 +314,7 @@ def look(d, pk):
     try: a, r = compose(d, pk)
     except Exception as e: return rep, [f"reel.json could not be read: {str(e)[:200]}"]
     if not os.path.exists(os.path.join(page, "scene.js")): return rep, ["there is no scene.js"]
-    F += concept_faults(a, [e for e in ledger() if e.get("dir") != d], tracks())
+    F += concept_faults(a, [e for e in ledger() if e.get("dir") != d], tracks(), formula=bool(json.load(open(os.path.join(d, "lab.json"))).get("formula")))
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
     F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []), code, pk)
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
@@ -352,8 +362,8 @@ def claude(prompt, cwd, system=None, resume=None, write=True, timeout=2700):
 LOOK_AT = "look/first3.jpg (0 to 3 seconds), look/sheet.jpg (twelve moments, in order), look/burst.jpg (eight consecutive frames at the fastest moment) and look/cover.jpg (the thumbnail, with the pipeline's pill)"
 
 
-def build(d, date, slot, pk, L, attempt=0):
-    page = os.path.join(d, "page"); b = setup(d, date, slot, pk, L, attempt)
+def build(d, date, slot, pk, L, attempt=0, formula=None):
+    page = os.path.join(d, "page"); b = setup(d, date, slot, pk, L, attempt, formula)
     txt, sid = claude(b + "\n\nWrite the reel now. When the files are written, stop and say in one line what the reel is.", page, system=director() + "\n\n" + open(os.path.join(LAB, "KIT.md"), encoding="utf-8").read())
     say("the director:", txt.strip()[-300:]); F = ["not looked at yet"]
     for k in range(LOOKS):
@@ -394,7 +404,7 @@ def build(d, date, slot, pk, L, attempt=0):
 
 
 # ---------------------------------------------------------------- the film
-def finish(d, date, slot, now=False):
+def finish(d, date, slot, now=False, hold=False):
     import check as C, sound as SN, news_reel as N
     d = os.path.abspath(d); pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); a, r = compose(d, pk); out = os.path.join(d, "out"); os.makedirs(out, exist_ok=True)
     os.environ.setdefault("EXPLAINER_EL_SPEED", "1.0")
@@ -408,7 +418,15 @@ def finish(d, date, slot, now=False):
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: memestreet.net", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
-    q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True)
+    if hold: say("made, not queued (held):", out); return out          # (to show the owner first; queue it with `lab.py queue`)
+    return enqueue(d, date, slot, now)
+
+
+def enqueue(d, date, slot, now=False):
+    import news_reel as N
+    d = os.path.abspath(d); out = os.path.join(d, "out"); a = json.load(open(os.path.join(d, "page", "reel.json"), encoding="utf-8")); res = json.load(open(os.path.join(d, "check", "check.json")))
+    if not res["ok"]: raise SystemExit("not queued: its frame check failed")
+    r = ST.load(d); q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True)
     L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
     L.append({"date": date, "slot": q, "title": a["title"], "music": a.get("music"), "T": res["info"]["secs"], "words": sum(len(s.split()) for s in r["say"]), "concept": a["concept"], "dir": d})
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True); json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); say("queued", q, "|", a["concept"].get("device")); return q
@@ -423,9 +441,9 @@ def look_real(d, pk):
     shutil.rmtree(out, ignore_errors=True); return rep, F
 
 
-def make(date, slot, now=False, attempt=0):
-    pk = pack(date); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now else ""))
-    say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts"); build(d, date, slot, pk, L, attempt); return finish(d, date, slot, now)
+def make(date, slot, now=False, attempt=0, formula=None, hold=False):
+    pk = pack(date); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
+    say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula); return finish(d, date, slot, now, hold)
 
 
 def day(date):
@@ -483,7 +501,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] == "demo": demo()
     elif a[0] == "day": sys.exit(day(a[1]))
-    elif a[0] == "make": print(make(a[1], a[2], now="--now" in a))
+    elif a[0] == "make": print(make(a[1], a[2], now="--now" in a, formula=a[a.index("--formula") + 1] if "--formula" in a else None, hold="--hold" in a))
+    elif a[0] == "queue": print(enqueue(a[1], a[2], a[3], now="--now" in a))
     elif a[0] == "build": d = os.path.join(ROOT, "work", f"lab-{a[2]}-{a[1]}-now"); print(build(d, a[1], a[2], pack(a[1]), ledger()))          # (written and reviewed, not filmed: to look before finish)
     elif a[0] == "look": rep, F = look(a[1], json.load(open(os.path.join(a[1], "page", "data.json"), encoding="utf-8"))); [say("FAULT", f) for f in F]; say(json.dumps(rep.get("motion"))[:600]); sys.exit(1 if F else 0)
     elif a[0] == "finish": print(finish(a[1], a[2], a[3], now="--now" in a))
