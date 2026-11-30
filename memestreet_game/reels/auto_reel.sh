@@ -33,6 +33,10 @@ exec 8>queue/.auto.lock; flock 8                   # (one reel at a time: the cr
 if [ -z "${REEL_OLD:-}" ]; then
   # (since 2026-11-27, the owner: "keep this style for each daily reel ... more imaginative every day": the studio's "your money" daily,
   #  a new idea each day; the old explainer only when the studio has failed three times that day)
+  # (since 2026-11-30, the owner: "all 9am and 4pm reels and daily reels should run on this formula": the lab makes the 23:30 too, on the
+  #  under-the-hood formula, in `lab.py day` above; the studio's daily below is its fallback only after the lab's three tries)
+  [ -f "queue/$(date -u +%F)T2330/.auto" ] && exit 0
+  [ "$(cat "state/lab-$(date -u +%F)-2330.tries" 2>/dev/null || echo 0)" -ge 3 ] || { echo "the lab's daily is not made yet (logs/lab.log): it tries again next run"; exit 0; }
   python3 src/studio/daily.py "$(date -u +%F)" >> logs/studio.log 2>&1 && exit 0
   [ "$(cat "state/studio-$(date -u +%F).tries" 2>/dev/null || echo 0)" -ge 3 ] || { echo "the studio's daily was not made (logs/studio.log): it tries again next run"; exit 1; }
   python3 src/explainer/make.py daily "$(date -u +%F)" >> logs/explainer.log 2>&1 && exit 0

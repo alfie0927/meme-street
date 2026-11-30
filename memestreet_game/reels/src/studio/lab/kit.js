@@ -56,6 +56,23 @@ window.KIT = (() => {
     const gap = size * .28, wd = ws.map(w => ctx.measureText(w.text).width), total = wd.reduce((a, b) => a + b, 0) + gap * (ws.length - 1), k = Math.min(1, 940 / total); ctx.translate(540, o.y || 1400); ctx.scale(k, k); let x = -total / 2;
     ws.forEach((w, i) => { ctx.textAlign = 'left'; ctx.lineWidth = size * .2; ctx.strokeStyle = o.stroke || '#000'; ctx.strokeText(w.text, x, 0); ctx.fillStyle = !w.said ? (o.dim || 'rgba(255,255,255,.45)') : w.hot ? (o.hot || '#ffd23f') : (o.color || '#fff'); ctx.fillText(w.text, x, 0); x += wd[i] + gap; }); ctx.restore();
   }
+  // ---- Meme Street's own captions (the owner, 2026-11-30: "make the text captions more unique to my style"): the line being said,
+  // heavy Montserrat, words light up as they are said (white; not yet said: faint), the KEY word black on a tilted Meme Street
+  // yellow marker that pops in when it is said. Up to two lines, inside x 70..1010, centred on y.
+  function msCaptions(ctx, t, o = {}) {
+    const ws = words(t); if (!ws.length) return; const size = o.size || 54, F = `900 ${size}px Montserrat, sans-serif`, gap = size * .3, Y = o.y || 330, lh = size * 1.32, MAXW = 900;
+    ctx.save(); ctx.font = F; ctx.textBaseline = 'middle'; const wd = ws.map(w => ctx.measureText(w.text.toUpperCase()).width + (w.hot ? size * .5 : 0)), lines = [[]]; let lw = 0;
+    ws.forEach((w, i) => { if (lw && lw + gap + wd[i] > MAXW) { lines.push([]); lw = 0; } lines[lines.length - 1].push(i); lw += (lw ? gap : 0) + wd[i]; });
+    const cap = (R.caps || []).find(c => t >= c.t0 && t < c.t1), age = cap ? t - cap.t0 : 1, rise = ease.out(age / .22);
+    lines.forEach((L, li) => { const tot = L.reduce((a, i) => a + wd[i], 0) + gap * (L.length - 1); let x = 540 - tot / 2; const y = Y + (li - (lines.length - 1) / 2) * lh + (1 - rise) * 18;
+      for (const i of L) { const w = ws[i], s = w.text.toUpperCase(); ctx.globalAlpha = rise;
+        if (w.hot) { const said = (R.caps || []).length ? w.said : true, k = said ? ease.back(cl((t - (cap ? cap.t0 : 0)) / .25)) : .0; ctx.save(); ctx.translate(x + wd[i] / 2, y); ctx.rotate(-.035); ctx.scale(.85 + .15 * k, .85 + .15 * k);
+          ctx.fillStyle = said ? (o.marker || '#ffc83d') : 'rgba(255,200,61,.25)'; ctx.beginPath(); ctx.roundRect(-wd[i] / 2, -size * .62, wd[i], size * 1.24, size * .18); ctx.fill();
+          ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(s, 0, size * .04); ctx.restore(); }
+        else { ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = size * .16; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(s, x, y); ctx.fillStyle = w.said ? '#fff' : 'rgba(255,255,255,.38)'; ctx.fillText(s, x, y); }
+        x += wd[i] + gap; } });
+    ctx.restore();
+  }
   // ---- what is HEARD: the page names each sound once, at set-up, at the second its picture happens
   const heard = []; const sound = (t, kind, gain) => { heard.push(gain == null ? [+(+t).toFixed(2), kind] : [+(+t).toFixed(2), kind, gain]); };
   window.__events = () => heard.slice().sort((a, b) => a[0] - b[0]);
@@ -117,6 +134,6 @@ window.KIT = (() => {
     for (let i = 0; i + 12 < n; i++) { let s = 0; for (let j = 0; j < 12; j++) s += speed[i + j]; if (s > fast) { fast = s; at = i; } }
     return {tracks: tracks.size, jerky: bad.slice(0, 8), fastest: +(at / fps).toFixed(2)};
   }
-  return {R, W, H, Q, T, data: R.data || {}, cl, lerp, hash, ease, tween, smooth, series, money, pct, canvas, three, texture, fonts, text, words, captions, sound, smoothness,
+  return {R, W, H, Q, T, data: R.data || {}, cl, lerp, hash, ease, tween, smooth, series, money, pct, canvas, three, texture, fonts, text, words, captions, msCaptions, sound, smoothness,
           cover: () => !!window.__coverOn, SAFE: {top: 250, bottom: 1480, left: 60, right: 1020}};
 })();

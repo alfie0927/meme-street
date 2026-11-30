@@ -33,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); 
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
 BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
+FORMULAS = {"0900": "under-the-hood", "1600": "under-the-hood", "2330": "under-the-hood-daily"}      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
 SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
@@ -127,12 +128,12 @@ def concept_faults(a, L, tracks, formula=False):
     if hit: F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
     if c["technique"] in B["technique"] and not formula: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
     if c["hook_form"] in B["hook_form"] and not formula: F.append("this hook form opened one of the last three reels: open another way")
-    if c["font"] in B["font"]: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
+    if c["font"] in B["font"] and not formula: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
     if c["font"] not in FONTS: F.append("concept.font is one of " + ", ".join(FONTS))
     if not family(c["bg"]): F.append('concept.bg is a colour like "#1f8a8a"')
-    elif family(c["bg"]) in B["bg"]: F.append(f"the background is {family(c['bg'])}, like one of the last two reels ({', '.join(B['bg'])}): choose another colour world")
+    elif family(c["bg"]) in B["bg"] and not formula: F.append(f"the background is {family(c['bg'])}, like one of the last two reels ({', '.join(B['bg'])}): choose another colour world")
     if c["voice"] not in ("none", "narrator"): F.append('concept.voice is "none" or "narrator"')
-    elif B["voice"] == c["voice"]: F.append(f'the last three reels were all voice "{c["voice"]}": this one is the other')
+    elif B["voice"] == c["voice"] and not formula: F.append(f'the last three reels were all voice "{c["voice"]}": this one is the other')
     used = [n for n in c.get("charts") or [] if n in B["charts"]]
     if used: F.append("these charts were used by the last three reels: " + ", ".join(used) + ". Use another, or none")
     if (c["voice"] == "narrator") != bool(a.get("say")): F.append('"say" holds the narrator\'s sentences when concept.voice is "narrator", and is [] when it is "none"')
@@ -148,7 +149,7 @@ def concept_faults(a, L, tracks, formula=False):
 
 
 # ---------------------------------------------------------------- the facts
-def pack(date):
+def pack(date, reveal=False):
     """What a lab reel may use: the game's rules, today's Daily number and its 60 days BEFORE the game (never what comes next,
     never its name), and the charts already revealed in the past two weeks with what $100,000 became in each."""
     import daily as D
@@ -167,16 +168,26 @@ def pack(date):
         if any(x.lower() in r["name"].lower() for x in NOT_SHOWN): continue
         charts.append({"company": r["name"].split(" (")[0], "what_it_is": about or (re.search(r"\((.+)\)", r["name"]) or [None, None])[1], "daily_number": x.get("number"), "window": [r["start"], r["end"]], "trading_days": len(P) - 1,
                        "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]}, "prices": P})
+    today = {"daily_number": d.get("number"), "date": date, "history_60_days": [round(c[3] * rv.get("k", 1), 2) for c in (g.get("candles") or [])[:H]],
+             "note": "today's mystery chart, live now: only these 60 days BEFORE the game may be shown; what it does next and its name are never shown or guessed"}
+    if reveal:              # (the 23:30 daily: the answer, half an hour before the next chart)
+        import make as M, daily as D
+        st = M.day_story(date, f); P = st["chart"]; mt = D.money_table(P)
+        today.update(note="today's mystery chart, REVEALED in this reel (it posts at 23:30 UTC, half an hour before the next chart)",
+                     revealed={"company": st["stock"]["name"].split(" (")[0], "ticker": st["stock"]["ticker"], "window": [st["stock"]["start"], st["stock"]["end"]], "trading_days": len(P) - 1, "prices": P,
+                               "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]},
+                               "by_month": st["prices"], "research": st["research"], "sources": st.get("sources", [])})
     return {"game": {"site": "memestreet.net", "practice_cash": BASE, "days_shown_first": 60, "days_you_trade": 120, "minutes": 2, "you_can": "buy, sell, short", "new_chart": "every midnight UTC",
                      "name": "hidden until the round ends", "money": "practice money, never real", "price": "free, no account, no app", "streak": "one for every day played in a row"},
-            "today": {"daily_number": d.get("number"), "date": date, "history_60_days": [round(c[3] * rv.get("k", 1), 2) for c in (g.get("candles") or [])[:H]],
-                      "note": "today's mystery chart, live now: only these 60 days BEFORE the game may be shown; what it does next and its name are never shown or guessed"},
+            "today": today,
             "charts": charts}
 
 
 def numbers_ok(texts, code, pk):
     """Every figure typed into the post's words, and every dollar amount typed into the page, is a real one. -> [fault]"""
-    vals = [BASE * p / c["prices"][0] for c in pk["charts"] for p in c["prices"]]; raw = {f"{p:g}" for c in pk["charts"] for p in c["prices"]} | {f"{p:g}" for p in pk["today"]["history_60_days"]}
+    rev = pk["today"].get("revealed"); charts = pk["charts"] + ([rev] if rev else [])
+    vals = [BASE * p / c["prices"][0] for c in charts for p in c["prices"]]; raw = {f"{p:g}" for c in charts for p in c["prices"]} | {f"{p:g}" for p in pk["today"]["history_60_days"]}
+    if rev: raw |= {m.replace(",", "").rstrip(",.") for m in re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps([rev["research"], rev["by_month"], rev["window"]]))}      # (the researched figures)
     free = set(re.findall(r"\d+", json.dumps(pk["game"]))) | {str(c["daily_number"]) for c in pk["charts"]} | {str(pk["today"]["daily_number"]), str(BASE), "100", "24", "7", "30"} | {str(c["trading_days"]) for c in pk["charts"]}
     def fine(x):
         v = x.replace(",", ""); f = float(v)
@@ -218,10 +229,10 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             f"The owner's words: {OWNER}\n\n"
             "## It must be unlike every reel before it\nEvery earlier reel (device | technique | voice | hook form | typeface on background):\n" + lines + "\n\n"
             "NOT ALLOWED this time (the robot checks):\n"
-            f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n"
-            f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n"
-            f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n"
-            f"- music: {', '.join(B['music']) or 'none banned'}.\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] else "") +
+            f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n" +
+            (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula else "") +
+            (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula else "") +
+            f"- music: {', '.join(B['music']) or 'none banned'}.\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
              "everything else above still applies)\nRead FORMULA.md, then LOOK at every picture in ref/ (frames of the reference reel, by second). Copy the form, the pacing, "
              "the look and the caption style; never its character, its world, its words or its claims.\n" if formula else "") +
@@ -267,8 +278,9 @@ def setup(d, date, slot, pk, L, attempt=0, formula=None):
     json.dump(pk, open(os.path.join(page, "data.json"), "w", encoding="utf-8"), indent=1); json.dump({"date": date, "slot": slot}, open(os.path.join(d, "lab.json"), "w"))
     if formula:              # a folder holding FORMULA.md and the reference's frames (ref/*.jpg)
         shutil.copy(os.path.join(formula, "FORMULA.md"), os.path.join(page, "FORMULA.md"))
-        if os.path.isdir(os.path.join(formula, "ref")): shutil.copytree(os.path.join(formula, "ref"), os.path.join(page, "ref"))
         lim = json.load(open(os.path.join(formula, "limits.json"))) if os.path.exists(os.path.join(formula, "limits.json")) else None
+        rf = os.path.join(os.path.dirname(formula.rstrip("/")), (lim or {}).get("ref"), "ref") if (lim or {}).get("ref") else os.path.join(formula, "ref")      # (a formula may share another's frames)
+        if os.path.isdir(rf): shutil.copytree(rf, os.path.join(page, "ref"))
         json.dump({"date": date, "slot": slot, "formula": os.path.basename(formula.rstrip("/")), "limits": lim}, open(os.path.join(d, "lab.json"), "w")); use(d)
     b = brief(date, slot, pk, L, tracks(), attempt, formula); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
 
@@ -470,7 +482,7 @@ def revise(d, note, date, slot, now=False, hold=False):
 
 
 def make(date, slot, now=False, attempt=0, formula=None, hold=False):
-    pk = pack(date); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
+    pk = pack(date, reveal=slot == "2330"); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
     say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula); return finish(d, date, slot, now, hold)
 
 
@@ -478,7 +490,7 @@ def day(date):
     """The timer's entry: each slot once a run; does nothing for a slot that has its reel or whose time has passed; after three
     failed tries the old ad maker (studio/daily.py) fills the slot. -> 0 when both slots are filled."""
     rc = 0
-    for slot in ("0900", "1600"):
+    for slot in ("0900", "1600", "2330"):
         q = os.path.join(ROOT, "queue", f"{date}T{slot}")
         if os.path.exists(os.path.join(q, ".auto")) or os.path.exists(os.path.join(q, "posted.json")): continue
         if datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M") > f"{date}T{slot}": continue
@@ -489,7 +501,7 @@ def day(date):
             except SystemExit as e: say(f"{date}T{slot} (the old ad maker):", e); rc = 1
             continue
         os.makedirs(os.path.dirname(tf), exist_ok=True); open(tf, "w").write(str(n + 1))
-        try: make(date, slot, attempt=n)
+        try: make(date, slot, attempt=n, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None)
         except SystemExit as e:
             say(f"{date}T{slot}:", e); rc = 1
             if str(e).startswith("LIMIT"): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)

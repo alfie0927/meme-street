@@ -32,15 +32,13 @@ Plain words, short sentences, one narrator talking to "you", calm and sure. No h
 - **Labels:** tiny monospace capitals (about 24 px, JetBrainsMono or SpaceGrotesk), white with a thin leader line to the part:
   "GLASS", "WIRES", "CHARGE". Numbers on objects in monospace.
 - **Numbers:** big monospace counters that roll, gauges, 3D bars rising, a value under each cell.
-- **The host:** a 2D cartoon host, cut out, in the bottom third of the frame (head and shoulders to the waist), drawn with clean
-  flat shading and a dark outline. They react on EVERY line: point up at the object, shrug, hand on chin, hands on head (shock),
-  thumbs up, a magnifying glass, a stopwatch. Meme Street's host is OUR OWN design (not a red tee, not green glasses).
-- **Captions:** at the TOP (y about 280 to 380), small (about 44 px), clean sans (SpaceGrotesk or Montserrat), the sentence shown
-  word by word as said: words already said grey (#8a8a92), the word being said white, and the ONE key word of each line inside a
-  "selected" box: a thin blue (#4a7dff) rectangle with small square handles on its corners, like a design tool's selection, its
-  fill a faint blue. Sometimes a tiny emoji-like icon before a noun.
+- **No host, no character, no person.** (The owner, 2026-11-30, on the first one: "i dont like the guy being there... get rid of him".) The
+  objects ARE the picture: they fill the frame from the captions down to about y 1480.
+- **Captions: Meme Street's own, never the model's** (the owner: "make the text captions more unique to my style"). Draw them with
+  `KIT.msCaptions(ctx, t, {y: 330})` on top of everything: heavy capitals, words lighting up as said, the key word black on a
+  tilted yellow marker. Nothing else sits in the band y 260 to 420. No blue selection boxes.
 - **Camera:** slow, smooth, continuous: push-ins, gentle orbits, a slide from one object to the next. Never a shake.
-- **Rhythm:** a new picture or a new step every 2 to 3 seconds; the host's pose changes every line.
+- **Rhythm:** a new picture or a new step every 2 to 3 seconds; something in the picture changes with every line.
 - **Sound:** a quiet, steady beat under the voice; soft whooshes on moves, ticks on counters, a click on each label.
 
 ## Meme Street's version

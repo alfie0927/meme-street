@@ -4,6 +4,14 @@ The owner's rules for every reel. They override every other instruction. New rul
 at the bottom with the date; the writer reads this file before every reel, and rules that can be checked by code are
 also checked automatically (make_spec.py, render.py, narrate.py).
 
+## Every reel on the under-the-hood formula (the owner, 2026-11-30: these lines win over every line below)
+- On a sample in the style of an explainer account he chose: "it's really good. now all 9am and 4pm reels and daily reels should run on this formula."
+  The 09:00, 16:00 and 23:30 reels follow `src/studio/lab/formulas/under-the-hood` (the daily: `under-the-hood-daily`): one thing followed step by step
+  under the hood, premium 3D objects on a near-black stage, magnified cutaways, small mono labels, 60 to 75 seconds, narrated.
+- "i dont like the guy being there... get rid of him": no host, no character, no person.
+- "make the text captions more unique to my style": Meme Street's own captions (`KIT.msCaptions`): heavy capitals, words lighting up as said, the key
+  word black on a tilted yellow marker. Never the model's blue selection boxes.
+
 ## The 09:00 and 16:00 reels: every one unique (the owner, 2026-11-29: these lines win for those two slots)
 - "i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHING. I WANT YOU TO BE DYNAMIC AND MAKE THEM UNIQUE. they should also be completely different as that's the whole POINT: to see what style
   works and gets people to watch. make SURE this time, every time a 9am and 4pm reel si generated, it's UNIQUELY DIFFERENT to other reels, but make sure the animation is SMOOTH and not jerky. you can do
