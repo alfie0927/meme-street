@@ -109,6 +109,8 @@ window.KIT = (() => {
           if (pv && Math.sign(v) !== Math.sign(pv)) rev.push(a[j][0]); else if (pv && still >= 1 && still <= 4) halt.push(a[j][0]); pv = v; still = 0; }
         for (const [kind, ev, need] of [['reverses direction', rev, REV], ['stops and starts', halt, 5]]) for (let s = 0; s + need - 1 < ev.length; s++) { let e = s; while (e + 1 < ev.length && ev[e + 1] - ev[s] < fps) e++;
           if (e - s + 1 >= need && (!worst || e - s + 1 > worst.times)) worst = {what: id, how: kind, times: e - s + 1, axis: ax === 1 ? 'left-right' : 'up-down', t0: +(ev[s] / fps).toFixed(1), t1: +(ev[e] / fps).toFixed(1)}; } }
+      if (worst) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of a) if (q[0] >= worst.t0 * fps && q[0] <= worst.t1 * fps) { x0 = Math.min(x0, q[1]); x1 = Math.max(x1, q[1]); y0 = Math.min(y0, q[2]); y1 = Math.max(y1, q[2]); }
+        if (Math.max(x1 - x0, y1 - y0) < 26 && /^shape /.test(id)) worst = null; }      // (a small drawn shape that flickers in place, a talking mouth's outline changing shape: not a thing travelling to and fro)
       if (worst) { const q = a.find(q => q[0] >= worst.t0 * fps) || a[0]; worst.what = id.replace(/ \(\d+\)$/, ''); worst.x = Math.round(q[1]); worst.y = Math.round(q[2]); bad.push(worst); } }
     bad.sort((p, q) => q.times - p.times); let fast = 0, at = 0;      // (and the moment things move fastest: the checker looks at consecutive frames there)
     const speed = new Float64Array(n); for (const a of tracks.values()) for (let j = 1; j < a.length; j++) if (a[j][0] === a[j - 1][0] + 1) speed[a[j][0]] += Math.min(80, Math.hypot(a[j][1] - a[j - 1][1], a[j][2] - a[j - 1][2]));

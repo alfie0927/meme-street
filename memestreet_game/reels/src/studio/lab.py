@@ -21,6 +21,7 @@ How one reel is made:
                                                           in the slot; --hold: made and checked, not queued; --formula: a folder with FORMULA.md
                                                           and ref/*.jpg (a reference reel's form and style to follow: lab/formulas/)
   python3 src/studio/lab.py queue <reel dir> <date> <slot> [--now]   queue a held reel
+  python3 src/studio/lab.py revise <reel dir> <note file> <date> <slot> [--now] [--hold]   the owner's change to a written reel, then review, film, queue
   python3 src/studio/lab.py build <date> <slot>           write and review one reel into work/lab-<slot>-<date>-now, not filmed
   python3 src/studio/lab.py look <reel dir>               film the stills and run the checks on a reel folder
   python3 src/studio/lab.py finish <reel dir> <date> <slot> [--now]   film and queue a reel folder that passed its look
@@ -32,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); 
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
 BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
+NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
 SECS = (12, 38); SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
 RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
@@ -154,6 +156,7 @@ def pack(date):
         if os.path.exists(rf):
             try: about = (json.load(open(rf, encoding="utf-8")).get("company") or None)
             except Exception: pass
+        if any(x.lower() in r["name"].lower() for x in NOT_SHOWN): continue
         charts.append({"company": r["name"].split(" (")[0], "what_it_is": about or (re.search(r"\((.+)\)", r["name"]) or [None, None])[1], "daily_number": x.get("number"), "window": [r["start"], r["end"]], "trading_days": len(P) - 1,
                        "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]}, "prices": P})
     return {"game": {"site": "memestreet.net", "practice_cash": BASE, "days_shown_first": 60, "days_you_trade": 120, "minutes": 2, "you_can": "buy, sell, short", "new_chart": "every midnight UTC",
@@ -365,7 +368,12 @@ LOOK_AT = "look/first3.jpg (0 to 3 seconds), look/sheet.jpg (twelve moments, in 
 def build(d, date, slot, pk, L, attempt=0, formula=None):
     page = os.path.join(d, "page"); b = setup(d, date, slot, pk, L, attempt, formula)
     txt, sid = claude(b + "\n\nWrite the reel now. When the files are written, stop and say in one line what the reel is.", page, system=director() + "\n\n" + open(os.path.join(LAB, "KIT.md"), encoding="utf-8").read())
-    say("the director:", txt.strip()[-300:]); F = ["not looked at yet"]
+    say("the director:", txt.strip()[-300:]); return review(d, pk, L, sid)
+
+
+def review(d, pk, L, sid):
+    """The look-and-fix rounds, then the checker. -> d"""
+    page = os.path.join(d, "page"); F = ["not looked at yet"]
     for k in range(LOOKS):
         rep, F = look(d, pk); say(f"look {k + 1}:", len(F), "faults", "|", "; ".join(F)[:600])
         ask = (f"The robot filmed your reel. Read look/report.json, then LOOK (Read each image) at {LOOK_AT}.\n" +
@@ -441,6 +449,17 @@ def look_real(d, pk):
     shutil.rmtree(out, ignore_errors=True); return rep, F
 
 
+def revise(d, note, date, slot, now=False, hold=False):
+    """The owner's note to a reel already written: the director's own session takes it up, then the usual reviews, the checker and the film."""
+    d = os.path.abspath(d); page = os.path.join(d, "page"); pk = json.load(open(os.path.join(page, "data.json"), encoding="utf-8"))
+    proj = os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[^A-Za-z0-9]", "-", page))
+    sessions = sorted((f for f in os.listdir(proj) if f.endswith(".jsonl")), key=lambda f: os.path.getmtime(os.path.join(proj, f))) if os.path.isdir(proj) else []
+    if not sessions: raise SystemExit("no director session to resume for " + page)
+    txt, sid = claude("The owner looked at what you are making and asks for this change. Make it by editing the files (keep everything else that works), then say what you changed:\n" + note,
+                      page, resume=sessions[-1][:-6]); say("the director, on the owner's note:", txt.strip()[-300:])
+    review(d, pk, ledger(), sid); return finish(d, date, slot, now, hold)
+
+
 def make(date, slot, now=False, attempt=0, formula=None, hold=False):
     pk = pack(date); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
     say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula); return finish(d, date, slot, now, hold)
@@ -502,6 +521,7 @@ if __name__ == "__main__":
     if not a or a[0] == "demo": demo()
     elif a[0] == "day": sys.exit(day(a[1]))
     elif a[0] == "make": print(make(a[1], a[2], now="--now" in a, formula=a[a.index("--formula") + 1] if "--formula" in a else None, hold="--hold" in a))
+    elif a[0] == "revise": print(revise(a[1], open(a[2], encoding="utf-8").read(), a[3], a[4], now="--now" in a, hold="--hold" in a))
     elif a[0] == "queue": print(enqueue(a[1], a[2], a[3], now="--now" in a))
     elif a[0] == "build": d = os.path.join(ROOT, "work", f"lab-{a[2]}-{a[1]}-now"); print(build(d, a[1], a[2], pack(a[1]), ledger()))          # (written and reviewed, not filmed: to look before finish)
     elif a[0] == "look": rep, F = look(a[1], json.load(open(os.path.join(a[1], "page", "data.json"), encoding="utf-8"))); [say("FAULT", f) for f in F]; say(json.dumps(rep.get("motion"))[:600]); sys.exit(1 if F else 0)
