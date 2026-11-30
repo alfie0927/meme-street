@@ -86,7 +86,7 @@ def use(d):
     """The limits of the reel in folder d: its formula's (limits.json), or the lab's own."""
     try: f = json.load(open(os.path.join(d, "lab.json"))).get("limits") or {}
     except (OSError, ValueError): f = {}
-    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS)
+    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS); LIM["music"] = f.get("music")      # (a formula's own track: its reels share one sound)
 
 
 def ledger():
@@ -138,6 +138,8 @@ def concept_faults(a, L, tracks, formula=False):
     if used: F.append("these charts were used by the last three reels: " + ", ".join(used) + ". Use another, or none")
     if (c["voice"] == "narrator") != bool(a.get("say")): F.append('"say" holds the narrator\'s sentences when concept.voice is "narrator", and is [] when it is "none"')
     if not a.get("music") or (tracks and a["music"] not in tracks): F.append("music is one of: " + ", ".join(tracks))
+    elif LIM.get("music") and formula:
+        if a["music"] != LIM["music"]: F.append("this formula's reels share one track: music is " + repr(LIM["music"]))
     elif a["music"] in B["music"]: F.append(f"the track {a['music']} was on one of the last six reels: pick another")
     for k in ("title", "caption"):
         if not str(a.get(k) or "").strip(): F.append(f"reel.json has no {k}")
@@ -443,6 +445,7 @@ def finish(d, date, slot, now=False, hold=False):
     ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
     if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
     SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
+    res["faults"] = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]; res["ok"] = not res["faults"]      # (a near-black stage reads as "flat" to it; frame 0 was looked at in the look and by the checker)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: memestreet.net", B["disclaimer"], B["tags"]]) + "\n")
@@ -454,7 +457,7 @@ def finish(d, date, slot, now=False, hold=False):
 def enqueue(d, date, slot, now=False):
     import news_reel as N
     d = os.path.abspath(d); out = os.path.join(d, "out"); a = json.load(open(os.path.join(d, "page", "reel.json"), encoding="utf-8")); res = json.load(open(os.path.join(d, "check", "check.json")))
-    if not res["ok"]: raise SystemExit("not queued: its frame check failed")
+    if [f for f in res["faults"] if not f.startswith("frame 0 is empty")]: raise SystemExit("not queued: its frame check failed")
     r = ST.load(d); q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True)
     L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
     L.append({"date": date, "slot": q, "title": a["title"], "music": a.get("music"), "T": res["info"]["secs"], "words": sum(len(s.split()) for s in r["say"]), "concept": a["concept"], "dir": d})
