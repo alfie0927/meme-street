@@ -34,7 +34,7 @@ sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
 BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
-SECS = (12, 38); SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
+SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
 RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
 say = lambda *a: print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
@@ -81,6 +81,13 @@ OWNER = ('"i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHIN
 
 
 # ---------------------------------------------------------------- the ledger, and what is not allowed this time
+def use(d):
+    """The limits of the reel in folder d: its formula's (limits.json), or the lab's own."""
+    try: f = json.load(open(os.path.join(d, "lab.json"))).get("limits") or {}
+    except (OSError, ValueError): f = {}
+    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS)
+
+
 def ledger():
     return SEED + (json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else [])
 
@@ -134,8 +141,9 @@ def concept_faults(a, L, tracks, formula=False):
     for k in ("title", "caption"):
         if not str(a.get(k) or "").strip(): F.append(f"reel.json has no {k}")
     n = sum(len(str(s).split()) for s in a.get("say") or [])
-    if a.get("say") and not 25 <= n <= 70: F.append(f"the narrator says {n} words: 25 to 70")
-    if not a.get("say") and not SECS[0] <= float(a.get("T") or 0) <= SECS[1] - 8: F.append(f'a silent reel gives its length "T": {SECS[0]} to {SECS[1] - 8} seconds')
+    (w0, w1), (s0, s1) = LIM["words"], LIM["secs"]
+    if a.get("say") and not w0 <= n <= w1: F.append(f"the narrator says {n} words: {w0} to {w1}")
+    if not a.get("say") and not s0 <= float(a.get("T") or 0) <= s1 - 8: F.append(f'a silent reel gives its length "T": {s0} to {s1 - 8} seconds')
     return F
 
 
@@ -204,7 +212,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
     return (f"# The brief: Meme Street lab reel for {date} {slot[:2]}:{slot[2:]} UTC\n\n"
             "Meme Street (memestreet.net) is a free daily game: one REAL stock chart with its name hidden, $100,000 of practice money, two minutes to trade it "
             "(buy, sell, short) while 120 days print, then the name is revealed. A new chart every midnight.\n\n"
-            "## The job\nOne short vertical video (12 to 30 seconds) that makes a stranger who is scrolling stop, watch to the end, and want to play today's chart. "
+            "## The job\nOne short vertical video (" + (f"{LIM['secs'][0]} to {LIM['secs'][1] - 4} seconds, {LIM['words'][0]} to {LIM['words'][1]} spoken words if narrated" if LIM["secs"] != SECS else "12 to 30 seconds") + ") that makes a stranger who is scrolling stop, watch to the end, and want to play today's chart. "
             "It may be about anything that belongs to the game: money, nerve, charts, a past chart's true story, how a round feels, today's chart as a teaser. It is an experiment: "
             "the account posts two of these a day to learn which KIND of reel people watch, so each must be a different kind.\n\n"
             f"The owner's words: {OWNER}\n\n"
@@ -260,7 +268,8 @@ def setup(d, date, slot, pk, L, attempt=0, formula=None):
     if formula:              # a folder holding FORMULA.md and the reference's frames (ref/*.jpg)
         shutil.copy(os.path.join(formula, "FORMULA.md"), os.path.join(page, "FORMULA.md"))
         if os.path.isdir(os.path.join(formula, "ref")): shutil.copytree(os.path.join(formula, "ref"), os.path.join(page, "ref"))
-        json.dump({"date": date, "slot": slot, "formula": os.path.basename(formula.rstrip("/"))}, open(os.path.join(d, "lab.json"), "w"))
+        lim = json.load(open(os.path.join(formula, "limits.json"))) if os.path.exists(os.path.join(formula, "limits.json")) else None
+        json.dump({"date": date, "slot": slot, "formula": os.path.basename(formula.rstrip("/")), "limits": lim}, open(os.path.join(d, "lab.json"), "w")); use(d)
     b = brief(date, slot, pk, L, tracks(), attempt, formula); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
 
 
@@ -313,7 +322,7 @@ async def _look(R, index, out):
 
 def look(d, pk):
     """Film the stills, run the probe and the checks. -> (report, faults). Everything the director is shown lands in page/look/."""
-    d = os.path.abspath(d); page = os.path.join(d, "page"); out = os.path.join(page, "look"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); F = []; rep = {"errors": []}
+    d = os.path.abspath(d); use(d); page = os.path.join(d, "page"); out = os.path.join(page, "look"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); F = []; rep = {"errors": []}
     try: a, r = compose(d, pk)
     except Exception as e: return rep, [f"reel.json could not be read: {str(e)[:200]}"]
     if not os.path.exists(os.path.join(page, "scene.js")): return rep, ["there is no scene.js"]
@@ -340,7 +349,7 @@ def look(d, pk):
     if small: F.append(f"almost nothing is on screen at {', '.join(map(str, small))}s")
     for j in (rep.get("motion") or {}).get("jerky", [])[:5]:
         F.append(f"JERKY: {j['what']} near x {j.get('x')}, y {j.get('y')} {j['how']} {j['times']} times in a second ({j['axis']}, {j['t0']}s to {j['t1']}s). Drive it with a smoothed curve (series.glide / KIT.smooth) or an eased tween; no shakes; raw values only for digits and thin chart lines")
-    if not SECS[0] <= T <= SECS[1]: F.append(f"the reel is {T:.1f}s: {SECS[0]} to {SECS[1]} seconds")
+    if not LIM["secs"][0] <= T <= LIM["secs"][1]: F.append(f"the reel is {T:.1f}s: {LIM['secs'][0]} to {LIM['secs'][1]} seconds")
     ev = rep.get("events") or []; wrong = sorted({str(e[1]) for e in ev if len(e) < 2 or e[1] not in SOUNDS})
     if wrong: F.append("no such sounds: " + ", ".join(wrong) + " (kinds: " + " ".join(SOUNDS) + ")")
     if len(ev) < (3 if a.get("say") else 6) and not rep["errors"]: F.append(f"only {len(ev)} sounds: name one with KIT.sound(t, kind) at set-up for every event the eye sees")
@@ -414,14 +423,14 @@ def review(d, pk, L, sid):
 # ---------------------------------------------------------------- the film
 def finish(d, date, slot, now=False, hold=False):
     import check as C, sound as SN, news_reel as N
-    d = os.path.abspath(d); pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); a, r = compose(d, pk); out = os.path.join(d, "out"); os.makedirs(out, exist_ok=True)
+    d = os.path.abspath(d); use(d); pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); a, r = compose(d, pk); out = os.path.join(d, "out"); os.makedirs(out, exist_ok=True)
     os.environ.setdefault("EXPLAINER_EL_SPEED", "1.0")
     if r["say"]:
         timeline(d, fake=False); rep, F = look_real(d, pk)          # (the real voice moved every cut: the probe and the page run once more on the true times)
         if F: raise SystemExit("not made: with the real voice the reel has faults: " + "; ".join(F)[:500])
     ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
     if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
-    SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), SECS[0] - 2, SECS[1] + 4)
+    SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: memestreet.net", B["disclaimer"], B["tags"]]) + "\n")
@@ -445,7 +454,7 @@ def look_real(d, pk):
     R = json.load(open(os.path.join(d, "work", "timeline.json"), encoding="utf-8")); out = os.path.join(d, "page", "look_voice"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     rep = asyncio.run(_look(R, os.path.join(d, "page", "index.html"), out)); F = ["page error: " + e for e in rep["errors"][:4]]
     F += [f"JERKY: {j['what']} {j['how']} {j['times']} times in a second ({j['t0']}s to {j['t1']}s)" for j in (rep.get("motion") or {}).get("jerky", [])[:4]]
-    if not SECS[0] <= float(R["T"]) <= SECS[1] + 4: F.append(f"the reel is {R['T']}s with the real voice")
+    if not LIM["secs"][0] <= float(R["T"]) <= LIM["secs"][1] + 4: F.append(f"the reel is {R['T']}s with the real voice")
     shutil.rmtree(out, ignore_errors=True); return rep, F
 
 
@@ -525,6 +534,6 @@ if __name__ == "__main__":
     elif a[0] == "queue": print(enqueue(a[1], a[2], a[3], now="--now" in a))
     elif a[0] == "build": d = os.path.join(ROOT, "work", f"lab-{a[2]}-{a[1]}-now"); print(build(d, a[1], a[2], pack(a[1]), ledger()))          # (written and reviewed, not filmed: to look before finish)
     elif a[0] == "look": rep, F = look(a[1], json.load(open(os.path.join(a[1], "page", "data.json"), encoding="utf-8"))); [say("FAULT", f) for f in F]; say(json.dumps(rep.get("motion"))[:600]); sys.exit(1 if F else 0)
-    elif a[0] == "finish": print(finish(a[1], a[2], a[3], now="--now" in a))
+    elif a[0] == "finish": print(finish(a[1], a[2], a[3], now="--now" in a, hold="--hold" in a))
     elif a[0] == "board": board()
     else: raise SystemExit(__doc__)
