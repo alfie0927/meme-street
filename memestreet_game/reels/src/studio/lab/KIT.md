@@ -65,6 +65,19 @@ reverses direction four times inside a second, or keeps stopping and starting, t
 - Something is always moving, slowly: a drift of the camera, a breathing scale, particles. A frame that stands still for
   0.8 s is sent back too. Frame 0 is already moving.
 
+## Scene changes (the owner, 2026-12-01: "sometimes the visuals are a bit glitchy, they should be smooth")
+
+The robot checks every one of these:
+- A scene change is a CROSS-FADE of 0.3 to 0.5 s (or a camera move that carries the eye from one subject to the next), never a hard
+  cut and never through black. The next subject is already in place, at least half built, when it starts to show: nothing pops
+  in onto an empty stage.
+- The old scene's WORDS fade out before the new scene's words fade in. Two different texts never sit on the same place, not for
+  a single frame (a label over a label reads as a glitch).
+- Nothing is drawn for one frame only, and nothing resets between two frames (a counter, a position, a colour): every change is
+  a change over time.
+- Numbers on screen that move (counters) roll smoothly; a number that changes every frame is fine, one that jumps back and forth
+  between two values is not.
+
 ## The frame
 
 - The apps cover the top 250 px, the bottom 440 px and a column on the right (x > 920 below y 1100). Words and faces stay

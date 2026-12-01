@@ -334,6 +334,15 @@ async def _look(R, index, out):
     return rep
 
 
+def polish_faults(m):
+    """The probe's finds that a viewer sees as glitches (the owner, 2026-12-01: "sometimes the visuals are a bit glitchy, they should be smooth")."""
+    F = [f"WORDS OVER WORDS at {w['t0']}s to {w['t1']}s: \"{w['a']}\" is drawn on top of \"{w['b']}\". At a scene change fade the old words OUT before the new ones come IN (or move one of them); two texts never share a place, not even for a few frames"
+         for w in m.get("words") or []]
+    F += [f"THE STAGE EMPTIES at {e['t0']}s to {e['t1']}s: almost nothing is drawn, so the cut reads as a pop to a blank screen. Cross-fade scenes over 0.3 to 0.5 s with the NEXT subject already in place (it may grow, but it starts at least half built), never an empty set between them"
+          for e in m.get("empty") or []]
+    return F
+
+
 def look(d, pk):
     """Film the stills, run the probe and the checks. -> (report, faults). Everything the director is shown lands in page/look/."""
     d = os.path.abspath(d); use(d); page = os.path.join(d, "page"); out = os.path.join(page, "look"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); F = []; rep = {"errors": []}
@@ -363,6 +372,7 @@ def look(d, pk):
     if small: F.append(f"almost nothing is on screen at {', '.join(map(str, small))}s")
     for j in (rep.get("motion") or {}).get("jerky", [])[:5]:
         F.append(f"JERKY: {j['what']} near x {j.get('x')}, y {j.get('y')} {j['how']} {j['times']} times in a second ({j['axis']}, {j['t0']}s to {j['t1']}s). Drive it with a smoothed curve (series.glide / KIT.smooth) or an eased tween; no shakes; raw values only for digits and thin chart lines")
+    F += polish_faults(rep.get("motion") or {})
     if not LIM["secs"][0] <= T <= LIM["secs"][1]: F.append(f"the reel is {T:.1f}s: {LIM['secs'][0]} to {LIM['secs'][1]} seconds")
     ev = rep.get("events") or []; wrong = sorted({str(e[1]) for e in ev if len(e) < 2 or e[1] not in SOUNDS})
     if wrong: F.append("no such sounds: " + ", ".join(wrong) + " (kinds: " + " ".join(SOUNDS) + ")")
@@ -440,10 +450,22 @@ def finish(d, date, slot, now=False, hold=False):
     d = os.path.abspath(d); use(d); pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); a, r = compose(d, pk); out = os.path.join(d, "out"); os.makedirs(out, exist_ok=True)
     os.environ.setdefault("EXPLAINER_EL_SPEED", "1.0")
     if r["say"]:
-        timeline(d, fake=False); rep, F = look_real(d, pk)          # (the real voice moved every cut: the probe and the page run once more on the true times)
+        timeline(d, fake=False); V = voice_faults(d)
+        if V: say("the voice:", "; ".join(V), "| voiced again"); timeline(d, fake=False); V = voice_faults(d)
+        if V: raise SystemExit("not made: the voice stops inside sentences: " + "; ".join(V))
+        rep, F = look_real(d, pk)          # (the real voice moved every cut: the probe and the page run once more on the true times)
         if F: raise SystemExit("not made: with the real voice the reel has faults: " + "; ".join(F)[:500])
     ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
     if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
+    G = film_faults(os.path.join(d, "work", "silent.mp4"))
+    if G:
+        sid = director_session(d)
+        if not sid: raise SystemExit("not made: the film has glitches: " + "; ".join(G))
+        say("the film:", "; ".join(G), "| sent back"); claude("The robot watched every frame of the finished film and saw these glitches. Fix each by editing the files, then say what you changed:\n" + "\n".join("- " + g for g in G), os.path.join(d, "page"), resume=sid)
+        rep, F = look(d, pk)
+        if F: raise SystemExit("not made: the fix for the film's glitches left faults: " + "; ".join(F)[:500])
+        ST.render(d); G = film_faults(os.path.join(d, "work", "silent.mp4"))
+        if G: raise SystemExit("not made: the film still has glitches: " + "; ".join(G))
     SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
     res["faults"] = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]; res["ok"] = not res["faults"]      # (a near-black stage reads as "flat" to it; frame 0 was looked at in the look and by the checker)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
@@ -464,11 +486,31 @@ def enqueue(d, date, slot, now=False):
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True); json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); say("queued", q, "|", a["concept"].get("device")); return q
 
 
+def voice_faults(d):
+    """Where the recorded voice goes silent for more than half a second inside a sentence (the owner, 2026-12-01: "sometimes the audio is a bit
+    screwed up especially when saying numbers": it stopped 1.3 s inside "$101,221", and the transcriber hid it by stretching "221" over the
+    silence, so the silence is measured in the sound itself). -> [fault]"""
+    import numpy as np, soundfile as sf, make as M
+    R = json.load(open(os.path.join(d, "work", "timeline.json"), encoding="utf-8")); a, sr = sf.read(os.path.join(d, "work", "voice.wav"), dtype="float32")
+    a = a.mean(1) if a.ndim > 1 else a; spans = R.get("spans") or []; W = [w for w in R.get("words") or [] if len(w) > 2]; F = []
+    for q0, ql in M.quiet(a, sr):
+        if ql < .5: continue
+        q1 = q0 + ql
+        if not any(s0 + .12 < q0 and q1 < s1 - .12 for s0, s1 in spans): continue          # (between two sentences: a pause is right there)
+        inword = [w for w in W if w[1] < q0 and q1 < w[2]]
+        before = [w for w in W if w[2] <= q0 + .15]; prev = str(before[-1][0]) if before else ""
+        if not inword and prev.rstrip()[-1:] in ",;:" and ql < .85: continue              # (a comma's pause)
+        what = f'inside "{inword[0][0]}"' if inword else f'after "{prev}"'
+        F.append(f"the voice goes silent for {ql:.1f}s {what} at {q0:.1f}s")
+    return F
+
+
 def look_real(d, pk):
     """The look again on the timeline the real voice wrote (work/timeline.json as it stands)."""
     R = json.load(open(os.path.join(d, "work", "timeline.json"), encoding="utf-8")); out = os.path.join(d, "page", "look_voice"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     rep = asyncio.run(_look(R, os.path.join(d, "page", "index.html"), out)); F = ["page error: " + e for e in rep["errors"][:4]]
     F += [f"JERKY: {j['what']} {j['how']} {j['times']} times in a second ({j['t0']}s to {j['t1']}s)" for j in (rep.get("motion") or {}).get("jerky", [])[:4]]
+    F += polish_faults(rep.get("motion") or {})
     if not LIM["secs"][0] <= float(R["T"]) <= LIM["secs"][1] + 4: F.append(f"the reel is {R['T']}s with the real voice")
     shutil.rmtree(out, ignore_errors=True); return rep, F
 
@@ -482,6 +524,32 @@ def revise(d, note, date, slot, now=False, hold=False):
     txt, sid = claude("The owner looked at what you are making and asks for this change. Make it by editing the files (keep everything else that works), then say what you changed:\n" + note,
                       page, resume=sessions[-1][:-6]); say("the director, on the owner's note:", txt.strip()[-300:])
     review(d, pk, ledger(), sid); return finish(d, date, slot, now, hold)
+
+
+def film_faults(mp4):
+    """Every frame of the film: a dip toward black between scenes, and a frame that flashes (unlike both neighbours, which agree). -> [fault]"""
+    import numpy as np
+    r = subprocess.run([ST.FFMPEG, "-v", "error", "-i", mp4, "-vf", "scale=90:160,format=gray", "-f", "rawvideo", "-"], capture_output=True)
+    Fr = np.frombuffer(r.stdout, np.uint8).reshape(-1, 160, 90).astype(np.float32); n = len(Fr)
+    if n < 30: return []
+    L = Fr.mean((1, 2)); med = float(np.median(L)); D = np.abs(np.diff(Fr, axis=0)).mean((1, 2)); out = []
+    lo = L < .4 * med; i = 15
+    while i < n - 45:                          # (the last second and a half may fade out)
+        if lo[i]:
+            j = i
+            while j < n and lo[j]: j += 1
+            if j - i >= 2: out.append(f"THE PICTURE DIPS TOWARD BLACK at {i / 30:.2f}s to {j / 30:.2f}s: cross-fade straight from one scene to the next, never through black")
+            i = j
+        i += 1
+    fl = [k for k in range(1, n - 1) if D[k - 1] > 5 and D[k] > 5 and np.abs(Fr[k + 1] - Fr[k - 1]).mean() < .3 * min(D[k - 1], D[k])]
+    if fl: out.append("A FRAME FLASHES at " + ", ".join(f"{k / 30:.2f}s" for k in fl[:5]) + ": one frame unlike both of its neighbours (a thing drawn for a single frame, a state that resets)")
+    return out[:5]
+
+
+def director_session(d):
+    page = os.path.join(os.path.abspath(d), "page"); proj = os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[^A-Za-z0-9]", "-", page))
+    ss = sorted((f for f in os.listdir(proj) if f.endswith(".jsonl")), key=lambda f: os.path.getmtime(os.path.join(proj, f))) if os.path.isdir(proj) else []
+    return ss[-1][:-6] if ss else None
 
 
 def make(date, slot, now=False, attempt=0, formula=None, hold=False):

@@ -79,7 +79,7 @@ window.KIT = (() => {
   window.overlaps = window.overlaps || (() => []);
 
   // ---- the smoothness probe
-  const PR = {on: false, f: null};
+  const PR = {on: false, f: null, boxes: []};
   const note = (key, x, y) => { if (isFinite(x) && isFinite(y)) PR.f.push([key, x, y]); };      // (what it is, where it is; WHICH one it is is settled in smoothness())
   if (window.THREE && THREE.WebGLRenderer) { const Real = THREE.WebGLRenderer, v = new THREE.Vector3();
     THREE.WebGLRenderer = function (p) { const r = new Real(p), draw = r.render;
@@ -91,7 +91,10 @@ window.KIT = (() => {
   { const C = CanvasRenderingContext2D.prototype, dev = (c, x, y) => { const m = c.getTransform(); return [(m.a * x + m.c * y + m.e) * W / c.canvas.width, (m.b * x + m.d * y + m.f) * H / c.canvas.height]; };
     const live = c => PR.on && c.canvas.isConnected, grow = (c, x, y) => { const b = c.__b; if (!b) return; const p = dev(c, x, y); b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); };
     const wrap = (name, f) => { const o = C[name]; if (o) C[name] = function () { if (live(this)) f(this, arguments); return o.apply(this, arguments); }; };
-    wrap('fillText', (c, a) => note('words "' + String(a[0]).replace(/[\d.,$%+\-]/g, '').trim().slice(0, 22) + '"', ...dev(c, a[1], a[2])));
+    wrap('fillText', (c, a) => { const p = dev(c, a[1], a[2]); note('words "' + String(a[0]).replace(/[\d.,$%+\-]/g, '').trim().slice(0, 22) + '"', ...p);
+      const m = c.getTransform(), k = Math.hypot(m.a, m.b) * W / c.canvas.width, w = c.measureText(String(a[0])).width * k, h = (parseFloat((c.font.match(/(\d+(?:\.\d+)?)px/) || [0, 30])[1]) || 30) * k,
+        al = c.globalAlpha, x0 = c.textAlign === 'center' ? p[0] - w / 2 : c.textAlign === 'right' || c.textAlign === 'end' ? p[0] - w : p[0];
+      if (al > .3 && w > 8 && String(a[0]).trim()) PR.boxes.push([String(a[0]).trim(), x0, p[1] - h / 2, x0 + w, p[1] + h / 2]); });
     wrap('drawImage', (c, a) => { const s = a[0], x = a.length > 5 ? a[5] : a[1], y = a.length > 5 ? a[6] : a[2]; note('image ' + (s.id || (s.src || '').slice(-18) || s.width + 'x' + s.height), ...dev(c, x, y)); });
     wrap('beginPath', c => { c.__b = [1e9, 1e9, -1e9, -1e9]; });
     for (const n of ['moveTo', 'lineTo']) wrap(n, (c, a) => grow(c, a[0], a[1]));
@@ -111,7 +114,11 @@ window.KIT = (() => {
     // Things of one kind (the same word, the same colour of shape) are told apart by FOLLOWING them: each is matched to the nearest
     // one of its kind in the frame before, within NEAR px; one that finds no match starts a new track.
     const NEAR = 140; let prev = new Map(), ids = 0;
-    try { for (let i = 0; i < n; i++) { PR.f = []; await window.render(i / fps); dom(); const now = new Map(), byKey = new Map();
+    const over = [], count = new Float64Array(n);
+    try { for (let i = 0; i < n; i++) { PR.f = []; PR.boxes = []; await window.render(i / fps); dom(); count[i] = PR.f.length;
+        const B = PR.boxes; for (let p = 0; p < B.length; p++) for (let q = p + 1; q < B.length; q++) { const a = B[p], b = B[q]; if (a[0] === b[0]) continue;
+          const ix = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), iy = Math.min(a[4], b[4]) - Math.max(a[2], b[2]); if (ix <= 0 || iy <= 0) continue;
+          const sm = Math.min((a[3] - a[1]) * (a[4] - a[2]), (b[3] - b[1]) * (b[4] - b[2])); if (ix * iy > .3 * sm) over.push([i, a[0].slice(0, 24), b[0].slice(0, 24)]); } const now = new Map(), byKey = new Map();
         for (const [key, x, y] of PR.f) { let a = byKey.get(key); if (!a) byKey.set(key, a = []); a.push([x, y]); }
         for (const [key, pts] of byKey) { const old = prev.get(key) || [], pairs = [], cur = pts.map(p => ({x: p[0], y: p[1], id: null}));
           cur.forEach((c, ci) => old.forEach((o, oi) => { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < NEAR) pairs.push([d, ci, oi]); })); pairs.sort((p, q) => p[0] - q[0]); const used = new Set();
@@ -132,7 +139,13 @@ window.KIT = (() => {
     bad.sort((p, q) => q.times - p.times); let fast = 0, at = 0;      // (and the moment things move fastest: the checker looks at consecutive frames there)
     const speed = new Float64Array(n); for (const a of tracks.values()) for (let j = 1; j < a.length; j++) if (a[j][0] === a[j - 1][0] + 1) speed[a[j][0]] += Math.min(80, Math.hypot(a[j][1] - a[j - 1][1], a[j][2] - a[j - 1][2]));
     for (let i = 0; i + 12 < n; i++) { let s = 0; for (let j = 0; j < 12; j++) s += speed[i + j]; if (s > fast) { fast = s; at = i; } }
-    return {tracks: tracks.size, jerky: bad.slice(0, 8), fastest: +(at / fps).toFixed(2)};
+    // words over words: runs of frames where two different texts overlap (3 frames or more: a cross-fade of one frame is let pass)
+    const clash = []; { let run = null; for (const [i, a, b] of over) { if (run && run.a === a && run.b === b && i <= run.i1 + 1) run.i1 = i; else { if (run) clash.push(run); run = {a, b, i0: i, i1: i}; } } if (run) clash.push(run); }
+    const words = clash.filter(r => r.i1 - r.i0 >= 2).map(r => ({t0: +(r.i0 / fps).toFixed(2), t1: +(r.i1 / fps).toFixed(2), a: r.a, b: r.b})).slice(0, 6);
+    // the stage empties: what is drawn falls under a third of the reel's usual for 0.2 s or more (a cut to an empty set, a scene built up from nothing)
+    const srt = Array.from(count).sort((p, q) => p - q), usual = srt[Math.floor(n / 2)] || 0, empty = [];
+    { let s0 = -1; for (let i = Math.round(fps * .5); i <= n; i++) { const lo = i < n && count[i] < usual / 3; if (lo && s0 < 0) s0 = i; if (!lo && s0 >= 0) { if (i - s0 >= fps * .2 && i < n - fps * 1.2) empty.push({t0: +(s0 / fps).toFixed(2), t1: +(i / fps).toFixed(2)}); s0 = -1; } } }
+    return {tracks: tracks.size, jerky: bad.slice(0, 8), fastest: +(at / fps).toFixed(2), words, empty: empty.slice(0, 6)};
   }
   return {R, W, H, Q, T, data: R.data || {}, cl, lerp, hash, ease, tween, smooth, series, money, pct, canvas, three, texture, fonts, text, words, captions, msCaptions, sound, smoothness,
           cover: () => !!window.__coverOn, SAFE: {top: 250, bottom: 1480, left: 60, right: 1020}};

@@ -440,11 +440,15 @@ def flow(a, sr, wt, own):
         return rest(" ".join(said), " ".join(w[0] for w in wt[k + 1:k + 4]), len(said), last=k + 1 < len(wt) and wt[k + 1][0] == CLOSE.split()[0] and " ".join(w[0] for w in wt[k + 1:k + 4]) == " ".join(CLOSE.split()[:3]), comma=kind[j] == "comma")
     new = [want(j) for j in range(len(Q))]
     parts, edits, pos = [], [], 0              # edits: (from, to) of the old audio taken out; silence put in is (at, at - its length)
+    def soft(x):                               # (5 ms in and out at every splice: a cut in a quiet stretch is not at a zero crossing, and it clicked, 2026-12-01)
+        x = x.copy(); k = min(len(x) // 2, int(.005 * sr))
+        if k > 1: r = np.linspace(0, 1, k, dtype=x.dtype); x[:k] *= r; x[-k:] *= r[::-1]
+        return x
     for q, n in zip(Q, new):
         c, x = q[0] + q[1] / 2, (q[1] - n) / 2
-        if x > 0: parts.append(a[pos:int((c - x) * sr)]); pos = int((c + x) * sr); edits.append((c - x, c + x))
-        elif x < 0: parts += [a[pos:int(c * sr)], np.zeros(int(-2 * x * sr), a.dtype)]; pos = int(c * sr); edits.append((c, c + 2 * x))
-    b = np.concatenate(parts + [a[pos:]])
+        if x > 0: parts.append(soft(a[pos:int((c - x) * sr)])); pos = int((c + x) * sr); edits.append((c - x, c + x))
+        elif x < 0: parts += [soft(a[pos:int(c * sr)]), np.zeros(int(-2 * x * sr), a.dtype)]; pos = int(c * sr); edits.append((c, c + 2 * x))
+    b = np.concatenate(parts + [soft(a[pos:])])
     f = lambda t: t - sum(min(max(t - x0, 0), x1 - x0) if x1 > x0 else (x1 - x0 if t >= x0 else 0) for x0, x1 in edits)
     spans, start = {}, 0.0
     for k in range(len(wt) - 1):               # each sentence: from the end of the pause before it to the start of the pause after
