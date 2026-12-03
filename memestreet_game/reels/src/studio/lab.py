@@ -106,6 +106,16 @@ def family(hexcol):
     return ("red", "yellow", "green", "cyan", "blue", "magenta")[int(((h * 360 + 30) % 360) // 60)]
 
 
+STOP = set("a an the and or but of to in on at for with by from is are was were be been it its this that these those your you yours their his her as into than then so if not no nor can could would should will just only very more most how why what when where who which does do did really one two".split())
+
+
+def story_overlap(a, b):
+    """How much two one-line stories share: their content words (lowercase, singular, no small words), as a share of the shorter."""
+    w = lambda x: {norm(t) for t in re.findall(r"[a-z%]+|\d+", str(x or "").lower()) if t not in STOP and len(t) > 2}
+    A, B_ = w(a), w(b)
+    return len(A & B_) / max(1, min(len(A), len(B_))) if A and B_ else 0.0
+
+
 def bans(L):
     C = [e.get("concept") or {} for e in L]; last = lambda k, n: [c.get(k) for c in C[-n:] if c.get(k)]
     return {"nouns": sorted({norm(n) for c in C for n in c.get("nouns") or []} - {""}), "technique": last("technique", 4), "hook_form": last("hook_form", 3), "font": last("font", 2),
@@ -121,9 +131,11 @@ def clash(noun, banned):
 def concept_faults(a, L, tracks, formula=False):
     """The reel.json the director wrote against the bans (with a formula, the formula sets the technique and the hook form). -> [fault]"""
     c = a.get("concept") or {}; B = bans(L); F = []
-    for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "font", "why_new"):
+    for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "font", "why_new", "story"):
         if not c.get(k): F.append(f'reel.json concept has no "{k}"')
     if F: return F
+    same = [e for e in L if story_overlap(c["story"], (e.get("concept") or {}).get("story") or e.get("title")) >= .45]
+    if same: F.append("this story was told before: \"" + str((same[-1].get("concept") or {}).get("story") or same[-1].get("title")) + "\". Explain a DIFFERENT idea, not the same one from a new angle")
     hit = sorted({f"{n} (like the earlier reels' {clash(n, B['nouns'])})" for n in c["nouns"] if clash(n, B["nouns"])})
     if hit: F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
     if c["technique"] in B["technique"] and not formula: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
@@ -220,6 +232,7 @@ def worked(L):
 
 def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
     B = bans(L); rng = random.Random(f"{date}{slot}{attempt}"); free = [s for s in SPARKS if not any(clash(w, B["nouns"]) for w in s.split())]
+    told = "\n".join(f"- {(e.get('concept') or {}).get('story') or e.get('title')}" for e in L if e.get("slot") != "seed")
     lines = "\n".join(f"- {e['date']} {e.get('slot', '')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')} | voice {(e.get('concept') or {}).get('voice')} | {(e.get('concept') or {}).get('hook_form')} | {(e.get('concept') or {}).get('font')} on {family((e.get('concept') or {}).get('bg'))}" for e in L[-60:])
     w = worked(L)
     return (f"# The brief: Meme Street lab reel for {date} {slot[:2]}:{slot[2:]} UTC\n\n"
@@ -230,6 +243,8 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "the account posts two of these a day to learn which KIND of reel people watch, so each must be a different kind.\n\n"
             f"The owner's words: {OWNER}\n\n"
             "## It must be unlike every reel before it\nEvery earlier reel (device | technique | voice | hook form | typeface on background):\n" + lines + "\n\n"
+            "## The story must be new too\nEvery story the earlier reels told (never tell one of these again, and never the same IDEA from another angle: "
+            "'down 50% then up 50% leaves you down 25%' and 'a 47% loss needs an 88% gain' are ONE idea, the maths of recovering a loss):\n" + (told or "- (none yet)") + "\n\n"
             "NOT ALLOWED this time (the robot checks):\n"
             f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n" +
             (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula else "") +
@@ -428,7 +443,7 @@ def review(d, pk, L, sid):
                     f"It is meant to be: {json.dumps(a.get('concept'))}.\n\nReport ONLY what a viewer would see wrong, as blockers: words cut off, overlapping, unreadable (small, low contrast, under the app's "
                     "buttons: the top 250 px and bottom 440 px of the frame), an empty or broken frame, things passing through each other by mistake, a subject too small or out of frame, a picture "
                     "that does not show what its words say, a dull or unclear first frame, a thing that jumps back and forth between the consecutive frames of burst.jpg, an unreadable or untempting cover, "
-                    "no memestreet.net at the end. And SAMENESS: it is a blocker if it looks like one of the earlier reels:\n" + led +
+                    "no memestreet.net at the end. And SAMENESS: it is a blocker if it looks like one of the earlier reels, or explains the same idea as one of their stories:\n" + led + "\nTheir stories:\n" + "\n".join(f"- {(e.get('concept') or {}).get('story') or e.get('title')}" for e in L[-40:] if e.get("slot") != "seed") +
                     "\n\nDo not rewrite the idea and do not ask for taste changes. Reply with JSON only: {\"blockers\": [{\"where\": the second or picture, \"what\": the fault, \"fix\": what to change}]} (an empty list if it can post).",
                     page, system="You check finished reels. You are exact, brief and hard to fool.", write=False, timeout=900)
     try: blockers = json.loads(re.search(r"\{[\s\S]*\}", txt).group(0)).get("blockers") or []
@@ -575,7 +590,7 @@ def day(date):
         try: make(date, slot, attempt=n, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None)
         except SystemExit as e:
             say(f"{date}T{slot}:", e); rc = 1
-            if str(e).startswith("LIMIT"): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)
+            if str(e).startswith("LIMIT") or re.search(r"hit your|spend limit|usage limit|rate limit|weekly limit", str(e), re.I): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)
         except Exception as e: say(f"{date}T{slot}: failed:", repr(e)[:400]); rc = 1
     return rc
 
@@ -598,13 +613,16 @@ def demo():
                                                  "charts": [{"company": "Acme", "daily_number": 27, "trading_days": 120, "prices": P, "your_100000": {"peak": 220000, "low": 100000, "end": 220000}}]}
     assert numbers_ok(["$220,000 from $100,000, up 120%, 2.2 times, $120K won in 2 minutes"], "big('$220,000')", pk) == []
     assert numbers_ok(["it hit $999,999"], "", pk) and numbers_ok([], "x = '$431,000'", pk)
-    ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w"}}
+    ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w", "story": "a kite climbs on the wind the way a price climbs on buyers"}}
     F = concept_faults(ok, SEED, ["A", "B"]); assert any('"say" holds' in f for f in F) and len(F) == 1, F
     ok["say"] = ["word " * 30]; assert concept_faults(ok, SEED, ["A", "B"]) == []
     bad = json.loads(json.dumps(ok)); bad["concept"].update(nouns=["balloon"], technique="3d-object", font="Montserrat", bg="#1a8f8f", voice="none"); bad["say"] = []
     F = concept_faults(bad, L3, ["A"]); assert sum(any(w in f for f in F) for w in ("made before", "technique", "typeface", "background", "last three reels were all")) == 5, F
     b = brief("2026-11-30", "0900", dict(pk, charts=pk["charts"]), SEED, ["A", "B"]); assert "NOT ALLOWED" in b and "balloon" in b and "sparks" in b
     assert os.path.exists(os.path.join(LAB, "kit.js")) and all(os.path.exists(os.path.join(LAB, "fonts", f + ".ttf")) for f in FONTS)
+    told = SEED + [{"date": "x", "slot": "x", "title": "Down 50%, up 50%, and still down 25%", "concept": {"story": "a 47% loss needs an 88% gain to get back"}}]
+    assert any("told before" in f for f in concept_faults(dict(ok, concept=dict(ok["concept"], story="why a 47% loss needs an 88% gain to recover")), told, ["A", "B"]))
+    assert not any("told before" in f for f in concept_faults(ok, told, ["A", "B"]))
     print("ok")
 
 

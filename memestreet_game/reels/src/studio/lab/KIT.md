@@ -107,7 +107,9 @@ changes with every sentence. Numbers are written as figures in the text ($318,65
              "technique": one from the brief's list (or a new slug of your own), "voice": "none" | "narrator",
              "hook_form": one from the brief's list (or your own), "hook_text": the words on frame 0,
              "bg": "#rrggbb" the main background colour, "font": the main typeface, "charts": [company names used, or "today"],
-             "why_new": one sentence: what no earlier reel had},
+             "why_new": one sentence: what no earlier reel had,
+             "story": one sentence: the IDEA the reel explains (e.g. "a price is just the last trade, where a buyer and a seller met");
+                      a story told before is refused, even from a new angle},
  "say": [] for a silent reel, or the narrator's sentences,
  "T": seconds (silent reels only), "music": a track from the brief's list, "cover_t": the second whose picture is the cover,
  "caption": the post's text, 2 to 4 short lines (the hook; what it was; the dates),
