@@ -67,3 +67,31 @@ as the research allows: expectations versus results and guidance (not just "it b
 earnings, short interest and squeezes, index or fund flows, analyst rating changes and what they trigger, margin calls and
 forced selling, gaps at the opening auction. Each cause is shown step by step: who did what, in what order, and why that moved
 the price on that day. Only what the research supports; every figure computed from data.json.
+
+## THE PLAYBOOK (the owner, 2026-12-04: "use this information for the content and the hooks etc for all reels")
+
+**The topic** is today's chart; use PROVEN DEMAND for the FRAMING and the angle (which of its causes viewers want explained). The brief carries PROVEN DEMAND: the most watched market Shorts with their views.
+Pick a topic whose demand is proven there (crashes and what really happened in them, dark pools, squeezes, high-frequency
+trading, why a stock falls on good news...), at the advanced level. Take the topic and its framing, never a title, script or
+picture. Question and mystery framings beat superlative facts: "What happens if...", "Why does...", "...hidden under...",
+"The X that...".
+
+**The script (audit every line against these before you finish; the review asks you to):**
+1. Open a loop in the first 2 seconds and close it LATE: a question or a surprising true fact the viewer cannot resolve yet,
+   answered near the end, so leaving early means never finding out.
+2. Real numbers, not vague words: "in 36 minutes, $1 trillion" beats "very fast, a lot". Each number goes on screen as it is
+   said, highlighted (the yellow marker).
+3. Each line sells the next: end lines on tension ("...but that is not the strange part"), contrast ("It looked like a crash.
+   It was a single order.") or a promise. Never end a line with everything resolved, until the end.
+4. One idea per beat: one sentence, one visual change, 2 to 4 seconds. Two facts are two beats.
+5. Concrete over abstract: compare to things people know (a queue at a shop, a car's brakes, a house deposit).
+6. Earn the ending: close the opening loop, then ONE next step: today's chart at memestreet.net. Not a list of asks.
+
+**Title and cover:** the title puts the subject first, then the hook, under 60 characters ("Dark pools: the market you can't
+see"). The cover shows one striking object and 2 to 4 words that do NOT repeat the title.
+
+**Length:** 45 to 60 seconds. Dense, not long: every beat earns its place.
+
+**Glitches the robot looks for** (on top of the scene-change rules): titles overlapping during transitions; a number counter
+flashing wrong in-between values (it rolls straight from one real value to the next, every frame a sensible number); flat,
+ugly colour bands in gradients (add a little noise or use the stage's own lighting).

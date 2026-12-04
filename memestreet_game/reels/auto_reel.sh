@@ -29,6 +29,7 @@ exec 8>queue/.auto.lock; flock 8                   # (one reel at a time: the cr
 # (since 2026-11-29, the owner: "i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHING ... completely different as that's the whole POINT:
 #  to see what style works": the lab (src/studio/lab.py) invents each one new, checked against every earlier reel and for smooth motion; after three failed
 #  tries of a slot it hands that slot to the ad maker above itself, and the template promo still comes last)
+[ -n "$(find state/demand.json -mmin -8640 2>/dev/null)" ] || python3 src/studio/demand.py >> logs/demand.log 2>&1 || true   # (once a week: the most watched market Shorts, the lab's proven topics; the owner's playbook, 2026-12-04)
 [ -z "${REEL_OLD:-}" ] && D=$(date -u +%F) && { python3 src/studio/lab.py day "$D" >> logs/lab.log 2>&1 || { [ "$(cat state/studio-$D-0900.tries 2>/dev/null || echo 0)" -ge 3 ] || [ "$(cat state/studio-$D-1600.tries 2>/dev/null || echo 0)" -ge 3 ]; } && { python3 src/explainer/promo.py day "$D" >> logs/promo.log 2>&1 || echo "promo reels not made (logs/promo.log)"; }; }
 if [ -z "${REEL_OLD:-}" ]; then
   # (since 2026-11-27, the owner: "keep this style for each daily reel ... more imaginative every day": the studio's "your money" daily,

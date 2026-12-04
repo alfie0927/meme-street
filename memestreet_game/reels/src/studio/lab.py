@@ -155,6 +155,7 @@ def concept_faults(a, L, tracks, formula=False):
     elif a["music"] in B["music"]: F.append(f"the track {a['music']} was on one of the last six reels: pick another")
     for k in ("title", "caption"):
         if not str(a.get(k) or "").strip(): F.append(f"reel.json has no {k}")
+    if formula and len(str(a.get("title") or "")) > 60: F.append(f"the title is {len(str(a.get('title')))} characters: under 60, the subject first, then the hook")
     n = sum(len(str(s).split()) for s in a.get("say") or [])
     (w0, w1), (s0, s1) = LIM["words"], LIM["secs"]
     if a.get("say") and not w0 <= n <= w1: F.append(f"the narrator says {n} words: {w0} to {w1}")
@@ -235,6 +236,8 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
     told = "\n".join(f"- {(e.get('concept') or {}).get('story') or e.get('title')}" for e in L if e.get("slot") != "seed")
     lines = "\n".join(f"- {e['date']} {e.get('slot', '')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')} | voice {(e.get('concept') or {}).get('voice')} | {(e.get('concept') or {}).get('hook_form')} | {(e.get('concept') or {}).get('font')} on {family((e.get('concept') or {}).get('bg'))}" for e in L[-60:])
     w = worked(L)
+    try: import demand as DM; dm = DM.table()
+    except Exception: dm = ""
     return (f"# The brief: Meme Street lab reel for {date} {slot[:2]}:{slot[2:]} UTC\n\n"
             "Meme Street (memestreet.net) is a free daily game: one REAL stock chart with its name hidden, $100,000 of practice money, two minutes to trade it "
             "(buy, sell, short) while 120 days print, then the name is revealed. A new chart every midnight.\n\n"
@@ -256,7 +259,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "\nDifferent means a stranger shown this reel and any earlier one would say two different people made them: another idea, another look, another rhythm, another sound.\n\n"
             "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
             f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n"
-            "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") +
+            "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") + (dm + "\n\n" if dm else "") +
             "## The facts (data.json; the page gets the same as R.data)\n"
             "- `game`: the only claims you may make about Meme Street.\n- `today`: today's chart. Only its 60 days before the game. Never its name, never what it does next.\n"
             "- `charts`: revealed charts (company, what it is, dates, `prices`: day 0 is the day the game began, and `your_100000`: what $100,000 became). A past company may be named.\n"
@@ -429,6 +432,9 @@ def review(d, pk, L, sid):
                "Then judge the pictures as a stranger scrolling past, hard: Is frame 0 striking and clear in one glance? Does the subject fill the frame? Can every word be read, with nothing "
                "overlapping, cut off or under the app's buttons (top 250 px, bottom 440 px)? Put the twelve stills side by side: does the SUBJECT itself visibly change from one to the next (where it is, its size, its pose, what is left of it), in step with what the words say? If the stills look alike, a viewer sees a frozen picture, however much the numbers change: a camera that follows its subject exactly cancels the motion. Does it look made with care (light, colour, depth), and unlike the earlier reels? "
                "Does the end send the viewer to memestreet.net? Is the cover a thumbnail you would tap?\n"
+               "Then audit the SCRIPT line by line (reel.json say), as FORMULA.md's playbook says: is a loop opened in the first 2 seconds and closed late? Is any word vague where a real number "
+               "exists? Does any line end flat and resolved before the end? Does any beat carry two ideas? Is anything abstract that a concrete comparison would make clear? Is it BASIC "
+               "(something the viewer already knows)? Rewrite what fails (the voice is recorded after you finish).\n"
                "Fix everything that is wrong by editing the files. On your last line reply with JSON: {\"done\": true or false, \"changed\": what you changed}. "
                "\"done\" is true only if there were no faults AND you changed nothing this round (you will be shown new pictures after any change).")
         txt, sid = claude(ask, page, resume=sid); m = re.findall(r"\{[^{}]*\"done\"[^{}]*\}", txt); done = bool(m) and '"done": true' in re.sub(r"\s+", " ", m[-1]).replace('"done":true', '"done": true')
