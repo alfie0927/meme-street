@@ -269,7 +269,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "## What a good one does\n"
             "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
             "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
-            "- It ends by sending them to play: \"memestreet.net\" on screen, large, for the last 2 seconds or more, with what to do there (today's chart is live).\n"
+            "- It ends by sending them to play: \"memestreet.net\" on screen, large, for the last 2 seconds or more, with \"LINK IN BIO\" under it, and the voice's last line says today's chart is live, link in bio (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04).\n"
             "- Polish: lighting, depth, colour, small secondary motion, sounds on every event. It should look made by a studio, not a template.\n\n"
             "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files). Then write `reel.json` and `scene.js` "
             "(and edit `index.html` only if you need HTML or CSS of your own). You cannot run anything: when you stop, the robot films stills and shows them to you, with its checks.\n")
@@ -372,6 +372,8 @@ def look(d, pk):
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
     F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []), code, pk)
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
+    if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
+    if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append("the last spoken line says today's chart is live, link in bio")
     if a.get("say") and "KIT.captions" not in code and "KIT.words" not in code: F.append("a narrated reel shows its captions: KIT.captions(ctx, t) or your own from KIT.words(t)")
     for bad, why in ((r"Math\.random\s*\(", "Math.random (use KIT.hash)"), (r"requestAnimationFrame", "requestAnimationFrame"), (r"\bDate\.now|new Date\(", "the clock"), (r"https?://", "a network address")):
         if re.search(bad, code): F.append(f"the page uses {why}: a frame is a pure function of t, drawn from the files here")
@@ -492,7 +494,7 @@ def finish(d, date, slot, now=False, hold=False):
     res["faults"] = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]; res["ok"] = not res["faults"]      # (a near-black stage reads as "flat" to it; frame 0 was looked at in the look and by the checker)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
-    B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: memestreet.net", B["disclaimer"], B["tags"]]) + "\n")
+    B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
     if hold: say("made, not queued (held):", out); return out          # (to show the owner first; queue it with `lab.py queue`)
     return enqueue(d, date, slot, now)

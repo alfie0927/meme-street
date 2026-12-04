@@ -46,7 +46,7 @@ Plain words, short sentences, one narrator talking to "you", calm and sure. No h
 The thing explained is a piece of the market's machinery at the level below (never a basic idea). Follow ONE of them through the machinery step by step (the order book, buyers and sellers, a trade, a candle drawn
 from thousands of trades...). Use only facts that are plainly true of how markets work; no invented statistics. Then one
 "and that's why" points at the game: on Meme Street you trade a real chart like that with $100,000 of practice money, name hidden,
-two minutes. The ask: "Follow for the next one, and play today's chart at memestreet.net" with memestreet.net on screen.
+two minutes. The ask: "Today's chart is live, link in bio" with memestreet.net and LINK IN BIO on screen.
 
 ## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic. people know what a short is, and they know why when a stock goes down 50% it takes way more to get back. they want to understand more complex things. that's what will get views and get people coming back")
 
@@ -97,7 +97,8 @@ picture. Question and mystery framings beat superlative facts: "What happens if.
    It was a single order.") or a promise. Never end a line with everything resolved, until the end.
 4. One idea per beat: one sentence, one visual change, 2 to 4 seconds. Two facts are two beats.
 5. Concrete over abstract: compare to things people know (a queue at a shop, a car's brakes, a house deposit).
-6. Earn the ending: close the opening loop, then ONE next step: today's chart at memestreet.net. Not a list of asks.
+6. Earn the ending: close the opening loop, then ONE next step: today's chart, link in bio (said, and "memestreet.net" with "LINK IN BIO" on screen: a caption link cannot be tapped,
+   the bio's can). Not a list of asks.
 
 **Title and cover:** the title puts the subject first, then the hook, under 60 characters ("Dark pools: the market you can't
 see"). The cover shows one striking object and 2 to 4 words that do NOT repeat the title.

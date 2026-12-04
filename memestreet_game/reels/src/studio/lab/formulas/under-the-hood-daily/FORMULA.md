@@ -85,7 +85,8 @@ picture. Question and mystery framings beat superlative facts: "What happens if.
    It was a single order.") or a promise. Never end a line with everything resolved, until the end.
 4. One idea per beat: one sentence, one visual change, 2 to 4 seconds. Two facts are two beats.
 5. Concrete over abstract: compare to things people know (a queue at a shop, a car's brakes, a house deposit).
-6. Earn the ending: close the opening loop, then ONE next step: today's chart at memestreet.net. Not a list of asks.
+6. Earn the ending: close the opening loop, then ONE next step: today's chart, link in bio (said, and "memestreet.net" with "LINK IN BIO" on screen: a caption link cannot be tapped,
+   the bio's can). Not a list of asks.
 
 **Title and cover:** the title puts the subject first, then the hook, under 60 characters ("Dark pools: the market you can't
 see"). The cover shows one striking object and 2 to 4 words that do NOT repeat the title.

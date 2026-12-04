@@ -11,6 +11,9 @@ also checked automatically (make_spec.py, render.py, narrate.py).
 - "i dont like the guy being there... get rid of him": no host, no character, no person.
 - "make the text captions more unique to my style": Meme Street's own captions (`KIT.msCaptions`): heavy capitals, words lighting up as said, the key
   word black on a tilted yellow marker. Never the model's blue selection boxes.
+- 2026-12-04, on 8 page opens and 1 player: "make it honest and make all these changes". Every reel ends on "memestreet.net" with LINK IN BIO
+  under it, and the last spoken line says today's chart is live, link in bio; the caption says tap the link in our bio (a caption link
+  cannot be tapped on Instagram, the bio's, memestreet.net/ig, can). `lab.py` refuses a page without it.
 
 ## The 09:00 and 16:00 reels: every one unique (the owner, 2026-11-29: these lines win for those two slots)
 - "i want these 9am and 4pm reels to be UNIQUE. like they can be ANYTHING. I WANT YOU TO BE DYNAMIC AND MAKE THEM UNIQUE. they should also be completely different as that's the whole POINT: to see what style
