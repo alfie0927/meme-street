@@ -58,3 +58,12 @@ The everyday thing is TODAY'S CHART itself: the viewer may have just played it. 
 6. **The vote:** a question with two answers for the comments.
 7. The last sentence, word for word: "A new mystery chart goes live at midnight."
 Its cover shows the real chart and the company's name.
+
+## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic ... they want to understand more complex things. that's what will get views and get people coming back")
+
+The viewer knows the basics (a stock, a short, a candle, that a 50% loss needs a 100% gain, that buyers and sellers set the
+price). Never spend a sentence teaching those. Today's chart is explained through the MACHINERY that really moved it, as deep
+as the research allows: expectations versus results and guidance (not just "it beat"), options and implied volatility around
+earnings, short interest and squeezes, index or fund flows, analyst rating changes and what they trigger, margin calls and
+forced selling, gaps at the opening auction. Each cause is shown step by step: who did what, in what order, and why that moved
+the price on that day. Only what the research supports; every figure computed from data.json.

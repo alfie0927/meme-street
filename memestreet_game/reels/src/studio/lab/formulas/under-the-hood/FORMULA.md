@@ -43,8 +43,39 @@ Plain words, short sentences, one narrator talking to "you", calm and sure. No h
 
 ## Meme Street's version
 
-The everyday thing is something every stock-curious stranger has seen and never understood: a stock price, a chart, a candle, a
-gap, a crash. Follow ONE of them through the machinery step by step (the order book, buyers and sellers, a trade, a candle drawn
+The thing explained is a piece of the market's machinery at the level below (never a basic idea). Follow ONE of them through the machinery step by step (the order book, buyers and sellers, a trade, a candle drawn
 from thousands of trades...). Use only facts that are plainly true of how markets work; no invented statistics. Then one
 "and that's why" points at the game: on Meme Street you trade a real chart like that with $100,000 of practice money, name hidden,
 two minutes. The ask: "Follow for the next one, and play today's chart at memestreet.net" with memestreet.net on screen.
+
+## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic. people know what a short is, and they know why when a stock goes down 50% it takes way more to get back. they want to understand more complex things. that's what will get views and get people coming back")
+
+The viewer already knows the basics: what a stock, a share, a short, a candle, a chart, a dividend, a bull and a bear market are;
+that a 50% loss needs a 100% gain; that percent moves compound; that prices are set by buyers and sellers. NEVER explain those,
+not even as the main idea of a reel. They are at most a half-sentence on the way to the real subject.
+
+The subject is a piece of the market's MACHINERY that most retail traders have heard of but could not explain, followed step by
+step with the real mechanics (who does what, in what order, with what money, and why the price moves). The viewer should leave
+knowing something their friends do not. Examples of the level (pick one, or anything as deep; never a topic in the earlier stories):
+- a gamma squeeze: why market makers who sold call options must buy the stock as it rises, and how that feeds itself
+- payment for order flow: who really fills a "free" trade, and where the money comes from
+- the opening and closing auctions: why a stock gaps at 9:30, and why so much volume trades in the last second
+- how an ETF stays at its fair price: authorised participants, creation and redemption baskets
+- index rebalancing: why a stock jumps the day it is added to the S&P 500, and who front-runs it
+- delta hedging and pinning: why prices cluster at round strikes on options expiry day
+- short interest, borrow fees and the squeeze: days to cover, recalls, why shorts are forced to buy
+- dark pools and hidden liquidity: why the order book you see is not the whole market
+- VWAP and TWAP execution: how a fund buys a billion dollars of stock without moving the price, and how others spot it
+- implied volatility crush: why a stock can beat earnings and the options still lose
+- circuit breakers and limit up / limit down halts: what really happens in the pause
+- the earnings "whisper" number and guidance: why beating the forecast is not enough
+- stock buybacks: how they move the price and the earnings per share
+- margin calls and forced selling: how a fall turns into a cascade
+- market makers and the spread: how they earn, and why they widen it in panic
+- futures, fair value and the overnight move: why the market "opens" before it opens
+Facts must be plainly true of how these work; no invented statistics, no figures you cannot compute from data.json. When a
+real chart in data.json shows the mechanism (a gap, a squeeze, an earnings drop), use it as the proof.
+
+The script still follows the formula: the paradox a viewer cannot explain, the question, the flat answer that sounds wrong,
+then the mechanism step by step, each step one magnified picture. Depth is in the steps, not in jargon: name each term once and
+show what it means in the picture.
