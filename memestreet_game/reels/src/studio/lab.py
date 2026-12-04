@@ -29,6 +29,7 @@ How one reel is made:
   python3 src/studio/lab.py demo                          self-check (no Claude, no browser)
 """
 import asyncio, colorsys, datetime, json, os, random, re, shutil, subprocess, sys
+os.environ.setdefault("EXPLAINER_VOICE", "am_fenrir"); os.environ.setdefault("EXPLAINER_SPEED", "0.93")      # (the free voice when ElevenLabs is out: the closest to its narrator by pitch, melody, brightness and pace, measured 2026-12-04)
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); ROOT = os.path.dirname(SRC); EXPL = os.path.join(SRC, "explainer"); LAB = os.path.join(HERE, "lab")
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
