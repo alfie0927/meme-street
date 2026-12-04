@@ -328,7 +328,7 @@ function ringSvg(frac,col,size){const r=size/2-5,c=2*Math.PI*r;return `<svg view
 async function load(){
  const d=await api('/api/daily');
  if(!d||d.error||d.slow){if(!D)$('main').innerHTML=`<div class="hero view"><p class="tag">Couldn't load today's stock</p><p>${esc(d&&d.error||'Give it a second and try again.')}</p><button class="go" onclick="location.reload()">Try again</button></div>`;return}
- D=d;G=d.game?Object.assign({},d.game):null;drawn='';sbar();rails();if(lsGet('ms_view',null)!==d.day){lsSet('ms_view',d.day);event('view')}
+ D=d;G=d.game?Object.assign({},d.game):null;drawn='';sbar();rails();seen(d.day)
  if(d.status==='running'&&G&&!G.done){wasRunning=true;run()}
  draw();
  }
@@ -438,6 +438,9 @@ function reveal(rv,h){
   <div class="real">$${num(rv.first,rv.first<1?4:2)} → $${num(rv.last,rv.last<1?4:2)} <b class="${cls(h)}">${pc(h)}</b></div>
   ${rv.tf?`<div><span class="tf">One candle = ${esc(TFW[rv.tf]||rv.tf)}. You just traded ${esc(span(rv.start,rv.end))} in two minutes.</span></div>`:''}
   ${rv.events&&rv.events.length?`<p class="ev">Also in that stretch: ${esc(rv.events.join(', and '))}.</p>`:''}${rv.src==='hf'?'<p class="ev credit">Data from the HF Data Library (Elkassabgi 2026), available at <a href="https://hfdatalibrary.com" target="_blank" rel="noopener">hfdatalibrary.com</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the <a href="https://www.iex.io/legal/hist-data-terms" target="_blank" rel="noopener">IEX Historical Data Terms of Use</a>.</p>':''}</div></div></div>`}
+// the page counts a visit only when a person is there (2026-12-04: robots that run the page were counted as visits):
+// not an automated browser, and a tap, key or scroll, or three seconds on screen
+function seen(day){if(navigator.webdriver||seen.on===day||lsGet('ms_view',null)===day)return;seen.on=day;let done=0,t=0;const ev=['pointerdown','keydown','scroll','touchstart'],go=()=>{if(done)return;done=1;clearTimeout(t);ev.forEach(e=>removeEventListener(e,go,true));lsSet('ms_view',day);event('view')};ev.forEach(e=>addEventListener(e,go,{capture:true,passive:true}));const wait=()=>{clearTimeout(t);if(document.visibilityState==='visible')t=setTimeout(go,3000)};document.addEventListener('visibilitychange',wait);wait()}
 function flipOpen(){const f=$('flip');if(!f)return;const card=f.querySelector('.b');f.firstElementChild.style.minHeight=card.scrollHeight+'px';setTimeout(()=>f.classList.add('open'),CALM?0:350)}
 function levelsList(lv,k){
  if(!lv||!lv.length)return '';
