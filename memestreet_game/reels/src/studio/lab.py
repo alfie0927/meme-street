@@ -400,8 +400,8 @@ def look(d, pk):
 def claude(prompt, cwd, system=None, resume=None, write=True, timeout=2700):
     """Claude Code on this server, logged in to the owner's plan (no API bill), shut in `cwd`: Read anywhere it is, Write and Edit
     only under it, no shell, no network. -> (its last words, the session to resume)."""
-    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "90", "--allowedTools", "Read", "Glob", "Grep"] + (["Edit(./**)", "Write(./**)"] if write else []) + \
-          ["--disallowedTools", "Bash,WebFetch,WebSearch,Task,NotebookEdit"] + (["--resume", resume] if resume else ["--append-system-prompt", system or ""])
+    cmd = ["claude", "-p", "--output-format", "json", "--model", MODEL, "--max-turns", "90", "--allowedTools", "Read(./**)"] + (["Edit(./**)", "Write(./**)"] if write else []) + \
+          ["--disallowedTools", "Bash,Glob,Grep,WebFetch,WebSearch,Task,NotebookEdit"] + (["--resume", resume] if resume else ["--append-system-prompt", system or ""])
     r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout, cwd=cwd, env={k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"})
     if re.search(r"hit your|usage limit|rate limit", (r.stderr or "") + r.stdout[:2000], re.I) and r.returncode: raise SystemExit("LIMIT: the plan's limit is reached")
     try: j = json.loads(r.stdout)
