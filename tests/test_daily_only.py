@@ -84,15 +84,17 @@ class RealChartTests(unittest.TestCase):
             self.assertEqual(len(x["c"]), daily.HISTORY + daily.LIVE)
             self.assertTrue(all(0 < lo <= min(o, c) <= max(o, c) <= h for o, h, lo, c, v in x["c"]), x["t"])
         d0 = daily.EPOCH_DAY + 30
-        live = [i for i, x in enumerate(bank) if not x.get("p")]           # (charts played under an older bank: archive only)
-        seen = [daily.real_chart("salt-a", d0 + k)["real"]["i"] for k in range(len(live))]
-        self.assertEqual(sorted(seen), live)                                 # every chart once before any repeats
+        live = [i for i, x in enumerate(bank) if not x.get("p") and not x.get("on")]   # (played under an older bank, or a special day's)
         order = daily.schedule("salt-a", bank)
+        self.assertEqual(sorted(order), live)                                # every chart once before any repeats
+        for k in range(60):
+            r = daily.real_chart("salt-a", d0 + k)["real"]
+            self.assertEqual(r["i"], order[(d0 + k - daily.EPOCH_DAY) % len(order)]) if "on" not in r else None
         close = sum(1 for k, i in enumerate(order) for j in order[max(0, k - daily.TICKER_GAP + 1):k] if bank[j]["t"] == bank[i]["t"])
         self.assertLessEqual(close, len(order) // 50)                        # one stock comes back only after a long gap
         self.assertEqual(daily.real_chart("salt-a", d0), daily.real_chart("salt-a", d0))
-        self.assertNotEqual([daily.real_chart("salt-b", d0 + k)["real"]["i"] for k in range(5)], seen[:5])   # (the salt decides)
-        self.assertNotEqual(daily.real_chart("salt-a", d0, resets=1)["real"]["i"], seen[0])
+        self.assertNotEqual([daily.real_chart("salt-b", d0 + k)["real"]["i"] for k in range(5)], [daily.real_chart("salt-a", d0 + k)["real"]["i"] for k in range(5)])   # (the salt decides)
+        self.assertNotEqual(daily.real_chart("salt-a", d0, resets=1)["real"]["i"], daily.real_chart("salt-a", d0)["real"]["i"])
         self.assertIsNone(daily.real_chart("salt-a", d0, bank=[]))            # no bank: the model's chart instead
         self.assertEqual(daily.real_bank(os.path.join(tempfile.gettempdir(), "no-such-bank.json")), [])
 
@@ -115,6 +117,16 @@ class RealChartTests(unittest.TestCase):
         self.assertTrue(all(bank[i]["d"][1] >= "2022" for i in recent))
         self.assertEqual(daily.rebased(bank[recent[0]], recent[0])["real"]["src"], "hf")   # (the page credits the library)
         self.assertNotIn("src", daily.rebased(bank[0], 0)["real"])
+
+    def test_a_special_day_plays_its_stock_on_the_anniversary(self):
+        import datetime
+        bank = daily.real_bank()
+        day = (datetime.date(2027, 1, 27) - datetime.date(1970, 1, 1)).days
+        r = daily.real_chart("any", day, bank=bank)["real"]
+        self.assertEqual((r["ticker"], r["on"]), ("GME", "2021"))
+        self.assertTrue(r["start"] <= "2021-01-27" <= r["end"] and len(r["events"]) == 1)
+        self.assertNotEqual(daily.real_chart("any", day, resets=1, bank=bank)["real"].get("on"), "2021")   # (a reset leaves it)
+        self.assertFalse(any(bank[i].get("on") for i in daily.schedule("any", bank)))   # (never in the ordinary order)
 
     def test_the_mix_is_mostly_up_then_flat_then_down(self):
         bank = [x for x in daily.real_bank() if not x.get("p")]

@@ -159,7 +159,7 @@ def schedule(salt, bank):
     """The order the days take the bank in: shuffled by the salt, then each chart pushed back until its stock has not
     come up in the last TICKER_GAP days (when no chart left can wait, the first one goes). Charts already played under
     an older bank ("p") are left out: they are kept only for the archive's replays."""
-    rest = sorted((i for i, x in enumerate(bank) if not x.get("p")),
+    rest = sorted((i for i, x in enumerate(bank) if not x.get("p") and not x.get("on")),
                   key=lambda i: hashlib.sha256(f"{salt}:real:{i}".encode()).digest())
     out, last = [], {}
     while rest:
@@ -174,6 +174,12 @@ def real_chart(salt, day, resets=0, bank=None):
     """The day's real chart, or None without a bank: the bank in an order only the salt knows (`schedule`), one chart a
     day, so a year goes by before one repeats; an admin reset takes one from the far side of the year."""
     bank = real_bank() if bank is None else bank
+    on = (datetime.date(1970, 1, 1) + datetime.timedelta(days=day)).isoformat()[5:]
+    sp = next((i for i, x in enumerate(bank) if x.get("on") and x["on"][0][5:] == on), None)
+    if sp is not None and not resets:                                       # (a special day: its anniversary plays it)
+        out = rebased(bank[sp], sp)
+        out["real"].update(events=[bank[sp]["on"][1]], on=bank[sp]["on"][0][:4])
+        return out
     order = schedule(salt, bank)
     if not order:
         return None

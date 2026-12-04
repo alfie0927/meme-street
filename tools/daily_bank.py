@@ -181,6 +181,15 @@ MUST = {"GME": "2021-01-27", "AMC": "2021-01-27", "TSLA": "2020-08-31", "ZM": "2
         "CCL": "2020-03-16", "MRNA": "2020-05-18", "FB": "2018-07-26", "BA": "2019-03-11",
         "NVDA": "2023-05-25"}   # (the AI run: the recent charts only)   # the famous moments, always in
 COVID = "2020-03-16"
+# Special days (the owner, 2026-11-27: "some special days should command some eras/stocks that were effected by the event"):
+# on the anniversary of the day, the game plays that stock's chart (the day inside its two minutes) instead of the year's
+# order, and the reveal says "On this day in <year>: ...". Those charts are kept out of the ordinary order.
+SPECIAL = {"GME": ("2021-01-27", "the peak of the GameStop short squeeze"), "ZM": ("2020-03-23", "the bottom of the COVID crash"),
+           "CCL": ("2020-03-16", "the worst day of the COVID crash"), "TSLA": ("2020-08-31", "Tesla's five-for-one stock split"),
+           "KODK": ("2020-07-29", "Kodak's government loan news"), "NKLA": ("2020-06-08", "Nikola's spike to a value above Ford's"),
+           "MRNA": ("2020-05-18", "Moderna's first vaccine trial results"), "FB": ("2018-07-26", "Facebook's record one-day fall"),
+           "BA": ("2019-03-11", "the week the 737 MAX was grounded"),
+           "NVDA": ("2023-05-25", "Nvidia's AI sales forecast sending its shares up 24% in a day")}
 
 
 def bars(rows, tf):
@@ -309,12 +318,17 @@ def events(t, a, b):
     return [e[1] for e in sorted(es, key=lambda e: len(e) < 3)]
 
 
+def special(t, tf, a, b):
+    """Whether a chart is its stock's special day (SPECIAL): one day a candle, the day inside the two minutes."""
+    return t in SPECIAL and tf == "1 day" and a <= SPECIAL[t][0] <= b
+
+
 def entry(x):
     """One chart as the bank keeps it: ticker, name, [first day, first day of the two minutes, last day], the events
     inside the two minutes, and the real candles [open, high, low, close, volume]."""
     p = lambda v: round(v, 2 if v >= 10 else 4)
     return {"t": x["t"], "n": NAMES[x["t"]], "tf": x.get("tf", "1 day"), "d": [x["w"][0][0], x["a"], x["b"]], **({"p": 1} if x.get("played") else {}),
-            "e": events(x["t"], x["a"], x["b"]),
+            "e": events(x["t"], x["a"], x["b"]), **({"on": SPECIAL[x["t"]]} if special(x["t"], x.get("tf", "1 day"), x["a"], x["b"]) else {}),
             "c": [[p(r[1]), p(r[2]), p(r[3]), p(r[4]), int(r[5])] for r in x["w"]]}
 
 
