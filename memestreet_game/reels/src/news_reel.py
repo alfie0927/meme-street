@@ -277,7 +277,7 @@ def lock():
     f = open(os.path.join(ROOT, "queue", ".auto.lock"), "a"); fcntl.flock(f, fcntl.LOCK_EX); return f
 
 
-def queue_out(out, slot, headline, auto=None):
+def queue_out(out, slot, headline, auto=None, files=None):
     """An approved cut in `out` into the queue: in `slot` as that slot's auto reel (its old folder kept in queue-originals), or,
     with no slot, under the time now, so it posts at the next queue run. -> the queue folder's name."""
     auto = bool(slot) if auto is None else auto
@@ -290,6 +290,7 @@ def queue_out(out, slot, headline, auto=None):
         subprocess.run(["rm", "-rf", old], check=True); os.makedirs(os.path.dirname(old), exist_ok=True); os.rename(dest, old)
     if auto: open(os.path.join(stage, ".auto"), "w").close()
     open(os.path.join(stage, ".news"), "w").write(headline or "")
+    for f, txt in (files or {}).items(): open(os.path.join(stage, f), "w", encoding="utf-8").write(txt)      # (trial.json, an edited caption: in before the folder can post)
     os.rename(stage, dest); say("queued", slot, "-", headline)
     return slot
 

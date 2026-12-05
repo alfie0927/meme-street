@@ -5,7 +5,7 @@ at the bottom with the date; the writer reads this file before every reel, and r
 also checked automatically (make_spec.py, render.py, narrate.py).
 
 ## The three slots since 2026-12-05 (the owner: these lines win over every line below)
-- Five hooks a reel (the owner, 2026-12-05): "post each reel 5 times, each one having a different hook etc to see what goes viral and people come to the channel"; "start running all reels off this formula now". The main post plus four Trial Reels that differ only in the opening.
+- Five hooks a reel (the owner, 2026-12-05): "post each reel 5 times, each one having a different hook etc to see what goes viral and people come to the channel"; "start running all reels off this formula now". All five go out as Trial Reels (non-followers only); 24 hours later the one with the most views is posted again as an ordinary reel on the grid and YouTube (the owner, 2026-12-05: "the best performing reel in 24 hours from each batch goes on the main channel"; `lab.py graduate`).
 - Winners rerun (the owner, 2026-12-05, with a reel on reposting winning reels as Trial Reels: "use this as well for trial reels"): once a day at 12:00 UTC the best earlier reel goes out again as a Trial Reel.
 - Sound effects (the owner, 2026-12-05): "i hate the whewwwww sound effect and the ding dong sound effect". No whoosh, swish, ding or bell in any reel.
 - On players falling to none while views held: "the promos should be unique each time but still promoting the website." The 16:00 is a game

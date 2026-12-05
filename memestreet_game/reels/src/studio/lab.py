@@ -184,7 +184,7 @@ def trial_hooks(d, date, slot, queue=True):
             open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write(cap.replace(first, str(h.get("caption") or first).strip(), 1) if first else cap)
             json.dump({"by": "lab", "note": "a trial opening of " + os.path.basename(d), "hook": h, "check": {x: res[x] for x in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
             if queue:
-                q = N.queue_out(out, f"{date}T{slot}-h{k}", h["text"], auto=True); json.dump({"of": f"{date}T{slot}", "hook": h}, open(os.path.join(ROOT, "queue", q, "trial.json"), "w"))
+                q = N.queue_out(out, f"{date}T{slot}-h{k}", h["text"], auto=True, files={"trial.json": json.dumps({"of": f"{date}T{slot}", "hook": h})})
                 L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
                 L.append({"date": date, "slot": q, "title": a["title"], "trial_of": f"{date}T{slot}", "hook": h, "T": res["info"]["secs"], "concept": a["concept"], "dir": v})
                 json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); made.append(q)
@@ -586,16 +586,17 @@ def finish(d, date, slot, now=False, hold=False):
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
     if hold: say("made, not queued (held):", out); trial_hooks(d, date, slot, queue=False); return out          # (to show the owner first; queue it with `lab.py queue`)
-    q = enqueue(d, date, slot, now)
-    if not now: trial_hooks(d, date, slot)                  # (the four other openings, as Trial Reels in the same slot)
+    q = enqueue(d, date, slot, now, batch=not now and bool(a.get("hooks")))
+    if not now: trial_hooks(d, date, slot)                  # (the four other openings, as Trial Reels in the same slot; the batch's best reaches the grid: `graduate`)
     return q
 
 
-def enqueue(d, date, slot, now=False):
+def enqueue(d, date, slot, now=False, batch=False):
     import news_reel as N
     d = os.path.abspath(d); out = os.path.join(d, "out"); a = json.load(open(os.path.join(d, "page", "reel.json"), encoding="utf-8")); res = json.load(open(os.path.join(d, "check", "check.json")))
     if [f for f in res["faults"] if not f.startswith("frame 0 is empty")]: raise SystemExit("not queued: its frame check failed")
-    r = ST.load(d); q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True)
+    r = ST.load(d); q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True,
+                                    files={"trial.json": json.dumps({"of": f"{date}T{slot}", "hook": (a.get("hooks") or [None])[0]})} if batch else None)
     L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
     L.append({"date": date, "slot": q, "title": a["title"], "music": a.get("music"), "T": res["info"]["secs"], "words": sum(len(s.split()) for s in r["say"]), "concept": a["concept"], "dir": d})
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True); json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); say("queued", q, "|", a["concept"].get("device")); return q
@@ -696,6 +697,8 @@ def day(date):
         q = rerun(date)
         if q: say("rerun queued as a Trial Reel:", q)
     except Exception as e: say("rerun failed:", repr(e)[:300])
+    try: graduate()
+    except Exception as e: say("graduate failed:", repr(e)[:300])
     return rc
 
 
@@ -709,7 +712,7 @@ def pick_rerun(rows, date, done, exists=lambda slot: True):
     since = [r for r in rows if (r.get("posted") or "")[:10] >= RERUN_SINCE and r.get("views") is not None]
     if not since: return None
     med = sorted(r["views"] for r in since)[len(since) // 2]
-    ok = [r for r in since if r["posted"][:10] <= cut and r.get("slot") and "-" not in r["slot"][11:] and r["slot"] not in done and exists(r["slot"])]
+    ok = [r for r in since if r["posted"][:10] <= cut and r.get("slot") and ("-" not in r["slot"][11:] or r["slot"].endswith("-main")) and r["slot"] not in done and exists(r["slot"])]
     best = max(ok, key=lambda r: r["views"], default=None)
     return best if best and best["views"] >= 2 * med else None
 
@@ -725,12 +728,52 @@ def rerun(date, hhmm="1200"):
     except Exception: return None
     done = {json.load(open(f)).get("of") for f in glob.glob(os.path.join(ROOT, "queue", "*-rerun", "trial.json"))}
     src = lambda slot: os.path.join(ROOT, "queue", slot)
-    r = pick_rerun(rows, date, done, lambda slot: all(os.path.exists(os.path.join(src(slot), f)) for f in ("reel.mp4", "caption.txt", "cover.jpg", "approved.json")))
+    r = pick_rerun(rows, date, done, lambda slot: all(os.path.exists(os.path.join(src(slot), f)) for f in ("reel.mp4", "caption.txt", "cover.jpg", "approved.json"))
+                   and not os.path.exists(os.path.join(src(slot), "trial.json")))          # (only what reached the grid: a batch's winner is rerun as its -main)
     if not r: return None
-    q = N.queue_out(src(r["slot"]), q, r.get("title") or "rerun", auto=True); d = os.path.join(ROOT, "queue", q)
-    cap = open(os.path.join(d, "caption.txt"), encoding="utf-8").read()
-    open(os.path.join(d, "caption.txt"), "w", encoding="utf-8").write(re.sub(r"Today's mystery chart \(Daily #\d+\) is live\. ", "Today's mystery chart is live. ", cap))    # (its old Daily number is not today's)
-    json.dump({"of": r["slot"], "rerun": True, "views_then": r["views"]}, open(os.path.join(d, "trial.json"), "w")); return q
+    return N.queue_out(src(r["slot"]), q, r.get("title") or "rerun", auto=True, files={"caption.txt": undated(src(r["slot"])),
+                       "trial.json": json.dumps({"of": r["slot"], "rerun": True, "views_then": r["views"]})})
+
+
+def undated(q):
+    """A queued reel's caption without its Daily number (posted another day, the number is not that day's)."""
+    cap = open(os.path.join(q, "caption.txt"), encoding="utf-8").read()
+    return re.sub(r"Today's mystery chart \(Daily #\d+\) is live\. ", "Today's mystery chart is live. ", cap)
+
+
+def pick_winner(views):
+    """[(queue folder, views or None)] -> the folder with the most views; None when no views were read."""
+    got = [(v, q) for q, v in views if isinstance(v, (int, float))]
+    return max(got)[1] if got else None
+
+
+def graduate(now=None):
+    """The owner, 2026-12-05: "the best performing reel in 24 hours from each batch goes on the main channel". A narrated reel posts
+    as a batch of Trial Reels (its own opening and four others; trial.json "of" names the batch). 24 hours after the batch's first
+    post, the one with the most views is posted again as an ordinary reel (the grid, the followers, YouTube) from queue/<batch>-main.
+    A batch over four days old is left alone. -> [queue names made]"""
+    import calendar, glob, time, news_reel as N, own_reels as O, post_instagram as P
+    now = now or time.time(); B, made, tok = {}, [], None
+    for f in glob.glob(os.path.join(ROOT, "queue", "*", "trial.json")):
+        try: t = json.load(open(f, encoding="utf-8"))
+        except Exception: continue
+        if t.get("of") and not t.get("rerun"): B.setdefault(t["of"], []).append(os.path.dirname(f))
+    for of, qs in sorted(B.items()):
+        if os.path.exists(os.path.join(ROOT, "queue", of + "-main")): continue
+        posted = [(q, json.load(open(os.path.join(q, "posted.json")))) for q in qs if os.path.exists(os.path.join(q, "posted.json"))]
+        posted = [(q, p) for q, p in posted if p.get("media_id") and p.get("posted_at")]
+        if not posted: continue
+        first = min(calendar.timegm(time.strptime(p["posted_at"], "%Y-%m-%d %H:%M:%S UTC")) for _, p in posted)
+        if not 86400 <= now - first <= 4 * 86400: continue
+        tok = tok or P.token()
+        views = [(q, (O.insights(p["media_id"], tok, ["views"]) or {}).get("views")) for q, p in posted]
+        best = pick_winner(views)
+        if not best: say(f"{of}: no views read yet, the batch waits"); continue
+        news = os.path.join(best, ".news")
+        q = N.queue_out(best, of + "-main", open(news, encoding="utf-8").read() if os.path.exists(news) else of, auto=True,
+                        files={"caption.txt": undated(best), "graduated.json": json.dumps({"of": of, "winner": os.path.basename(best), "views": {os.path.basename(a): v for a, v in views}})})
+        say(f"{of}: the batch's best is {os.path.basename(best)} ({dict(views)[best]} views): on the grid as {q}"); made.append(q)
+    return made
 
 
 def board():
@@ -758,6 +801,8 @@ def demo():
     assert pick_rerun(rows, "2026-12-05", set())["slot"] == "2026-11-20T0900"                     # (before RERUN_SINCE and under 7 days old are left out)
     assert pick_rerun(rows, "2026-12-05", {"2026-11-20T0900"}) is None and pick_rerun(rows, "2026-12-05", set(), lambda s: False) is None
     assert pick_rerun([dict(rows[1], slot="2026-11-20T0900-h2")] + rows[2:], "2026-12-05", set()) is None      # (a trial is never rerun)
+    assert pick_winner([("a", 10), ("b", None), ("c", 40)]) == "c" and pick_winner([("a", None)]) is None
+    assert pick_rerun([dict(rows[1], slot="2026-11-20T0900-main")] + rows[2:], "2026-12-05", set())["slot"] == "2026-11-20T0900-main"     # (a batch's winner on the grid may be rerun)
     H = [{"say": f"opening {i} " + "word " * 5, "text": f"HOOK {i}", "caption": "x"} for i in range(5)]
     assert hook_faults(dict(ok, say=["word"]), "R.hook_text") and hook_faults({"say": []}, "") == []
     h = dict(ok, say=[H[0]["say"], "more"], hooks=H, props={"hook_text": "HOOK 0"}); assert hook_faults(h, "R.hook_text") == [], hook_faults(h, "R.hook_text")
@@ -783,4 +828,5 @@ if __name__ == "__main__":
     elif a[0] == "look": rep, F = look(a[1], json.load(open(os.path.join(a[1], "page", "data.json"), encoding="utf-8"))); [say("FAULT", f) for f in F]; say(json.dumps(rep.get("motion"))[:600]); sys.exit(1 if F else 0)
     elif a[0] == "finish": print(finish(a[1], a[2], a[3], now="--now" in a, hold="--hold" in a))
     elif a[0] == "board": board()
+    elif a[0] == "graduate": print(graduate())
     else: raise SystemExit(__doc__)

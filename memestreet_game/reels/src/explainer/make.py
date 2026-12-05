@@ -719,6 +719,7 @@ async def frames(R, fdir, cover, part=0, parts=1):
     async with async_playwright() as p:
         b, pg, errs = await page(p, R)
         for i in range(n * part // parts, n * (part + 1) // parts):
+            if os.path.exists(f"{fdir}/f{i:05d}.jpg"): continue      # (a restarted worker carries on from where it froze)
             await pg.evaluate("t=>render(t)", i / FPS)
             await pg.screenshot(path=f"{fdir}/f{i:05d}.jpg", type="jpeg", quality=92)
             if i % 300 == 0: say(f"frame {i}/{n}")
@@ -806,15 +807,39 @@ def sound(R, wav, work):
 
 
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
+def kill_tree(pid):
+    """A frame worker and everything under it: its browser runs in a session of its own, so a process group never reaches it,
+    and a frozen browser left behind holds the memory (2026-12-05)."""
+    try: rows = [r.split() for r in subprocess.run(["ps", "-eo", "pid=,ppid="], capture_output=True, text=True).stdout.splitlines()]
+    except OSError: rows = []
+    pids, grow = {pid}, True
+    while grow:
+        grow = False
+        for a, b in rows:
+            if int(b) in pids and int(a) not in pids: pids.add(int(a)); grow = True
+    for p in pids:
+        try: os.kill(p, 9)
+        except (OSError, ProcessLookupError): pass
+
+
+STALL = int(os.environ.get("EXPLAINER_STALL", "300"))       # (seconds without a new frame before the workers are restarted)
 def film(tl, work, mp4, cover):
     """A timeline's frames (WORKERS browsers, each its share) -> a silent mp4. -> the number of frames."""
     fdir = os.path.join(work, "frames"); shutil.rmtree(fdir, ignore_errors=True)
-    procs = [subprocess.Popen([sys.executable, __file__, "frames", tl, fdir, cover, str(k), str(WORKERS)]) for k in range(WORKERS)]
-    try:                                          # (2026-12-05: a worker left running after its twin failed held the memory for hours)
-        while any(q.poll() is None for q in procs) and not any(q.poll() for q in procs): time.sleep(1)
-    finally:
-        for q in procs:
-            if q.poll() is None: q.kill(); q.wait()
+    for attempt in range(3):                      # (2026-12-05: a headless browser froze at frame 990 and the render waited forever; now a
+        procs = [subprocess.Popen([sys.executable, __file__, "frames", tl, fdir, cover, str(k), str(WORKERS)]) for k in range(WORKERS)]   # stall of STALL s restarts the workers, which carry on)
+        seen, last = -1, time.time(); stalled = False
+        try:                                      # (2026-12-05: a worker left running after its twin failed held the memory for hours)
+            while any(q.poll() is None for q in procs) and not any(q.poll() for q in procs):
+                time.sleep(1); k = len(os.listdir(fdir)) if os.path.isdir(fdir) else 0
+                if k != seen: seen, last = k, time.time()
+                elif time.time() - last > STALL: stalled = True; say(f"no new frame for {STALL} s at {k}: restarting the frame workers"); break
+        finally:
+            for q in procs:
+                if q.poll() is None: kill_tree(q.pid); q.wait()
+        if not stalled: break
+        for f in sorted(os.listdir(fdir), key=lambda f: os.path.getmtime(os.path.join(fdir, f)))[-WORKERS:]: os.remove(os.path.join(fdir, f))    # (one may be half written)
+    else: raise SystemExit(f"not made: the frame workers stalled {attempt + 1} times")
     if any(q.returncode for q in procs): raise SystemExit("not made: a frame worker failed")
     n = len(os.listdir(fdir))
     subprocess.run([FFMPEG, "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{fdir}/f%05d.jpg", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
