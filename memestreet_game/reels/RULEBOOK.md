@@ -5,6 +5,7 @@ at the bottom with the date; the writer reads this file before every reel, and r
 also checked automatically (make_spec.py, render.py, narrate.py).
 
 ## The three slots since 2026-12-05 (the owner: these lines win over every line below)
+- Sound effects (the owner, 2026-12-05): "i hate the whewwwww sound effect and the ding dong sound effect". No whoosh, swish, ding or bell in any reel.
 - On players falling to none while views held: "the promos should be unique each time but still promoting the website." The 16:00 is a game
   promo (`src/studio/lab/formulas/game-promo`): the Daily itself, played on screen, a new angle and a new look every time, link in bio.
 - "for the daily chart reels, they should be unique too. they should go through the whole story with several stops on the way with unique

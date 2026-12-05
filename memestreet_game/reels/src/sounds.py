@@ -43,6 +43,9 @@ def music(seconds=64, bpm=92):
     return (smooth / np.abs(smooth).max() * 0.6).astype(np.float32)
 
 
+MUTED = {"whoosh", "swish", "ding", "sparkle", "bell"}      # (the owner, 2026-12-05: "i hate the whewwwww sound effect and the ding dong sound effect": every mixer skips these)
+
+
 def whoosh(length=0.35):
     n = int(length * SR); noise = np.random.default_rng(1).standard_normal(n)
     sweep = np.convolve(noise, np.ones(24) / 24, mode="same") * np.sin(np.pi * np.arange(n) / n) ** 2

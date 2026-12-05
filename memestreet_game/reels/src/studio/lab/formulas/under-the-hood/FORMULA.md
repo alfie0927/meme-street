@@ -39,7 +39,7 @@ Plain words, short sentences, one narrator talking to "you", calm and sure. No h
   tilted yellow marker. Nothing else sits in the band y 260 to 420. No blue selection boxes.
 - **Camera:** slow, smooth, continuous: push-ins, gentle orbits, a slide from one object to the next. Never a shake.
 - **Rhythm:** a new picture or a new step every 2 to 3 seconds; something in the picture changes with every line.
-- **Sound:** a quiet, steady beat under the voice; soft whooshes on moves, ticks on counters, a click on each label.
+- **Sound:** a quiet, steady beat under the voice; ticks on counters, a click on each label, a soft pop on moves (never a whoosh or a ding: the owner hates them, 2026-12-05).
 
 ## Meme Street's version
 

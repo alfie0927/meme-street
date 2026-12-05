@@ -37,7 +37,7 @@ BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = 
 FORMULAS = {"0900": "under-the-hood", "1600": "game-promo", "2330": "story-daily"}      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
 #      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
-SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
+SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap thud boom coin rise riser drop crumble buzz".split()      # (no whoosh, swish, ding or sparkle: the owner hates them, 2026-12-05)
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
 RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
 say = lambda *a: print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)

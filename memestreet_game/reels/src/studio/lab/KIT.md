@@ -93,8 +93,8 @@ The robot checks every one of these:
 ## Sound
 
 A reel with no narrator is carried by its sounds: put one on every event the eye sees (a landing, a pop, a pass, a turn),
-at least six in the reel, each from `KIT.sound(second, kind)` at set-up. Kinds: `pop tick click snap whoosh swish thud boom
-ding coin rise riser drop crumble sparkle buzz`. The music is one track of the library, named in reel.json.
+at least six in the reel, each from `KIT.sound(second, kind)` at set-up. Kinds: `pop tick click snap thud boom
+coin rise riser drop crumble buzz` (never a whoosh, swish, ding or bell: the owner hates them, 2026-12-05). The music is one track of the library, named in reel.json.
 A narrator (reel.json `"say"`) speaks at about 2.6 words a second; 25 to 70 words in all; short sentences; the picture
 changes with every sentence. Numbers are written as figures in the text ($318,653): the voice reads them as words.
 
