@@ -167,6 +167,22 @@ def concept_faults(a, L, tracks, formula=False):
 
 
 # ---------------------------------------------------------------- the facts
+def traders(date, P, H=60, path=None):
+    """Today's board with every trade, for the 23:30 trades reel (the owner, 2026-12-05: "shows where people's trades are, who did
+    the best, and where they placed their trades"; "use the house traders names in the reel too"). Read from the site's own state
+    file on this box, never the public API (a trade's price would give away the live chart). Visitors are left out (no name).
+    -> [{name, return_pct, end_value, trades: [{day, action, price}]}], best first; [] when the file is missing or is another day."""
+    try: d = json.load(open(path or os.environ.get("MS_STATE", "/opt/memestreet/data/state.json"), encoding="utf-8"))["daily_game"]
+    except Exception: return []
+    if d.get("day") != (datetime.date.fromisoformat(date) - datetime.date(1970, 1, 1)).days: return []
+    k = (d["chart"].get("real") or {}).get("k", 1); out = []
+    for x in d.get("plays", {}).values():
+        if not x.get("done") or not x.get("name"): continue
+        tr = [{"day": i - (H - 1), "action": a, "price": round(pr * k, 2)} for i, a, pr, _ in sorted(x["trades"]) if 0 <= i - (H - 1) < len(P)]
+        out.append({"name": x["name"], "return_pct": round(100 * x["ret"], 2), "end_value": round(BASE * (1 + x["ret"])), "trades": tr})
+    return sorted(out, key=lambda r: -r["return_pct"])
+
+
 def pack(date, reveal=False):
     """What a lab reel may use: the game's rules, today's Daily number and its 60 days BEFORE the game (never what comes next,
     never its name), and the charts already revealed in the past two weeks with what $100,000 became in each."""
@@ -195,6 +211,8 @@ def pack(date, reveal=False):
                      revealed={"company": st["stock"]["name"].split(" (")[0], "ticker": st["stock"]["ticker"], "window": [st["stock"]["start"], st["stock"]["end"]], "trading_days": len(P) - 1, "prices": P,
                                "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]},
                                "by_month": st["prices"], "research": st["research"], "sources": st.get("sources", [])})
+        today["board"] = traders(date, P); today["board_note"] = ("everyone who finished today's chart: their name, their return, what $100,000 became, and each trade "
+            "(day = the index in revealed.prices, action = buy / sell / short / cover, price). Names are shown as they are on the site's board.")
     return {"game": {"site": "memestreet.net", "practice_cash": BASE, "days_shown_first": 60, "days_you_trade": 120, "minutes": 2, "you_can": "buy, sell, short", "new_chart": "every midnight UTC",
                      "name": "hidden until the round ends", "money": "practice money, never real", "price": "free, no account, no app", "streak": "one for every day played in a row"},
             "today": today,
@@ -205,6 +223,9 @@ def numbers_ok(texts, code, pk):
     """Every figure typed into the post's words, and every dollar amount typed into the page, is a real one. -> [fault]"""
     rev = pk["today"].get("revealed"); charts = pk["charts"] + ([rev] if rev else [])
     vals = [BASE * p / c["prices"][0] for c in charts for p in c["prices"]]; raw = {f"{p:g}" for c in charts for p in c["prices"]} | {f"{p:g}" for p in pk["today"]["history_60_days"]}
+    for b in pk["today"].get("board") or []:                                  # (the traders' own results and trades)
+        vals.append(b["end_value"]); raw |= {f"{t['price']:g}" for t in b["trades"]} | {f"{len(b['trades'])}"}
+    if pk["today"].get("board"): raw.add(str(len(pk["today"]["board"])))
     if rev: raw |= {m.replace(",", "").rstrip(",.") for m in re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps([rev["research"], rev["by_month"], rev["window"]]))}      # (the researched figures)
     free = set(re.findall(r"\d+", json.dumps(pk["game"]))) | {str(c["daily_number"]) for c in pk["charts"]} | {str(pk["today"]["daily_number"]), str(BASE), "100", "24", "7", "30"} | {str(c["trading_days"]) for c in pk["charts"]}
     def fine(x):

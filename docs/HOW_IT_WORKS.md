@@ -2525,3 +2525,6 @@ The first "In this town" story the writer made itself (23 Nov 13:00, written 22 
 
 
 **2026-12-05, sound effects.** The owner: "i hate the whewwwww sound effect and the ding dong sound effect". No reel plays a whoosh, swish, ding or bell. `sounds.MUTED` lists them and every mixer skips them (`studio/sound.py`, `explainer/make.py`, `explainer/fxmix.py`). The lab's sound list (`lab.SOUNDS`, KIT.md) no longer offers them.
+
+
+**2026-12-05, the trades reel (test).** The owner wants a daily reel that shows where the traders traded, who did best and where they placed their trades, and said "use the house traders names in the reel too". `lab.traders()` reads today's board with every trade from the site's own state file on the server, never the public API, because a trade's price would give away the live chart. Visitors are left out. `pack(reveal=True)` adds the board as `today.board`, and `numbers_ok` accepts the board's figures. The new formula is `formulas/trades-daily`. It is on test only until the owner approves it for 23:30.
