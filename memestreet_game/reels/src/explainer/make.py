@@ -801,7 +801,12 @@ def film(tl, work, mp4, cover):
     """A timeline's frames (WORKERS browsers, each its share) -> a silent mp4. -> the number of frames."""
     fdir = os.path.join(work, "frames"); shutil.rmtree(fdir, ignore_errors=True)
     procs = [subprocess.Popen([sys.executable, __file__, "frames", tl, fdir, cover, str(k), str(WORKERS)]) for k in range(WORKERS)]
-    if any(q.wait() for q in procs): raise SystemExit("not made: a frame worker failed")
+    try:                                          # (2026-12-05: a worker left running after its twin failed held the memory for hours)
+        while any(q.poll() is None for q in procs) and not any(q.poll() for q in procs): time.sleep(1)
+    finally:
+        for q in procs:
+            if q.poll() is None: q.kill(); q.wait()
+    if any(q.returncode for q in procs): raise SystemExit("not made: a frame worker failed")
     n = len(os.listdir(fdir))
     subprocess.run([FFMPEG, "-v", "error", "-y", "-framerate", str(FPS), "-i", f"{fdir}/f%05d.jpg", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                     "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", mp4], check=True)
