@@ -5,6 +5,7 @@ at the bottom with the date; the writer reads this file before every reel, and r
 also checked automatically (make_spec.py, render.py, narrate.py).
 
 ## The three slots since 2026-12-05 (the owner: these lines win over every line below)
+- Five hooks a reel (the owner, 2026-12-05): "post each reel 5 times, each one having a different hook etc to see what goes viral and people come to the channel"; "start running all reels off this formula now". The main post plus four Trial Reels that differ only in the opening.
 - Sound effects (the owner, 2026-12-05): "i hate the whewwwww sound effect and the ding dong sound effect". No whoosh, swish, ding or bell in any reel.
 - On players falling to none while views held: "the promos should be unique each time but still promoting the website." The 16:00 is a game
   promo (`src/studio/lab/formulas/game-promo`): the Daily itself, played on screen, a new angle and a new look every time, link in bio.

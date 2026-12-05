@@ -130,6 +130,70 @@ def clash(noun, banned):
     n = norm(noun); return next((b for b in banned if n and (n == b or (len(n) >= 5 and len(b) >= 5 and (n in b or b in n)))), None)
 
 
+def hook_faults(a, code):
+    """The five openings of a narrated reel (the owner, 2026-12-05: "post each reel 5 times, each one having a different hook ... to see
+    what goes viral"): hooks[0] is the reel's own, hooks[1:] are filmed as Trial Reels by `trial_hooks`. -> [fault]"""
+    if not a.get("say"): return []
+    H = a.get("hooks") or []
+    if len(H) != 5 or not all(isinstance(h, dict) and str(h.get("say") or "").strip() and str(h.get("text") or "").strip() for h in H):
+        return ["reel.json needs \"hooks\": five openings, each {\"say\": the first sentence, \"text\": the words on frame 0, \"caption\": the first line of the caption}; the first is this reel's own"]
+    F = []
+    if H[0]["say"].strip() != str(a["say"][0]).strip(): F.append("hooks[0].say is not the reel's first sentence word for word")
+    if str((a.get("props") or {}).get("hook_text") or "") != H[0]["text"]: F.append("props.hook_text is not hooks[0].text")
+    if "hook_text" not in code: F.append("the page never reads R.hook_text: the words on frame 0 come from it, so each trial opening can swap them")
+    if len({h["say"].strip().lower() for h in H}) < 5: F.append("two hooks say the same first sentence: five DIFFERENT openings")
+    if any(len(str(h["text"]).split()) > 6 for h in H): F.append("a hook's frame-0 text is over six words")
+    return F
+
+
+def trial_hooks(d, date, slot, queue=True):
+    """The four other openings of a finished narrated reel, each its own Trial Reel (non-followers only, off the grid): the first
+    sentence voiced and filmed with that hook (up to R.cuts[1]), joined to the main film from its second sentence, mixed, checked,
+    queued in <date>T<slot>-h2..h5 with trial.json. A failed opening is skipped; the main reel never waits on them. -> [queue names]"""
+    import soundfile as sf, sound as SN, check as C, news_reel as N
+    d = os.path.abspath(d); a = json.load(open(os.path.join(d, "page", "reel.json"), encoding="utf-8")); S = a.get("say") or []
+    if len(S) < 2 or len(a.get("hooks") or []) < 2: return []
+    pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); mw = os.path.join(d, "work")
+    M = json.load(open(os.path.join(mw, "timeline.json"), encoding="utf-8")); m1 = float(M["cuts"][1])
+    mv, sr = sf.read(os.path.join(mw, "voice.wav")); mev = json.load(open(os.path.join(mw, "events.json")))
+    cap = open(os.path.join(d, "out", "caption.txt"), encoding="utf-8").read(); made = []
+    for k, h in enumerate(a["hooks"][1:5], 2):
+        v = f"{d}-h{k}"
+        try:
+            shutil.rmtree(v, ignore_errors=True); shutil.copytree(os.path.join(d, "page"), os.path.join(v, "page"), ignore=shutil.ignore_patterns("look")); shutil.copy(os.path.join(d, "lab.json"), v)
+            b = dict(a, say=[h["say"], S[1]], props=dict(a.get("props") or {}, hook_text=h["text"]), cover_t=min(float(a.get("cover_t") or 1.5), 1.2))
+            json.dump(b, open(os.path.join(v, "page", "reel.json"), "w", encoding="utf-8"))
+            compose(v, pk); r = ST.load(v); r["tail"] = 0; json.dump({k_: x for k_, x in r.items() if k_ != "_dir"}, open(os.path.join(v, "reel.json"), "w", encoding="utf-8"))
+            w = os.path.join(v, "work"); Rv = timeline(v, fake=False); v1 = float(Rv["cuts"][1]); Rv["T"] = v1
+            json.dump(Rv, open(os.path.join(w, "timeline.json"), "w", encoding="utf-8")); ST.render(v)          # (the opening only: its frames up to the second sentence)
+            os.replace(os.path.join(w, "silent.mp4"), os.path.join(w, "head.mp4"))
+            subprocess.run([ST.FFMPEG, "-v", "error", "-y", "-i", os.path.join(w, "head.mp4"), "-ss", f"{m1:.3f}", "-i", os.path.join(mw, "silent.mp4"),
+                            "-filter_complex", "[0:v]fps=30,setsar=1[a];[1:v]fps=30,setsar=1[b];[a][b]concat=n=2:v=1[o]", "-map", "[o]", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", os.path.join(w, "silent.mp4")], check=True)
+            G = film_faults(os.path.join(w, "silent.mp4"))
+            if G: raise SystemExit("the join: " + "; ".join(G))
+            hv, hsr = sf.read(os.path.join(w, "voice.wav")); assert hsr == sr, "the two voices differ in rate"
+            sf.write(os.path.join(w, "voice.wav"), __import__("numpy").concatenate([hv[: int(v1 * sr)], mv[int(m1 * sr):]]), sr)
+            hev = json.load(open(os.path.join(w, "events.json")))
+            json.dump([e for e in hev if float(e[0]) < v1] + [[float(e[0]) - m1 + v1] + list(e[1:]) for e in mev if float(e[0]) >= m1], open(os.path.join(w, "events.json"), "w"))
+            json.dump(dict(M, T=round(float(M["T"]) - m1 + v1, 3)), open(os.path.join(w, "timeline.json"), "w", encoding="utf-8"))
+            out = os.path.join(v, "out"); SN.mix(v); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(v, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
+            bad = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]
+            if bad: raise SystemExit("the frame check: " + "; ".join(bad))
+            pill(os.path.join(w, "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
+            first = str(a.get("caption") or "").strip()
+            open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write(cap.replace(first, str(h.get("caption") or first).strip(), 1) if first else cap)
+            json.dump({"by": "lab", "note": "a trial opening of " + os.path.basename(d), "hook": h, "check": {x: res[x] for x in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
+            if queue:
+                q = N.queue_out(out, f"{date}T{slot}-h{k}", h["text"], auto=True); json.dump({"of": f"{date}T{slot}", "hook": h}, open(os.path.join(ROOT, "queue", q, "trial.json"), "w"))
+                L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
+                L.append({"date": date, "slot": q, "title": a["title"], "trial_of": f"{date}T{slot}", "hook": h, "T": res["info"]["secs"], "concept": a["concept"], "dir": v})
+                json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); made.append(q)
+            else: made.append(out)
+            say(f"trial opening {k}:", h["text"], "|", made[-1])
+        except (Exception, SystemExit) as e: say(f"trial opening {k} not made:", str(e)[:300])
+    return made
+
+
 def concept_faults(a, L, tracks, formula=False):
     """The reel.json the director wrote against the bans (with a formula, the formula sets the technique and the hook form). -> [fault]"""
     c = a.get("concept") or {}; B = bans(L); F = []
@@ -394,7 +458,8 @@ def look(d, pk):
     if not os.path.exists(os.path.join(page, "scene.js")): return rep, ["there is no scene.js"]
     F += concept_faults(a, [e for e in ledger() if e.get("dir") != d], tracks(), formula=bool(json.load(open(os.path.join(d, "lab.json"))).get("formula")))
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
-    F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []), code, pk)
+    F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []) + [str(h.get(x) or "") for h in a.get("hooks") or [] if isinstance(h, dict) for x in ("say", "text", "caption")], code, pk)
+    F += hook_faults(a, code)
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
     if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
     if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append("the last spoken line says today's chart is live, link in bio")
@@ -520,8 +585,10 @@ def finish(d, date, slot, now=False, hold=False):
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
-    if hold: say("made, not queued (held):", out); return out          # (to show the owner first; queue it with `lab.py queue`)
-    return enqueue(d, date, slot, now)
+    if hold: say("made, not queued (held):", out); trial_hooks(d, date, slot, queue=False); return out          # (to show the owner first; queue it with `lab.py queue`)
+    q = enqueue(d, date, slot, now)
+    if not now: trial_hooks(d, date, slot)                  # (the four other openings, as Trial Reels in the same slot)
+    return q
 
 
 def enqueue(d, date, slot, now=False):
@@ -649,6 +716,10 @@ def demo():
     ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w", "story": "a kite climbs on the wind the way a price climbs on buyers"}}
     F = concept_faults(ok, SEED, ["A", "B"]); assert any('"say" holds' in f for f in F) and len(F) == 1, F
     ok["say"] = ["word " * 30]; assert concept_faults(ok, SEED, ["A", "B"]) == []
+    H = [{"say": f"opening {i} " + "word " * 5, "text": f"HOOK {i}", "caption": "x"} for i in range(5)]
+    assert hook_faults(dict(ok, say=["word"]), "R.hook_text") and hook_faults({"say": []}, "") == []
+    h = dict(ok, say=[H[0]["say"], "more"], hooks=H, props={"hook_text": "HOOK 0"}); assert hook_faults(h, "R.hook_text") == [], hook_faults(h, "R.hook_text")
+    assert len(hook_faults(dict(h, props={}), "")) == 2 and hook_faults(dict(h, hooks=H[:1] * 5), "R.hook_text")
     bad = json.loads(json.dumps(ok)); bad["concept"].update(nouns=["balloon"], technique="3d-object", font="Montserrat", bg="#1a8f8f", voice="none"); bad["say"] = []
     F = concept_faults(bad, L3, ["A"]); assert sum(any(w in f for f in F) for w in ("made before", "technique", "typeface", "background", "last three reels were all")) == 5, F
     b = brief("2026-11-30", "0900", dict(pk, charts=pk["charts"]), SEED, ["A", "B"]); assert "NOT ALLOWED" in b and "balloon" in b and "sparks" in b
