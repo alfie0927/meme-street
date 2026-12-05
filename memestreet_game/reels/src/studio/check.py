@@ -43,8 +43,8 @@ def frames(mp4, work):
     for line in open(os.path.join(work, "a.txt"), encoding="utf-8", errors="ignore"):
         m = re.match(r"frame:(\d+)\s+pts:\S+\s+pts_time:([\d.]+)", line)
         if m: cur = {"t": float(m[2])}; F.append(cur); continue
-        m = re.match(r"lavfi\.signalstats\.(YAVG|YLOW|YHIGH)=([\d.]+)", line)
-        if m and cur is not None: cur[{"YAVG": "avg", "YLOW": "lo", "YHIGH": "hi"}[m[1]]] = float(m[2])
+        m = re.match(r"lavfi\.signalstats\.(YAVG|YLOW|YHIGH|YMIN|YMAX)=([\d.]+)", line)
+        if m and cur is not None: cur[{"YAVG": "avg", "YLOW": "lo", "YHIGH": "hi", "YMIN": "mn", "YMAX": "mx"}[m[1]]] = float(m[2])
     def diffs(*names):
         mv, t, first = {}, None, set()
         for name in names:
@@ -68,6 +68,8 @@ def judge(F, info, lo=8.0, hi=95.0):
     faults, warns = [], []; n = len(F); fps = info.get("fps") or 30.0
     if not n: return ["no frames"], [], {}
     for f in F:                                                      # blank: black, white, or one flat colour
+        # (flat means the WHOLE frame: 2026-12-05 a pale stage with small objects on 80% plain background was called blank)
+        if "mx" in f and f["mx"] - f.get("mn", 0) >= 40: continue
         if f.get("avg", 99) < 6 or f.get("avg", 99) > 249 or f.get("hi", 255) - f.get("lo", 0) < 6: faults.append(f"{f['t']:.2f}s: a blank frame"); break
     M = sorted(f["move"] for f in F[1:]) or [0.0]; med = M[len(M) // 2]; big = max(6.0, med * 8)
     for i in range(1, n - 1):                                         # a glitch: this frame is far from the one before, the next is far from it, yet the frames on its two sides are alike (a fast move or a double cut is not: its sides differ too)
@@ -129,6 +131,8 @@ def demo():
     ok = [f(i / 30) for i in range(300)]; info = {"w": 1080, "h": 1920, "fps": 30.0, "secs": 10.0}
     assert judge(ok, info)[0] == [], judge(ok, info)[0]
     black = [dict(x) for x in ok]; black[100].update(avg=2, lo=0, hi=3); assert any("blank" in e for e in judge(black, info)[0])
+    pale = [dict(x) for x in ok]; pale[100].update(avg=235, lo=233, hi=236, mn=20, mx=250); assert not any("blank" in e for e in judge(pale, info)[0])   # (small objects on a pale stage)
+    white = [dict(x) for x in ok]; white[100].update(avg=252, lo=251, hi=253, mn=250, mx=255); assert any("blank" in e for e in judge(white, info)[0])
     still = [dict(x) for x in ok]
     for i in range(60, 100): still[i]["move"] = 0.0
     assert any("nothing moves" in e for e in judge(still, info)[0])

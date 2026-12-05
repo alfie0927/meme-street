@@ -426,7 +426,15 @@ def flow(a, sr, wt, own):
     for k in range(len(wt) - 1):
         lo, hi = sorted((wt[k][2], wt[k + 1][1])); w = wt[k][0].rstrip("\"')")
         G.append((lo, hi, "stop" if own[k] != own[k + 1] else "comma" if w[-1:] in ",;:.!?" else None, k))
-    far = lambda q, g: max(g[0] - (q[0] + q[1] / 2), (q[0] + q[1] / 2) - g[1], 0); kind = [None] * len(Q); ends = {}; which = {}
+    far = lambda q, g: max(g[0] - (q[0] + q[1] / 2), (q[0] + q[1] / 2) - g[1], 0)
+    w10 = max(1, int(.01 * sr))                # (2026-12-05: "a margin call. Add cash" ran on with 10 ms between them and sounded wrong: a sentence
+    for g in G:                                #  end the voice gave no pause gets one, at the quietest 10 ms around it, so it is paced like the others)
+        if g[2] == "stop" and not any(far(q, g) <= .5 for q in Q):
+            i0, i1 = int(max(0, g[0] - .15) * sr), int(min(d, g[1] + .15) * sr)
+            if i1 - i0 > w10:
+                e = [float(np.sqrt((a[i:i + w10].astype(float) ** 2).mean())) for i in range(i0, i1 - w10, w10)]
+                Q.append(type(Q[0])((round((i0 + e.index(min(e)) * w10) / sr, 3), .01)) if Q else (round((i0 + e.index(min(e)) * w10) / sr, 3), .01))
+    Q.sort(key=lambda q: q[0]); kind = [None] * len(Q); ends = {}; which = {}
     for want, reach in (("stop", .5), ("comma", .45)):          # (the transcriber stretches a word over the pause beside it, so a pause is looked for around its gap)
         for g in G:
             c = [j for j in range(len(Q)) if kind[j] is None and far(Q[j], g) <= reach] if g[2] == want else []
@@ -1056,6 +1064,9 @@ def demo():
     CAP_WORDS, CAP_MIN = keep
     assert .3 <= rest("The stock sank.", "But", 6) <= .5 and rest("It rose.", "It", 4) < .32 and rest("x.", "A", 4, True) >= .55 and .08 <= rest("one, two", "and", 3, comma=True) <= .22
     c = caption_text({"title": "T", "sentences": [{"say": "a"}]}, DEMO_STORY); assert "memestreet.net" in c and DISCLAIMER in c and "#GPRO" in c
+    import numpy as np                         # (a sentence end the voice ran on gets a pause, 2026-12-05)
+    tone = (.3 * np.sin(np.arange(24000) / 24000 * 2 * np.pi * 150)).astype(np.float32); ran = np.concatenate([tone, np.zeros(240, np.float32), tone])
+    assert len(flow(ran, 24000, [['a', 0, .5], ['call.', .5, 1.0], ['Add', 1.01, 1.5], ['cash', 1.5, 2.0]], [0, 0, 1, 1])[0]) > len(ran) + .15 * 24000
     print("ok")
 
 
