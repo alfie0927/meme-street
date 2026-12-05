@@ -34,7 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); 
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
 BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
-FORMULAS = {"0900": "under-the-hood", "1600": "under-the-hood", "2330": "under-the-hood-daily"}      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
+FORMULAS = {"0900": "under-the-hood", "1600": "game-promo", "2330": "story-daily"}      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
+#      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
 SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap whoosh swish thud boom ding coin rise riser drop crumble sparkle buzz".split()
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
@@ -87,7 +88,7 @@ def use(d):
     """The limits of the reel in folder d: its formula's (limits.json), or the lab's own."""
     try: f = json.load(open(os.path.join(d, "lab.json"))).get("limits") or {}
     except (OSError, ValueError): f = {}
-    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS); LIM["music"] = f.get("music")      # (a formula's own track: its reels share one sound)
+    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS); LIM["music"] = f.get("music"); LIM["vary"] = f.get("vary")      # (a formula's own track: its reels share one sound; "vary": its look changes every reel, as the lab's own does)
 
 
 def ledger():
@@ -132,6 +133,7 @@ def clash(noun, banned):
 def concept_faults(a, L, tracks, formula=False):
     """The reel.json the director wrote against the bans (with a formula, the formula sets the technique and the hook form). -> [fault]"""
     c = a.get("concept") or {}; B = bans(L); F = []
+    fx = formula and not LIM.get("vary")               # (a formula that varies keeps the lab's bans on technique, hook, font, colour and voice)
     for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "font", "why_new", "story"):
         if not c.get(k): F.append(f'reel.json concept has no "{k}"')
     if F: return F
@@ -139,12 +141,12 @@ def concept_faults(a, L, tracks, formula=False):
     if same: F.append("this story was told before: \"" + str((same[-1].get("concept") or {}).get("story") or same[-1].get("title")) + "\". Explain a DIFFERENT idea, not the same one from a new angle")
     hit = sorted({f"{n} (like the earlier reels' {clash(n, B['nouns'])})" for n in c["nouns"] if clash(n, B["nouns"])})
     if hit: F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
-    if c["technique"] in B["technique"] and not formula: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
-    if c["hook_form"] in B["hook_form"] and not formula: F.append("this hook form opened one of the last three reels: open another way")
-    if c["font"] in B["font"] and not formula: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
+    if c["technique"] in B["technique"] and not fx: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
+    if c["hook_form"] in B["hook_form"] and not fx: F.append("this hook form opened one of the last three reels: open another way")
+    if c["font"] in B["font"] and not fx: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
     if c["font"] not in FONTS: F.append("concept.font is one of " + ", ".join(FONTS))
     if not family(c["bg"]): F.append('concept.bg is a colour like "#1f8a8a"')
-    elif family(c["bg"]) in B["bg"] and not formula: F.append(f"the background is {family(c['bg'])}, like one of the last two reels ({', '.join(B['bg'])}): choose another colour world")
+    elif family(c["bg"]) in B["bg"] and not fx: F.append(f"the background is {family(c['bg'])}, like one of the last two reels ({', '.join(B['bg'])}): choose another colour world")
     if c["voice"] not in ("none", "narrator"): F.append('concept.voice is "none" or "narrator"')
     elif B["voice"] == c["voice"] and not formula: F.append(f'the last three reels were all voice "{c["voice"]}": this one is the other')
     used = [n for n in c.get("charts") or [] if n in B["charts"]]
@@ -251,12 +253,13 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "'down 50% then up 50% leaves you down 25%' and 'a 47% loss needs an 88% gain' are ONE idea, the maths of recovering a loss):\n" + (told or "- (none yet)") + "\n\n"
             "NOT ALLOWED this time (the robot checks):\n"
             f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n" +
-            (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula else "") +
-            (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula else "") +
+            (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula or LIM.get("vary") else "") +
+            (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
             f"- music: {', '.join(B['music']) or 'none banned'}.\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
+            ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats; the look is NEW every time, so the bans above all apply; read FORMULA.md)\n" if formula and LIM.get("vary") else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
              "everything else above still applies)\nRead FORMULA.md, then LOOK at every picture in ref/ (frames of the reference reel, by second). Copy the form, the pacing, "
-             "the look and the caption style; never its character, its world, its words or its claims.\n" if formula else "") +
+             "the look and the caption style; never its character, its world, its words or its claims.\n" if formula and not LIM.get("vary") else "") +
             "\nDifferent means a stranger shown this reel and any earlier one would say two different people made them: another idea, another look, another rhythm, another sound.\n\n"
             "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
             f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n"

@@ -4,6 +4,14 @@ The owner's rules for every reel. They override every other instruction. New rul
 at the bottom with the date; the writer reads this file before every reel, and rules that can be checked by code are
 also checked automatically (make_spec.py, render.py, narrate.py).
 
+## The three slots since 2026-12-05 (the owner: these lines win over every line below)
+- On players falling to none while views held: "the promos should be unique each time but still promoting the website." The 16:00 is a game
+  promo (`src/studio/lab/formulas/game-promo`): the Daily itself, played on screen, a new angle and a new look every time, link in bio.
+- "for the daily chart reels, they should be unique too. they should go through the whole story with several stops on the way with unique
+  animations of what happened etc and should keep moving around": the 23:30 is `formulas/story-daily`: the camera travels the real price line
+  and stops at four to six events, each with its own animation; a new world for the journey every day; the track Bob.
+- The 09:00 stays on the under-the-hood formula (below).
+
 ## Every reel on the under-the-hood formula (the owner, 2026-11-30: these lines win over every line below)
 - On a sample in the style of an explainer account he chose: "it's really good. now all 9am and 4pm reels and daily reels should run on this formula."
   The 09:00, 16:00 and 23:30 reels follow `src/studio/lab/formulas/under-the-hood` (the daily: `under-the-hood-daily`): one thing followed step by step
