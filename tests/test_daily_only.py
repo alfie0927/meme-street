@@ -84,7 +84,7 @@ class RealChartTests(unittest.TestCase):
             self.assertEqual(len(x["c"]), daily.HISTORY + daily.LIVE)
             self.assertTrue(all(0 < lo <= min(o, c) <= max(o, c) <= h for o, h, lo, c, v in x["c"]), x["t"])
         d0 = daily.EPOCH_DAY + 30
-        live = [i for i, x in enumerate(bank) if not x.get("p") and not x.get("on")]   # (played under an older bank, or a special day's)
+        live = [i for i, x in enumerate(bank) if not x.get("p")]   # (played under an older bank)
         order = daily.schedule("salt-a", bank)
         self.assertEqual(sorted(order), live)                                # every chart once before any repeats
         for k in range(60):
@@ -126,7 +126,7 @@ class RealChartTests(unittest.TestCase):
         self.assertEqual((r["ticker"], r["on"]), ("GME", "2021"))
         self.assertTrue(r["start"] <= "2021-01-27" <= r["end"] and len(r["events"]) == 1)
         self.assertNotEqual(daily.real_chart("any", day, resets=1, bank=bank)["real"].get("on"), "2021")   # (a reset leaves it)
-        self.assertFalse(any(bank[i].get("on") for i in daily.schedule("any", bank)))   # (never in the ordinary order)
+        self.assertTrue(any(bank[i].get("on") for i in daily.schedule("any", bank)))   # (kept in the order, so adding special days reshuffles no day)
 
     def test_the_mix_is_mostly_up_then_flat_then_down(self):
         bank = [x for x in daily.real_bank() if not x.get("p")]

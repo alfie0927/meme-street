@@ -159,7 +159,7 @@ def schedule(salt, bank):
     """The order the days take the bank in: shuffled by the salt, then each chart pushed back until its stock has not
     come up in the last TICKER_GAP days (when no chart left can wait, the first one goes). Charts already played under
     an older bank ("p") are left out: they are kept only for the archive's replays."""
-    rest = sorted((i for i, x in enumerate(bank) if not x.get("p") and not x.get("on")),
+    rest = sorted((i for i, x in enumerate(bank) if not x.get("p")),   # (special charts stay in the order too: taking them out would reshuffle every day's chart)
                   key=lambda i: hashlib.sha256(f"{salt}:real:{i}".encode()).digest())
     out, last = [], {}
     while rest:
