@@ -36,22 +36,22 @@ import asyncio, difflib, json, math, os, re, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); ROOT = os.path.dirname(SRC)
 sys.path.insert(0, SRC)
 STATE = os.path.join(ROOT, "state", "explainer.json")
-VOICE = os.environ.get("EXPLAINER_VOICE", "am_michael")
+VOICE = os.environ.get("EXPLAINER_VOICE", "af_heart")      # (the owner's Orbit Notes voice, 2026-12-05: Kokoro af_heart at 0.96, whole passages in one pass, dry)
 TALK = 3.2                                   # words a second while talking (the reference: 226 words in 85 s with its pauses)
 GAP = {"comma": .12, "stop": .32, "hook": .5}
 FPS = int(os.environ.get("EXPLAINER_FPS", "30"))
 DISCLAIMER = "Practice money only. Not investment advice."
 CLOSE = "A new mystery chart goes live at midnight."        # every reel's last line: back to where it began
-SPEED = float(os.environ.get("EXPLAINER_SPEED", "1.15"))     # ONE pace for the whole reel: about 5 syllables a second while talking, as the owner's three model narrators (5.1 to 5.7); the voice's own 1.0 is a slow reader's 4.1
+SPEED = float(os.environ.get("EXPLAINER_SPEED", "0.96"))     # ONE pace for the whole reel: about 5 syllables a second while talking, as the owner's three model narrators (5.1 to 5.7); the voice's own 1.0 is a slow reader's 4.1
 BREATH = 300                                  # phonemes the voice speaks in one go at most (its window is 510; even breaths sound alike)
 # How long a pause the voice made is kept: its own length x k, never under `least`, never over `most` (seconds). By itself the voice
 # stops for half a second at a full stop and 0.3 to 0.45 s at EVERY comma; a narrator people watch: 0.28 s, rarely over 0.5.
-PAUSES = {"stop": (.7, .28, .42), "comma": (.45, .08, .18), None: (1, 0, .1)}
+PAUSES = {"stop": (.7, .30, .42), "comma": (.45, .10, .18), None: (1, 0, .1)}      # (the Orbit Notes recipe: a sentence end 0.30 to 0.42 s, a comma 0.10 to 0.18 s)
 BETWEEN = .28                                  # the pause between two breaths
 # The voice (the owner, 2026-11-23: "use all the skills you have to make sure the voiceovers are as realistic as possible"):
 # ElevenLabs, the most human voice we have (the Starter plan the account already pays for: about 1,300 characters a reel),
 # a young American narrator like the owner's third model reel; Kokoro reads if ElevenLabs fails or EXPLAINER_TTS=kokoro.
-TTS = os.environ.get("EXPLAINER_TTS", "eleven")
+TTS = os.environ.get("EXPLAINER_TTS", "kokoro")      # (the owner, 2026-12-05: every reel in the Orbit Notes voice; ElevenLabs only when EXPLAINER_TTS=eleven)
 EL_VOICE = os.environ.get("EXPLAINER_EL_VOICE", "TX3LPaxmHKxFdv7VOQHJ")     # (Liam: "Energetic, Social Media Creator")
 EL_MODEL = os.environ.get("EXPLAINER_EL_MODEL", "eleven_multilingual_v2")
 EL_SET = {"stability": .45, "similarity_boost": .8, "style": .3, "use_speaker_boost": True, "speed": float(os.environ.get("EXPLAINER_EL_SPEED", "1.1"))}
@@ -379,12 +379,12 @@ def rest(before, nxt, n, last=False, comma=False):
     long clause. A small, fixed variation so no two are alike. -> seconds"""
     import zlib
     j = (zlib.crc32((before + "|" + nxt).encode()) % 1000) / 1000 - .5          # (-0.5 to 0.5, the same each time for the same words)
-    if comma: return round(min(.22, max(.08, .1 + .012 * n + .04 * j)), 3)
-    t = .2 + .009 * min(n, 12) + .05 * j
+    if comma: return round(min(.18, max(.10, .1 + .008 * n + .04 * j)), 3)
+    t = .3 + .006 * min(n, 12) + .04 * j
     if re.search(r"\d", before.split()[-1] if before.split() else ""): t += .04            # (a figure that lands gets a moment)
     if TURN.match(nxt): t += .12
-    if last: t = max(t, .55)
-    return round(min(.55, max(.16, t)), 3)
+    if last: return round(.535 + .17 * j, 3)          # (before the closing line: a paragraph's pause, 0.45 to 0.62 s)
+    return round(min(.42, max(.30, t)), 3)
 
 
 def breaths(size, soft, most=BREATH):
@@ -1054,7 +1054,7 @@ def demo():
     sr = 8000; tone = lambda d: (np.sin(np.arange(int(d * sr)) * .9) * .5).astype(np.float32); hush = lambda d: np.zeros(int(d * sr), np.float32)
     a = np.concatenate([tone(1), hush(.5), tone(1), hush(.4), tone(1), hush(.15)])          # "One." 0.5 s "two," 0.4 s "three." and the clip's tail
     b, spans, rests, f = flow(a, sr, [["One.", 0, 1.0], ["two,", 1.5, 2.5], ["three.", 2.9, 3.9]], [0, 1, 1])
-    assert quiet(a, sr) == [[1.0, .5], [2.5, .4], [3.9, .15]] and abs(len(b) / sr - (3.0 + rests[0][1] + rests[1][1] + .15)) < .02 and spans[0] == (0.0, 1.0) and .16 <= rests[0][1] <= .3 and .08 <= rests[1][1] <= .2, (quiet(a, sr), len(b) / sr, spans, rests, f(3.0))
+    assert quiet(a, sr) == [[1.0, .5], [2.5, .4], [3.9, .15]] and abs(len(b) / sr - (3.0 + rests[0][1] + rests[1][1] + .15)) < .02 and spans[0] == (0.0, 1.0) and .30 <= rests[0][1] <= .42 and .10 <= rests[1][1] <= .18, (quiet(a, sr), len(b) / sr, spans, rests, f(3.0))
     assert abs(loud(tone(1), sr) - .354) < .01 and shot_at({0: (0, 3.0), 1: (3.1, 5)}, 1) == 3.03 and shot_at({0: (0, 3.0), 1: (3.4, 5)}, 1) == 3.15
     seven = [[f"w{k}", k * .3, k * .3 + .25, 0] for k in range(7)]; assert [len(c["words"]) for c in captions(seven, sp2)] == [3, 2, 2]
     quick = [["a", 0, .1, 0], ["b", .12, .2, 0], ["c", .22, .3, 0], ["d", .35, .9, 0], ["e", 1, 1.5, 0]]; assert [len(c["words"]) for c in captions(quick, sp2)] == [5]     # (three words in 0.35 s join the next two)
@@ -1062,7 +1062,7 @@ def demo():
     assert not any("names" in e for e in errors(dict(spec, sentences=[{"say": "Founder Nick Woodman smiled.", "scene": {}}]), DEMO_STORY))
     assert any("Jane Porter" in e for e in errors(dict(spec, sentences=[{"say": "Then Jane Porter smiled.", "scene": {}}]), DEMO_STORY))
     CAP_WORDS, CAP_MIN = keep
-    assert .3 <= rest("The stock sank.", "But", 6) <= .5 and rest("It rose.", "It", 4) < .32 and rest("x.", "A", 4, True) >= .55 and .08 <= rest("one, two", "and", 3, comma=True) <= .22
+    assert .3 <= rest("The stock sank.", "But", 6) <= .42 and .3 <= rest("It rose.", "It", 4) <= .42 and .45 <= rest("x.", "A", 4, True) <= .62 and .10 <= rest("one, two", "and", 3, comma=True) <= .18
     c = caption_text({"title": "T", "sentences": [{"say": "a"}]}, DEMO_STORY); assert "memestreet.net" in c and DISCLAIMER in c and "#GPRO" in c
     import numpy as np                         # (a sentence end the voice ran on gets a pause, 2026-12-05)
     tone = (.3 * np.sin(np.arange(24000) / 24000 * 2 * np.pi * 150)).astype(np.float32); ran = np.concatenate([tone, np.zeros(240, np.float32), tone])
