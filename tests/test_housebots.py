@@ -34,15 +34,18 @@ class HouseBotTests(unittest.TestCase):
         person = join(e, "realperson")
         e.tick(now=e.now + 1)
         bots = e.house_bots()
-        self.assertEqual(sorted(b.name for b in bots), sorted(housebots.NAMES))
+        names = housebots.names_for(int(e.now // 86400))
+        self.assertEqual(sorted(b.name for b in bots), sorted(names))
         self.assertEqual({b.hb["style"] for b in bots}, set(housebots.STYLES))
         self.assertEqual([r["name"] for r in e.admin_players()], ["realperson"])
         o = e.admin_overview()
-        self.assertEqual((o["bots"]["total"], o["stats"]["humans"], o["stats"]["bots"]), (len(housebots.NAMES), 1, len(housebots.NAMES)))
+        self.assertEqual((o["bots"]["total"], o["stats"]["humans"], o["stats"]["bots"]), (len(names), 1, len(names)))
         self.assertEqual(o["funnel"]["players"], 1)
-        self.assertGreaterEqual(o["stats"]["total_mb"], (len(housebots.NAMES) + 1) * 1000 - 1)              # their MB count in the totals
+        self.assertGreaterEqual(o["stats"]["total_mb"], (len(names) + 1) * 1000 - 1)              # their MB count in the totals
         e.tick(now=e.now + 1)
-        self.assertEqual(len(e.house_bots()), len(housebots.NAMES))                                   # made once
+        self.assertEqual(len(e.house_bots()), len(names))                                             # made once a day
+        e.tick(now=e.now + 86400)
+        self.assertEqual(len(e.house_bots()), len(housebots.names_for(int(e.now // 86400))))          # more the next day
         self.assertIsNotNone(person)
 
     def test_they_trade_by_the_rules_and_every_mb_is_kept(self):
@@ -73,6 +76,29 @@ class HouseBotTests(unittest.TestCase):
             other = [list(c) for c in cs[:cut]] + [[c[0] * 1.1, c[1] * 1.1, c[2] * 1.1, c[3] * 1.1, c[4]] for c in cs[cut:]]
             same = [x for x in plan if x[0] < cut - 3]
             self.assertEqual(same, [x for x in e._house_daily_plan(hb, other, "s") if x[0] < cut - 3], name)
+
+    def test_more_every_day_with_names_like_people_pick(self):
+        g = housebots.GROW_FROM
+        self.assertEqual(housebots.wanted(g - 1), len(housebots.NAMES))
+        counts = [housebots.wanted(g + k) for k in range(60)]
+        self.assertTrue(all(b - a >= 3 for a, b in zip(counts, counts[1:])))
+        self.assertEqual(housebots.wanted(g + 5000), housebots.CAP)
+        names = housebots.names_for(g + 400)
+        self.assertEqual(len({n.lower() for n in names}), len(names))
+        self.assertTrue(all(2 <= len(n) <= 16 and all(c.isalnum() or c in "_-. " for c in n) for n in names))
+
+    def test_daily_results_make_a_bell_curve_nobody_runs_away_with(self):
+        e = make_engine(46)
+        names = housebots.names_for(housebots.GROW_FROM + 30)
+        for seed in (11, 222):
+            cs = daily.make_chart(seed)["candles"]
+            raw = [housebots.play_out(e._house_daily_plan(housebots.persona(n, k), cs, f"{n}:{seed}"), cs) for k, n in enumerate(names)]
+            got = [housebots.play_out(e._house_daily_pick(housebots.persona(n, k), cs, f"{n}:{seed}"), cs) for k, n in enumerate(names)]
+            mean = sum(got) / len(got)
+            sd = (sum((r - mean) ** 2 for r in got) / len(got)) ** 0.5
+            self.assertLessEqual(max(got), max(raw) + 1e-9)
+            near = sum(1 for r in got if abs(r - mean) <= sd) / len(got)
+            self.assertTrue(0.55 <= near <= 0.8, near)                    # (about two thirds within one width: a bell)
 
     def test_a_bot_plays_the_daily_chart_to_the_end(self):
         e = make_engine(45, house_bots=True)

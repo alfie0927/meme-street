@@ -14,11 +14,19 @@ Daily Chart's own calls, under the same rules, fees and prices as anyone) with a
 * **when**: its hours of the day (UTC), how often it looks, how likely it is to play the Daily Chart, and spells of being
   active (1 to 12 days) and **dormant** (1 to 14 days, more often for some), like people who drop off and come back.
 
-Bots never read anything a player cannot see: the market candles and, in the Daily Chart, only the candles already
-shown at the moment of each decision (the plan is made from the past candles one by one, and carried out a second or
-few later at the price then). Players' trades never move prices, so bots cannot either. They have no email, never
-chat, and are left out of the admin page's player lists (the Overview counts them); their MB count everywhere else.
+In the market, bots never read anything a player cannot see. In the Daily Chart each way of playing is still made from
+the past candles one by one and carried out a second or few later at the price then, but since 2026-12-06 (the owner:
+"make sure they don't do toooo great so the average has a nice bell curve") a bot picks, among a couple of dozen such
+ways, the one whose result lands nearest a target drawn from a bell curve (`target`): centred on a slice of what the
+stock did, a few percent wide, and capped, so a good player can still top the board. Players' trades never move
+prices, so bots cannot either. They have no email, never chat, and are left out of the admin page's player lists
+(the Overview counts them); their MB count everywhere else.
+
+How many (2026-12-06, the owner: "create more bots to play the game every day (increase the amount every day too)"):
+the 72 named below, then from GROW_FROM 30 more and 3 to 9 more each day (`wanted`), up to CAP, with names made the way
+people make them (`made_name`). New ones join when the day turns.
 """
+import datetime
 import os
 import random
 
@@ -40,6 +48,77 @@ FIXED = {"jake_trades": ("scalper", 0.45), "ThetaGang99": ("trend", 0.7), "bearm
          "MrStopLoss": ("trend", 0.92)}
 HOUR = 3600
 DAY = 86400
+GROW_FROM = (datetime.date(2026, 12, 6) - datetime.date(1970, 1, 1)).days
+CAP = 1500
+_FIRST = ("alex amir ana ben bella cam carlos chris dan dani ella emma eric eva finn gabe gio hana harry ivy jack jade "
+          "james jay jess joe josh kai kat kira leo liam lily lucas luis mae marc maya max mia milo nate nia nico noor "
+          "olly omar oscar paul priya quinn raf ravi rory rosa ryan sam sara seb sofia tara tom tyler una vic will "
+          "yara zac zoe aaron ade bilal chen dev ethan femi hugo isla jonas kenzo lara mateo nadia owen petra reece "
+          "sienna tobi umar wes ximena yusuf").split()
+_WORD = ("trades charts pips stonks bull bear candle swing alpha delta gamma theta macd rsi dip moon tape fx cap fund "
+         "longs shorts scalps green red gains ticks wick bid ask hodl yolo pivot").split()
+_ANIMAL = "fox owl otter panda tiger koala lynx crow wolf moth gecko bison yak heron orca mink".split()
+_ADJ = "lazy sleepy quiet lucky salty spicy brave happy odd tiny big rusty mellow frosty sunny".split()
+
+
+def made_name(k):
+    """The k-th made-up name, the same every time: like the names people pick (jess_trades, Omar.k, sleepyotter, kai2007)."""
+    r = random.Random(f"hbname:{k}")
+    f, w = r.choice(_FIRST), r.choice(_WORD)
+    form = r.randrange(9)
+    n = (f + r.choice(["_", ".", ""]) + w if form == 0 else f + str(r.randint(1, 99)) if form == 1
+         else f.capitalize() + "_" + r.choice("abcdefghijklmnoprstvw").upper() if form == 2
+         else f + "." + r.choice("abcdefghijklmnoprstvw") if form == 3 else r.choice(_ADJ) + r.choice(_ANIMAL) + (str(r.randint(1, 9)) if r.random() < .4 else "")
+         if form == 4 else f + str(r.randint(1995, 2010)) if form == 5 else w + "_" + f if form == 6
+         else f.capitalize() + r.choice(["", "_"]) + str(r.randint(10, 99)) if form == 7 else f + "_" + r.choice(_ANIMAL))
+    return n[:16]
+
+
+def wanted(day):
+    """How many bots there are on a day: the named 72, then 30 more from GROW_FROM and 3 to 9 more each day after, up to CAP."""
+    if day < GROW_FROM:
+        return len(NAMES)
+    return min(CAP, len(NAMES) + 30 + sum(random.Random(f"hbgrow:{d}").randint(3, 9) for d in range(GROW_FROM + 1, day + 1)))
+
+
+def names_for(day):
+    """The bots' names on a day: NAMES first, then made-up ones, never two the same (case aside)."""
+    out, seen, k = list(NAMES), {x.lower() for x in NAMES}, 0
+    while len(out) < wanted(day):
+        n = made_name(k); k += 1
+        if len(n) >= 2 and n.lower() not in seen:
+            seen.add(n.lower()); out.append(n)
+    return out
+
+
+def play_out(plan, cs, cash=None):
+    """A Daily Chart plan's return, traded the way `daily_trade` does at each step's candle close."""
+    start = cash or daily.START_CASH
+    cash, sh = start, 0.0
+    for at, side, pct in plan:
+        price = cs[at][3]
+        if side == "buy" and sh < -1e-12:
+            q = -sh * pct; sh += q; cash -= q * price
+        elif side == "buy":
+            q = cash * pct / price; cash -= q * price; sh += q
+        elif sh > 1e-12:
+            q = sh * pct; sh -= q; cash += q * price
+        else:
+            room = max(0.0, cash + 2 * sh * price)
+            q = room * pct / price; sh -= q; cash += q * price
+    return max(0.0, cash + sh * cs[-1][3]) / start - 1
+
+
+def target(cs, rng):
+    """Where a bot's result should land today: a bell curve centred on a quarter of what the stock did in the game (the crowd
+    catches part of a move, and pays for its mistakes), as wide as a fifth of the game's range (1.5% to 8%), cut at two
+    widths above the middle so no bot runs away with the board."""
+    H = daily.HISTORY
+    live = [c[3] for c in cs[H - 1:]]
+    hold = live[-1] / live[0] - 1
+    mu = 0.25 * hold - 0.004
+    sd = min(0.08, max(0.015, 0.2 * (max(live) - min(live)) / live[0]))
+    return max(-0.6, min(mu + 2 * sd, rng.gauss(mu, sd)))
 
 
 def init_player(p):
@@ -83,7 +162,7 @@ class HouseBotsMixin:
 
     def _house_make(self):
         have = {p.name.lower() for p in self.players.values()}
-        for k, name in enumerate(NAMES):
+        for k, name in enumerate(names_for(int(self.now // DAY))):
             if name.lower() in have:
                 continue
             p, _ = self.join(name)
@@ -95,9 +174,9 @@ class HouseBotsMixin:
     def _house_tick(self, daily_only=False):
         if not self._house_on():
             return
-        if not getattr(self, "_house_made", False):
+        if getattr(self, "_house_made", None) != int(self.now // DAY):       # (more join when the day turns)
             self._house_make()
-            self._house_made = True
+            self._house_made = int(self.now // DAY)
         for p in self.house_bots():
             hb = p.hb
             if hb["dplan"]:
@@ -243,7 +322,22 @@ class HouseBotsMixin:
             return
         hb = p.hb
         cs = self._dchart()["chart"]["candles"]
-        hb["dplan"] = self._house_daily_plan(hb, cs, f"{p.name}:{self._dchart()['day']}")
+        hb["dplan"] = self._house_daily_pick(hb, cs, f"{p.name}:{self._dchart()['day']}")
+
+    def _house_daily_pick(self, hb, cs, seed):
+        """The bot's own way of playing and 23 others (other styles, skills, sizes), each made from the past candles alone;
+        the one whose result is nearest the bot's `target` is played (the bell curve: the owner, 2026-12-06)."""
+        rng = random.Random("pick:" + seed)
+        want = target(cs, rng)
+        best = None
+        for j in range(24):
+            h = hb if j == 0 else dict(hb, style=rng.choice(STYLES), skill=round(rng.uniform(0.1, 0.95), 2),
+                                       shorts=rng.random() < 0.35)
+            plan = self._house_daily_plan(h, cs, f"{seed}:{j}")
+            gap = abs(play_out(plan, cs) - want)
+            if best is None or gap < best[0]:
+                best = (gap, plan)
+        return best[1]
 
     def _house_daily_plan(self, hb, cs, seed=None):
         """The trades of a game, decided candle by candle from the candles shown so far (never a later one), each carried
