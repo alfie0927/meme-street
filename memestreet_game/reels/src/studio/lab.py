@@ -350,7 +350,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "\nDifferent means a stranger shown this reel and any earlier one would say two different people made them: another idea, another look, another rhythm, another sound.\n\n"
             "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
             f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n"
-            "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") + (dm + "\n\n" if dm else "") +
+            "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") + (lessons() + "\n\n" if lessons() else "") + (dm + "\n\n" if dm else "") +
             "## The facts (data.json; the page gets the same as R.data)\n"
             "- `game`: the only claims you may make about Meme Street.\n- `today`: today's chart. Only its 60 days before the game. Never its name, never what it does next.\n"
             "- `charts`: revealed charts (company, what it is, dates, `prices`: day 0 is the day the game began, and `your_100000`: what $100,000 became). A past company may be named.\n"
@@ -587,14 +587,15 @@ def finish(d, date, slot, now=False, hold=False):
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
     live = "Today's mystery chart is live." if LIM.get("day") else f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live."      # (a story of the day before: that number is not today's)
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"{live} Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
-    json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
+    json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")},
+               "hook": (a.get("hooks") or [None])[0]}, open(os.path.join(out, "approved.json"), "w"))
     trials = LIM.get("trials", True) and bool(a.get("hooks"))
     if hold:
         say("made, not queued (held):", out)
         if trials: trial_hooks(d, date, slot, queue=False)
         return out          # (to show the owner first; queue it with `lab.py queue`)
-    q = enqueue(d, date, slot, now, batch=not now and trials)
-    if not now and trials: trial_hooks(d, date, slot)                  # (the four other openings, as Trial Reels in the same slot; the batch's best reaches the grid: `graduate`)
+    q = enqueue(d, date, slot, now)                      # (hooks[0], the opening the director predicts will do best, on the grid: the owner, 2026-12-06)
+    if not now and trials: trial_hooks(d, date, slot)    # (the four others as Trial Reels; `compare` learns from one that beats it)
     return q
 
 
@@ -709,8 +710,8 @@ def day(date):
         q = rerun(date)
         if q: say("rerun queued as a Trial Reel:", q)
     except Exception as e: say("rerun failed:", repr(e)[:300])
-    try: graduate()
-    except Exception as e: say("graduate failed:", repr(e)[:300])
+    try: compare()
+    except Exception as e: say("compare failed:", repr(e)[:300])
     return rc
 
 
@@ -753,39 +754,72 @@ def undated(q):
     return re.sub(r"Today's mystery chart \(Daily #\d+\) is live\. ", "Today's mystery chart is live. ", cap)
 
 
-def pick_winner(views):
-    """[(queue folder, views or None)] -> the folder with the most views; None when no views were read."""
-    got = [(v, q) for q, v in views if isinstance(v, (int, float))]
-    return max(got)[1] if got else None
+LESSONS = os.path.join(ROOT, "state", "hook_lessons.md")
+WIN = 1.25          # (a trial must reach 25% more views than the main post to count as beating it: one reel's numbers are noisy)
 
 
-def graduate(now=None):
-    """The owner, 2026-12-05: "the best performing reel in 24 hours from each batch goes on the main channel". A narrated reel posts
-    as a batch of Trial Reels (its own opening and four others; trial.json "of" names the batch). 24 hours after the batch's first
-    post, the one with the most views is posted again as an ordinary reel (the grid, the followers, YouTube) from queue/<batch>-main.
-    A batch over four days old is left alone. -> [queue names made]"""
-    import calendar, glob, time, news_reel as N, own_reels as O, post_instagram as P
-    now = now or time.time(); B, made, tok = {}, [], None
+def beat(main, trials):
+    """(main's views, [(name, views)]) -> the trial that beat the main post by WIN or more, or None."""
+    got = [(v, n) for n, v in trials if isinstance(v, (int, float))]
+    if not isinstance(main, (int, float)) or not got: return None
+    v, n = max(got)
+    return n if v >= WIN * max(main, 1) and v - main >= 20 else None
+
+
+def compare(now=None):
+    """The owner, 2026-12-06: "the reel you THINK will perform the best, post that on the main channel, then the other 4 as trial
+    reels. after 24 hours, if one of the trial reels outperforms the reel on the main channel, figure out why and use those ideas for
+    future reels." 24 hours after a batch's main post (queue/<slot>, on the grid) its four Trial Reels (trial.json "of" = <slot>) are
+    read; if one beat it (`beat`), Claude compares the openings and writes why and one rule into state/hook_lessons.md, which every
+    brief carries. compared.json marks a batch done. -> [batches read]"""
+    import calendar, glob, time, own_reels as O, post_instagram as P
+    now = now or time.time(); B, done, tok = {}, [], None
     for f in glob.glob(os.path.join(ROOT, "queue", "*", "trial.json")):
         try: t = json.load(open(f, encoding="utf-8"))
         except Exception: continue
         if t.get("of") and not t.get("rerun"): B.setdefault(t["of"], []).append(os.path.dirname(f))
     for of, qs in sorted(B.items()):
-        if os.path.exists(os.path.join(ROOT, "queue", of + "-main")): continue
-        posted = [(q, json.load(open(os.path.join(q, "posted.json")))) for q in qs if os.path.exists(os.path.join(q, "posted.json"))]
-        posted = [(q, p) for q, p in posted if p.get("media_id") and p.get("posted_at")]
-        if not posted: continue
-        first = min(calendar.timegm(time.strptime(p["posted_at"], "%Y-%m-%d %H:%M:%S UTC")) for _, p in posted)
-        if not 86400 <= now - first <= 4 * 86400: continue
-        tok = tok or P.token()
-        views = [(q, (O.insights(p["media_id"], tok, ["views"]) or {}).get("views")) for q, p in posted]
-        best = pick_winner(views)
-        if not best: say(f"{of}: no views read yet, the batch waits"); continue
-        news = os.path.join(best, ".news")
-        q = N.queue_out(best, of + "-main", open(news, encoding="utf-8").read() if os.path.exists(news) else of, auto=True,
-                        files={"caption.txt": undated(best), "graduated.json": json.dumps({"of": of, "winner": os.path.basename(best), "views": {os.path.basename(a): v for a, v in views}})})
-        say(f"{of}: the batch's best is {os.path.basename(best)} ({dict(views)[best]} views): on the grid as {q}"); made.append(q)
-    return made
+        m = os.path.join(ROOT, "queue", of)
+        if not os.path.exists(os.path.join(m, "posted.json")) or os.path.exists(os.path.join(m, "trial.json")) or os.path.exists(os.path.join(m, "compared.json")): continue
+        mp = json.load(open(os.path.join(m, "posted.json")))
+        age = now - calendar.timegm(time.strptime(mp["posted_at"], "%Y-%m-%d %H:%M:%S UTC"))
+        if not 86400 <= age <= 4 * 86400: continue
+        tok = tok or P.token(); want = ["views", "reach", "ig_reels_avg_watch_time", "reels_skip_rate", "shares", "saved"]
+        num = lambda mid: O.insights(mid, tok, want) or {}
+        main = num(mp["media_id"]); rows = []
+        for q in qs:
+            if os.path.exists(os.path.join(q, "posted.json")):
+                rows.append((q, json.load(open(os.path.join(q, "trial.json"))).get("hook") or {}, num(json.load(open(os.path.join(q, "posted.json")))["media_id"])))
+        if not rows: continue
+        mh = (json.load(open(os.path.join(m, "approved.json"))).get("hook") if os.path.exists(os.path.join(m, "approved.json")) else None) or {}
+        w = beat(main.get("views"), [(q, n.get("views")) for q, _, n in rows])
+        rec = {"main": {"hook": mh, "numbers": main}, "trials": [{"q": os.path.basename(q), "hook": h, "numbers": n} for q, h, n in rows], "winner": os.path.basename(w) if w else None}
+        if w:
+            wh, wn = next((h, n) for q, h, n in rows if q == w)
+            ask = ("Five openings of ONE Instagram reel went out the same day: the one predicted best on the main channel (followers and strangers), four others "
+                   "as Trial Reels (strangers only). Only the first sentence and the words on frame 0 differ; the rest of the video is the same. One Trial Reel beat "
+                   "the main post.\n\n" + json.dumps(rec, indent=1) + "\n\nThe numbers: views; reach; average watch time (ms); skip rate (% gone in 3 s); shares; saves. "
+                   "One reel's numbers are noisy at this size: say how sure you are. In plain words, answer in exactly this form:\n"
+                   "WHY: two or three sentences on what the winning opening did that the main one did not (what a stranger saw and heard in the first three seconds).\n"
+                   "RULE: one imperative sentence a writer can follow when choosing the opening of a future reel (an idea, never a copy of these words).")
+            try: txt, _ = claude(ask, m, system="You read short-video numbers for a small account and explain them honestly.", write=False, timeout=600)
+            except (Exception, SystemExit) as e: say(f"{of}: the comparison could not be written:", str(e)[:200]); continue
+            rec["why"] = txt.strip()
+            os.makedirs(os.path.dirname(LESSONS), exist_ok=True)
+            open(LESSONS, "a", encoding="utf-8").write(f"\n## {of}: \"{wh.get('text')}\" ({wn.get('views')} views as a Trial Reel) beat \"{mh.get('text')}\" ({main.get('views')} views on the main channel)\n{txt.strip()}\n")
+            say(f"{of}: a trial opening beat the main post; the lesson is in {LESSONS}")
+        else: say(f"{of}: the main post held its own ({main.get('views')} views; trials {[n.get('views') for _, _, n in rows]})")
+        json.dump(rec, open(os.path.join(m, "compared.json"), "w"), indent=1); done.append(of)
+    return done
+
+
+def lessons(n=12):
+    """The last n lessons from openings that beat the main post, for the brief."""
+    try: t = open(LESSONS, encoding="utf-8").read()
+    except OSError: return ""
+    parts = [x.strip() for x in t.split("\n## ") if x.strip()][-n:]
+    return ("## WHAT THE TRIAL REELS TAUGHT (a Trial Reel's opening that beat the main post, and why; use the ideas, never the words)\n- "
+            + "\n- ".join(p.lstrip("# ").replace("\n", " ") for p in parts)) if parts else ""
 
 
 def board():
@@ -813,7 +847,7 @@ def demo():
     assert pick_rerun(rows, "2026-12-05", set())["slot"] == "2026-11-20T0900"                     # (before RERUN_SINCE and under 7 days old are left out)
     assert pick_rerun(rows, "2026-12-05", {"2026-11-20T0900"}) is None and pick_rerun(rows, "2026-12-05", set(), lambda s: False) is None
     assert pick_rerun([dict(rows[1], slot="2026-11-20T0900-h2")] + rows[2:], "2026-12-05", set()) is None      # (a trial is never rerun)
-    assert pick_winner([("a", 10), ("b", None), ("c", 40)]) == "c" and pick_winner([("a", None)]) is None
+    assert beat(100, [("a", 110), ("b", 130)]) == "b" and beat(100, [("a", 120)]) is None and beat(None, [("a", 9)]) is None and beat(10, [("a", 25)]) is None
     assert pick_rerun([dict(rows[1], slot="2026-11-20T0900-main")] + rows[2:], "2026-12-05", set())["slot"] == "2026-11-20T0900-main"     # (a batch's winner on the grid may be rerun)
     H = [{"say": f"opening {i} " + "word " * 5, "text": f"HOOK {i}", "caption": "x"} for i in range(5)]
     assert hook_faults(dict(ok, say=["word"]), "R.hook_text") and hook_faults({"say": []}, "") == []
@@ -840,5 +874,5 @@ if __name__ == "__main__":
     elif a[0] == "look": rep, F = look(a[1], json.load(open(os.path.join(a[1], "page", "data.json"), encoding="utf-8"))); [say("FAULT", f) for f in F]; say(json.dumps(rep.get("motion"))[:600]); sys.exit(1 if F else 0)
     elif a[0] == "finish": print(finish(a[1], a[2], a[3], now="--now" in a, hold="--hold" in a))
     elif a[0] == "board": board()
-    elif a[0] == "graduate": print(graduate())
+    elif a[0] == "compare": print(compare())
     else: raise SystemExit(__doc__)

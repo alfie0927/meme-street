@@ -114,8 +114,9 @@ changes with every sentence. Numbers are written as figures in the text ($318,65
  "T": seconds (silent reels only), "music": a track from the brief's list, "cover_t": the second whose picture is the cover,
  "caption": the post's text, 2 to 4 short lines (the hook; what it was; the dates),
  "hooks": (narrated reels) FIVE openings, each {"say": the first sentence, "text": the words on frame 0 (6 words at most),
-          "caption": the caption's first line}. hooks[0] is this reel's own (say[0] word for word, props.hook_text = its text);
-          the other four are posted as Trial Reels with only the opening changed (the owner, 2026-12-05: "post each reel 5 times,
+          "caption": the caption's first line}. hooks[0] is this reel's own (say[0] word for word, props.hook_text = its text) AND the one
+          you predict will perform best: it is posted on the main channel; give each hook a "why" (one line: why it
+          should stop a stranger). The other four are posted as Trial Reels with only the opening changed (the owner, 2026-12-05: "post each reel 5 times,
           each one having a different hook"). Make each from a different idea: a contrast with what the viewer believes, the
           viewer's own loss, someone with a stake and a clock, a question left open, a dare. Same topic, all true, all lead into
           say[1]. The page draws the frame-0 words from R.hook_text, and ONLY during the first sentence (until R.cuts[1]): from
