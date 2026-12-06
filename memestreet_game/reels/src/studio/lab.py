@@ -342,7 +342,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n" +
             (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula or LIM.get("vary") else "") +
             (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
-            f"- music: {', '.join(B['music']) or 'none banned'}.\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
+            (f"- music: the formula's own track, {LIM['music']}.\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats; the look is NEW every time, so the bans above all apply; read FORMULA.md)\n" if formula and LIM.get("vary") else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
              "everything else above still applies)\nRead FORMULA.md, then LOOK at every picture in ref/ (frames of the reference reel, by second). Copy the form, the pacing, "
@@ -683,6 +683,9 @@ def make(date, slot, now=False, attempt=0, formula=None, hold=False):
     say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula); return finish(d, date, slot, now, hold)
 
 
+TRIES = 4
+
+
 def day(date):
     """The timer's entry: each slot once a run; does nothing for a slot that has its reel or whose time has passed; after three
     failed tries the old ad maker (studio/daily.py) fills the slot. -> 0 when both slots are filled."""
@@ -695,63 +698,16 @@ def day(date):
         start = (json.load(open(fl)) if os.path.exists(fl) else {}).get("start")          # (the trades reel waits for the day's board: "start": "1930")
         if start and datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M") < f"{date}T{start}": continue
         tf = os.path.join(ROOT, "state", f"lab-{date}-{slot}.tries"); n = int(open(tf).read()) if os.path.exists(tf) else 0
-        if n >= 3:
-            import daily as D
-            try: rc |= D.daily(date, slot)
-            except SystemExit as e: say(f"{date}T{slot} (the old ad maker):", e); rc = 1
-            continue
+        if n >= TRIES: say(f"{date}T{slot}: {TRIES} tries failed, the slot stays empty (the owner, 2026-12-06: only the three formulas post)"); continue
         os.makedirs(os.path.dirname(tf), exist_ok=True); open(tf, "w").write(str(n + 1))
         try: make(date, slot, attempt=n, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None)
         except SystemExit as e:
             say(f"{date}T{slot}:", e); rc = 1
             if str(e).startswith("LIMIT") or re.search(r"hit your|spend limit|usage limit|rate limit|weekly limit", str(e), re.I): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)
         except Exception as e: say(f"{date}T{slot}: failed:", repr(e)[:400]); rc = 1
-    try:
-        q = rerun(date)
-        if q: say("rerun queued as a Trial Reel:", q)
-    except Exception as e: say("rerun failed:", repr(e)[:300])
     try: compare()
     except Exception as e: say("compare failed:", repr(e)[:300])
     return rc
-
-
-RERUN_SINCE = "2026-11-18"          # (memestreet.net is only the Daily since then: an older reel sells a retired site)
-
-
-def pick_rerun(rows, date, done, exists=lambda slot: True):
-    """The winner to post again: the most views among reels 7 days old or more, posted since RERUN_SINCE, not a trial or a rerun,
-    not rerun before, its file still kept, and at least twice the median views of the reels since RERUN_SINCE. -> the row or None"""
-    cut = (datetime.date.fromisoformat(date) - datetime.timedelta(days=7)).isoformat()
-    since = [r for r in rows if (r.get("posted") or "")[:10] >= RERUN_SINCE and r.get("views") is not None]
-    if not since: return None
-    med = sorted(r["views"] for r in since)[len(since) // 2]
-    ok = [r for r in since if r["posted"][:10] <= cut and r.get("slot") and ("-" not in r["slot"][11:] or r["slot"].endswith("-main")) and r["slot"] not in done and exists(r["slot"])]
-    best = max(ok, key=lambda r: r["views"], default=None)
-    return best if best and best["views"] >= 2 * med else None
-
-
-def rerun(date, hhmm="1200"):
-    """The owner, 2026-12-05 ("use this as well for trial reels": a reel on reposting winning reels as Trial Reels): once a day the
-    best earlier reel (`pick_rerun`) is posted again as a Trial Reel (non-followers only, off the grid, not sent to YouTube) from
-    queue/<date>T1200-rerun. -> the queue name, or None when there is nothing good enough or it is already queued."""
-    import glob, news_reel as N
-    q = f"{date}T{hhmm}-rerun"
-    if os.path.exists(os.path.join(ROOT, "queue", q)): return None
-    try: rows = list(json.load(open(os.path.join(ROOT, "state", "reel_ledger.json"), encoding="utf-8"))["rows"].values())
-    except Exception: return None
-    done = {json.load(open(f)).get("of") for f in glob.glob(os.path.join(ROOT, "queue", "*-rerun", "trial.json"))}
-    src = lambda slot: os.path.join(ROOT, "queue", slot)
-    r = pick_rerun(rows, date, done, lambda slot: all(os.path.exists(os.path.join(src(slot), f)) for f in ("reel.mp4", "caption.txt", "cover.jpg", "approved.json"))
-                   and not os.path.exists(os.path.join(src(slot), "trial.json")))          # (only what reached the grid: a batch's winner is rerun as its -main)
-    if not r: return None
-    return N.queue_out(src(r["slot"]), q, r.get("title") or "rerun", auto=True, files={"caption.txt": undated(src(r["slot"])),
-                       "trial.json": json.dumps({"of": r["slot"], "rerun": True, "views_then": r["views"]})})
-
-
-def undated(q):
-    """A queued reel's caption without its Daily number (posted another day, the number is not that day's)."""
-    cap = open(os.path.join(q, "caption.txt"), encoding="utf-8").read()
-    return re.sub(r"Today's mystery chart \(Daily #\d+\) is live\. ", "Today's mystery chart is live. ", cap)
 
 
 LESSONS = os.path.join(ROOT, "state", "hook_lessons.md")
@@ -843,12 +799,7 @@ def demo():
     ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w", "story": "a kite climbs on the wind the way a price climbs on buyers"}}
     F = concept_faults(ok, SEED, ["A", "B"]); assert any('"say" holds' in f for f in F) and len(F) == 1, F
     ok["say"] = ["word " * 30]; assert concept_faults(ok, SEED, ["A", "B"]) == []
-    rows = [{"slot": f"2026-11-{d:02d}T0900", "posted": f"2026-11-{d:02d}T09:00", "views": v} for d, v in ((10, 5000), (20, 900), (21, 100), (22, 120), (23, 110), (30, 3000))]
-    assert pick_rerun(rows, "2026-12-05", set())["slot"] == "2026-11-20T0900"                     # (before RERUN_SINCE and under 7 days old are left out)
-    assert pick_rerun(rows, "2026-12-05", {"2026-11-20T0900"}) is None and pick_rerun(rows, "2026-12-05", set(), lambda s: False) is None
-    assert pick_rerun([dict(rows[1], slot="2026-11-20T0900-h2")] + rows[2:], "2026-12-05", set()) is None      # (a trial is never rerun)
     assert beat(100, [("a", 110), ("b", 130)]) == "b" and beat(100, [("a", 120)]) is None and beat(None, [("a", 9)]) is None and beat(10, [("a", 25)]) is None
-    assert pick_rerun([dict(rows[1], slot="2026-11-20T0900-main")] + rows[2:], "2026-12-05", set())["slot"] == "2026-11-20T0900-main"     # (a batch's winner on the grid may be rerun)
     H = [{"say": f"opening {i} " + "word " * 5, "text": f"HOOK {i}", "caption": "x"} for i in range(5)]
     assert hook_faults(dict(ok, say=["word"]), "R.hook_text") and hook_faults({"say": []}, "") == []
     h = dict(ok, say=[H[0]["say"], "more"], hooks=H, props={"hook_text": "HOOK 0"}); assert hook_faults(h, "R.hook_text") == [], hook_faults(h, "R.hook_text")

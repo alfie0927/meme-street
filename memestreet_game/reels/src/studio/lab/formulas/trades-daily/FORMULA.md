@@ -29,14 +29,18 @@ real count of traders on the board, never a bigger one.
 5. The ask: "A new mystery chart goes live at midnight. Can you beat them? Link in bio", with "memestreet.net" and "LINK IN BIO"
    on screen.
 
-## The look
+## The look (the owner, 2026-12-06: "it should have better music (and no whewwww and stupid sound effects i hate), and the chart should look a bit more realistic (i like the 8bit pixel style but it's hard to tell it's actually a chart)")
 
-New every day: another device, technique, colour world and typeface (the bans in the brief apply). It keeps: smooth motion
-(KIT.md's scene-change rules), Meme Street's captions (`KIT.msCaptions`), the real price line, names written as they are on
-the board, every marker on its real day and price. Narrated. No whoosh, swish, ding or bell.
+New every day: another device, colour world and typeface, but the CHART is always readable as a real stock chart at a glance:
+real candlesticks (green and red bodies with wicks) or a clean price line, a price axis with a few labelled prices, dates
+along the bottom, faint gridlines, the price tag at the current point. The style can dress the frame around it (pixel art, a
+board game, a stage), never the chart itself into blocks or shapes nobody would read as a chart. The trade markers sit on it at
+their real day and price, with the trader's name. Smooth motion (KIT.md's scene-change rules), Meme Street's captions
+(`KIT.msCaptions`), narrated, the track Bob. Sound: soft pops and ticks on markers and counters only; never a whoosh, swish,
+ding, bell, boing or cartoon effect.
 
-**Title:** the company first, then the hook, under 60 characters. **Cover:** the chart with the markers and 2 to 4 words that do
-not repeat the title. **Length:** 40 to 65 seconds.
+**Title:** the winner or the story of the board first, under 60 characters. **Cover:** the chart with the markers and 2 to 4
+words that do not repeat the title. **Length:** 40 to 65 seconds. Posted ONCE, on the main channel: no Trial Reels.
 
 ## THE PLAYBOOK (the owner, 2026-12-04, for all reels)
 Open a loop in the first 2 seconds and close it late; real numbers, each on screen as it is said (the yellow marker); each line
