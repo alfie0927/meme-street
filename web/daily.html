@@ -88,10 +88,10 @@ main{max-width:720px;margin:0 auto;padding:30px 16px 40px}
 .buy{background:linear-gradient(180deg,#3fcf8e26,#3fcf8e10);border-color:#3fcf8e70;color:var(--up)}.sell{background:linear-gradient(180deg,#f2555a26,#f2555a10);border-color:#f2555a70;color:var(--dn)}
 .btns button .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.3;transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}@keyframes rip{to{transform:scale(4);opacity:0}}
 /* the overlays: the countdown before Play, "time's up" at the end */
-#ov{position:fixed;inset:0;z-index:8;display:none;place-items:center;pointer-events:none;background:#0b111799}
-#ov b{font:800 clamp(90px,30vw,180px)/1 var(--mono);color:var(--acc);animation:zoom .8s var(--ease) both}
+#ov{position:fixed;inset:0;z-index:8;display:none;place-items:center;pointer-events:none;background:#0b111799;opacity:0;transition:opacity .3s var(--ease)}#ov.on{opacity:1}
+#ov b{font:800 clamp(90px,30vw,180px)/1 var(--mono);color:var(--acc);animation:zoom var(--d,.8s) var(--ease) both}
 #ov b.word{font-size:clamp(44px,13vw,80px)}
-@keyframes zoom{from{transform:scale(2.2);opacity:0}25%{opacity:1}to{transform:scale(.9);opacity:0}}
+@keyframes zoom{from{transform:scale(1.35);opacity:0}22%{transform:scale(1);opacity:1}78%{transform:scale(.97);opacity:1}to{transform:scale(.9);opacity:0}}
 /* the result */
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:26px 22px;margin:0 0 20px;text-align:center}
 .kick{color:var(--mut);font:500 13px/1.3 var(--mono);}
@@ -317,8 +317,8 @@ const vsName=v=>v.name?esc(v.name):'Your friend';
 let D=null,G=null,size=lsGet('ms_daily_size',1)||1,poll=null,tick=null,endAt=0,busy=false,drawn='',P=null,lastN=0,shownRet=0,wasRunning=false,installEv=null;
 
 // ---- the effects: the overlay word, numbers that count, confetti, the hero's living line
-function overlay(words,ms){return new Promise(res=>{const o=$('ov');if(CALM){res();return}o.style.display='grid';let k=0;
- const next=()=>{if(k>=words.length){o.style.display='none';o.innerHTML='';res();return}const w=words[k++];o.innerHTML=`<b class="${String(w).length>2?'word':''}">${esc(w)}</b>`;setTimeout(next,ms)};next()})}
+function overlay(words,ms){return new Promise(res=>{const o=$('ov');if(CALM){res();return}o.style.display='grid';o.style.setProperty('--d',ms+'ms');requestAnimationFrame(()=>o.classList.add('on'));let k=0;
+ const next=()=>{if(k>=words.length){o.classList.remove('on');setTimeout(()=>{o.style.display='none';o.innerHTML='';res()},300);return}const w=words[k++];o.innerHTML=`<b class="${String(w).length>2?'word':''}">${esc(w)}</b>`;setTimeout(next,ms)};next()})}
 function countTo(el,to,fmt,ms){if(!el)return;if(CALM){el.textContent=fmt(to);return}const t0=performance.now();const step=t=>{const u=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-u,3);el.textContent=fmt(to*e);if(u<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 function confetti(){if(CALM)return;const c=$('fx'),x=c.getContext('2d');c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;x.scale(devicePixelRatio,devicePixelRatio);
  const cols=['#4cc3cc','#3ad07a','#ffb020','#f5a524','#ffffff'],ps=Array.from({length:140},()=>({x:innerWidth/2+(Math.random()-.5)*120,y:innerHeight*.35,vx:(Math.random()-.5)*13,vy:-Math.random()*13-4,s:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
@@ -334,7 +334,7 @@ async function load(){
  }
 async function start(){
  const b=$('play');if(b)b.disabled=true;
- await overlay(['3','2','1'],260);
+ await overlay(['3','2','1'],750);
  const r=await api('/api/daily/start',{ref:myRef()});
  if(r.need_account){if(b)b.disabled=false;toast('Free plays from this network are used up today. Make a free account to keep going.',4500);account('register');return}
  if(r.error||r.slow){if(b)b.disabled=false;toast(r.error||'Busy: try again');load();return}
@@ -491,7 +491,7 @@ function draw(){
    <h3 class="st">The chart <span class="mut">your trades marked</span></h3><div class="chart st">${svg(G.candles,G.history+G.live,G.history,G.trades,G.real&&G.real.k,G.levels)}</div>${levelsList(G.levels,G.real&&G.real.k)}
    <h3 class="st">How everyone did</h3><div class="card st">${hist(G.dist||[],G.ret,'players',better)}</div>${board()}${D.visitor?pitch():''}</div>`;
   flipOpen();
-  if(fresh){countTo($('bigret'),G.ret,pc,1400);if(beat||(better!==null&&better>=.9))setTimeout(confetti,900);if(D.visitor)event('signup_open')}}
+  if(fresh){countTo($('bigret'),G.ret,pc,1400);if(D.visitor)event('signup_open')}}
 }
 function runShell(label){
  return `<div class="desk"><div class="dbar"><span class="live"><i></i>LIVE</span><b class="sym">???</b><span class="dlab">${esc(label)}</span><span class="clk" id="timer"></span></div>
@@ -522,7 +522,7 @@ function fillRun(cs,total,history,trades,cash,shares,price,left,start,live){
 // ---- an archive replay: a past day's whole chart, played here with the same rules, unranked
 async function replay(n){
  const r=await api('/api/daily/past/'+n);if(r.error){toast(r.error);return}
- closePop();stop();event('archive_play');await overlay(['3','2','1'],260);
+ closePop();stop();event('archive_play');await overlay(['3','2','1'],750);
  P={number:r.number,candles:r.candles,history:r.history,live:r.live,real:r.real,levels:r.levels||[],start:r.cash,cash:r.cash,shares:0,trades:[],t0:Date.now(),done:false};lastN=0;shownRet=0;
  document.body.classList.add('trading');$('main').innerHTML=`<div class="view">${runShell(`Archive #${r.number} · practice`)}</div>`;window.scrollTo(0,0);
  tick=setInterval(()=>{if(!P)return;if(pbust())return;if(pel()>=P.live)pfinish();else pfill()},200);pfill()}
@@ -542,7 +542,7 @@ async function pfinish(){
  $('main').innerHTML=`<div class="view">${reveal(P.real,h)}<div class="card st"><div class="kick">Archive #${P.number}, for practice</div><div class="big ${cls(ret)}">${pc(ret)}</div>
   <div class="vs">The stock did <b class="${cls(h)}">${pc(h)}</b>: ${!P.trades.length?'you sat it out.':ret>h+1e-9?'you beat it.':'it beat you.'}</div>
   <div class="row"><button class="go" id="back">Back to today</button><button class="alt" data-open="archive">Another day</button></div></div>
-  <div class="chart st">${svg(cs,cs.length,P.history,P.trades,P.real&&P.real.k,P.levels)}</div>${levelsList(P.levels,P.real&&P.real.k)}</div>`;flipOpen();if(ret>h+1e-9&&P.trades.length)setTimeout(confetti,800)}
+  <div class="chart st">${svg(cs,cs.length,P.history,P.trades,P.real&&P.real.k,P.levels)}</div>${levelsList(P.levels,P.real&&P.real.k)}</div>`;flipOpen()}
 
 // ---- the bust: a short that wiped the account out was closed and the game is over (2026-11-25, the owner)
 const BUST_LINES=[["Liquidated.","Your broker would like a word. Several words, actually."],["Margin call.","The market didn't just take your lunch. It took the fridge."],["Wiped out.","Shorting is fun until the line goes up. Then it is mostly screaming."],["Account: $0.00","Somewhere a hedge fund is laughing. It's fine. It's paper money."],["You've been margin-called.","Legends say the stock is still going up."]];
