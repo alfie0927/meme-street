@@ -34,7 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); 
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
 BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
-FORMULAS = {"0900": "under-the-hood", "1600": "game-promo", "2330": "story-daily"}      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
+FORMULAS = {"0900": "story-morning", "1600": "game-promo", "2330": "trades-daily"}      # (2026-12-06, the owner: "the daily reel should show all peoples trades and where they traded and who won"; the story moves to 9am, about the day before)
+#      # (before: 0900 under-the-hood, 2330 story-daily)      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
 #      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
 SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap thud boom coin rise riser drop crumble buzz".split()      # (no whoosh, swish, ding or sparkle: the owner hates them, 2026-12-05)
@@ -88,7 +89,8 @@ def use(d):
     """The limits of the reel in folder d: its formula's (limits.json), or the lab's own."""
     try: f = json.load(open(os.path.join(d, "lab.json"))).get("limits") or {}
     except (OSError, ValueError): f = {}
-    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS); LIM["music"] = f.get("music"); LIM["vary"] = f.get("vary")      # (a formula's own track: its reels share one sound; "vary": its look changes every reel, as the lab's own does)
+    LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS); LIM["music"] = f.get("music"); LIM["vary"] = f.get("vary")
+    LIM["trials"] = f.get("trials", True); LIM["day"] = int(f.get("day") or 0)      # ("trials": false posts it on the grid at once; "day": -1 tells the story of the day before)      # (a formula's own track: its reels share one sound; "vary": its look changes every reel, as the lab's own does)
 
 
 def ledger():
@@ -583,11 +585,16 @@ def finish(d, date, slot, now=False, hold=False):
     res["faults"] = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]; res["ok"] = not res["faults"]      # (a near-black stage reads as "flat" to it; frame 0 was looked at in the look and by the checker)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
-    B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live. Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
+    live = "Today's mystery chart is live." if LIM.get("day") else f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live."      # (a story of the day before: that number is not today's)
+    B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"{live} Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
-    if hold: say("made, not queued (held):", out); trial_hooks(d, date, slot, queue=False); return out          # (to show the owner first; queue it with `lab.py queue`)
-    q = enqueue(d, date, slot, now, batch=not now and bool(a.get("hooks")))
-    if not now: trial_hooks(d, date, slot)                  # (the four other openings, as Trial Reels in the same slot; the batch's best reaches the grid: `graduate`)
+    trials = LIM.get("trials", True) and bool(a.get("hooks"))
+    if hold:
+        say("made, not queued (held):", out)
+        if trials: trial_hooks(d, date, slot, queue=False)
+        return out          # (to show the owner first; queue it with `lab.py queue`)
+    q = enqueue(d, date, slot, now, batch=not now and trials)
+    if not now and trials: trial_hooks(d, date, slot)                  # (the four other openings, as Trial Reels in the same slot; the batch's best reaches the grid: `graduate`)
     return q
 
 
@@ -669,7 +676,9 @@ def director_session(d):
 
 
 def make(date, slot, now=False, attempt=0, formula=None, hold=False):
-    pk = pack(date, reveal=slot == "2330"); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
+    fl = os.path.join(formula or "", "limits.json"); back = int((json.load(open(fl)) if formula and os.path.exists(fl) else {}).get("day") or 0)
+    told = (datetime.date.fromisoformat(date) + datetime.timedelta(days=back)).isoformat()      # (the 9am story is about the chart before: revealed, and not today's live one)
+    pk = pack(told, reveal=slot == "2330" or back < 0); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
     say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula); return finish(d, date, slot, now, hold)
 
 

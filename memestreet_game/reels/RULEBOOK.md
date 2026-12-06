@@ -5,6 +5,7 @@ at the bottom with the date; the writer reads this file before every reel, and r
 also checked automatically (make_spec.py, render.py, narrate.py).
 
 ## The three slots since 2026-12-05 (the owner: these lines win over every line below)
+- The slots since 2026-12-06 (the owner: "the daily reel should show all peoples trades and where they traded and who won etc"; "we can have the story of the stock at 9am"): 9:00 the whole story of YESTERDAY's stock (`story-morning`, five openings as Trial Reels); 16:00 the game promo (five openings); 23:30 today's traders, every trade on the real chart and who won (`trades-daily`), posted straight on the main channel, house traders included.
 - Five hooks a reel (the owner, 2026-12-05): "post each reel 5 times, each one having a different hook etc to see what goes viral and people come to the channel"; "start running all reels off this formula now". All five go out as Trial Reels (non-followers only); 24 hours later the one with the most views is posted again as an ordinary reel on the grid and YouTube (the owner, 2026-12-05: "the best performing reel in 24 hours from each batch goes on the main channel"; `lab.py graduate`).
 - Winners rerun (the owner, 2026-12-05, with a reel on reposting winning reels as Trial Reels: "use this as well for trial reels"): once a day at 12:00 UTC the best earlier reel goes out again as a Trial Reel.
 - Sound effects (the owner, 2026-12-05): "i hate the whewwwww sound effect and the ding dong sound effect". No whoosh, swish, ding or bell in any reel.
