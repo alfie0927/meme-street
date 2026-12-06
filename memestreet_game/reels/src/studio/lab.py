@@ -690,6 +690,9 @@ def day(date):
         q = os.path.join(ROOT, "queue", f"{date}T{slot}")
         if os.path.exists(os.path.join(q, ".auto")) or os.path.exists(os.path.join(q, "posted.json")): continue
         if datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M") > f"{date}T{slot}": continue
+        fl = os.path.join(LAB, "formulas", FORMULAS.get(slot) or "-", "limits.json")
+        start = (json.load(open(fl)) if os.path.exists(fl) else {}).get("start")          # (the trades reel waits for the day's board: "start": "1930")
+        if start and datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M") < f"{date}T{start}": continue
         tf = os.path.join(ROOT, "state", f"lab-{date}-{slot}.tries"); n = int(open(tf).read()) if os.path.exists(tf) else 0
         if n >= 3:
             import daily as D
