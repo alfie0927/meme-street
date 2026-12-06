@@ -5,17 +5,27 @@ company, what it is, its window, its prices (day 0 is the first day of the game)
 researched facts with their dates and sources. Every claim comes from `today.revealed.research`; every figure is computed from
 its data. Nothing invented.
 
-## The form: a journey along the chart, with stops
+## The form: a story that travels through scenes (the owner, 2026-12-06: "make it more of a story that drags through different scenes, moving through the story with smooth camera movements and animations, rather than only just a chart. it can sometimes include people too")
 
-The real price line (`today.revealed.prices`) is the ROUTE. The camera never stops travelling along it, from the first day to
-the last, and it STOPS at each event on the way (four to six stops, in date order):
-- **Each stop is one thing that happened**, with its date, and it gets its OWN animation that shows what happened, literally:
-  the product launching, the earnings report landing, the analyst's downgrade, the lawsuit, the deal signed, the short sellers
-  piling in. Never the same animation twice in a reel, never a caption over an empty route.
-- **Between stops the camera keeps moving**: it travels along the line, climbs with the rallies, drops with the falls, swings
-  round the turns. The $100,000 rides along and its value changes with the price (a real value at every frame).
-- **The world of the journey is new every day** (a railway, a river, a ski run, a mountain road, a subway map, a race track, a
-  mine shaft, a flight path...): pick one that fits the company and has never been used (the ledger lists the earlier devices).
+The reel is a JOURNEY THROUGH PLACES, not a chart with labels. Each beat of the story happens somewhere, and the camera travels
+from one place to the next without a cut: it glides, pans, pulls back, flies over, dollies through a doorway, so the viewer
+moves through the story.
+- **Each stop is its own scene** (four to six, in date order), built for what happened there and shown literally: the factory
+  floor where the product is made, the store on launch day, the boardroom when the plan is announced, the street outside when
+  customers stay away, the newsroom when the downgrade lands. Objects that act (a product rolling off a line, a headline
+  printing, shelves emptying, a cheque being signed), never a caption over an empty background.
+- **People, when the story has them**: the boss who made the bet, the shoppers, the investors who ran, drawn simply (KIT's
+  figures or your own), each with a pose that shows the feeling (proud, worried, cheering, slumped). Not in every scene; where a
+  person carries the moment.
+- **The chart is one of the places**, not the whole reel: it appears at the start (the mystery chart, "???"), comes back two or
+  three times to show where the price stood at that moment (a real value), and ends the reel. The camera can fly into it and
+  out of it into the next scene.
+- **The $100,000** travels along too (a counter, a bag, a wallet that fills and empties) with a real value at every stop.
+- **One world for the whole reel**, new every day (a town, a city block, a miniature model, a board game, a stage...): the
+  scenes are places in it, so the camera's path between them makes sense. Pick one that fits the company and has never been
+  used (the ledger lists the earlier devices).
+- **Between scenes** the camera keeps moving and the next scene is already there as it arrives (KIT.md's scene-change rules):
+  no fade to black, no pop to an empty frame.
 
 ## The script
 
