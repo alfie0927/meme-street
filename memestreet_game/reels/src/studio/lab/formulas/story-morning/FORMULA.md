@@ -10,30 +10,49 @@ yesterday's chart: the company, what it is, the window, its prices (day 0 is the
 and the researched facts with their dates and sources. Every claim comes from `today.revealed.research`; every figure is
 computed from the data. Nothing invented.
 
-## The form: the story through scenes, the camera moving from one to the next
+## MORE STORY (the owner, 2026-12-06, again: "the 9am story reel should be MORE storytelling, with animation as i described before")
 
-- **Scenes, not a chart.** Four to six scenes, in date order, each a place where part of the story happened, built as premium
-  3D like a product shot: the factory or the warehouse, the store shelf or the app on a phone, the boardroom table with the
-  plan on it, the news desk the day the headline broke, the trading floor or the order book when the price moved, the
-  customers' living room. What was going on OUTSIDE (the company, its customers, its rivals, the economy) and what happened IN
-  THE MARKET over that time (earnings against expectations, a downgrade, short sellers, fund flows, the gap at the open).
-- **The camera travels.** Smooth, continuous zooms and glides from one scene to the next (pull back out of one, fly across,
-  push into the next), never a cut, never a fade to black; inside a scene it pushes in to the detail that matters (the
-  "magnified" cross-section of the look) and pulls back out.
-- **People, sometimes.** A simple figure where a person carries the moment (the boss making the bet, a shopper who stays
-  away, a trader at a screen). No host, no narrator on screen.
-- **The chart is small.** It appears at the start (the mystery chart, "???"), once or twice on the way as an object in a
-  scene (a screen on the trading floor, a paper on the desk) with the real value at that moment, and at the end. Never the
-  stage for the whole reel.
-- **The $100,000** is a real value at each scene (a monospace counter, an object that fills or empties).
+The reel is a short film with a plot, told by a narrator, never a list of what happened. Before writing a line, find in
+`today.revealed.research` the STORY the facts tell and write it down for yourself in four parts:
+- **Who** the story is about: the company, or one real public person the research names (the founder, the boss), or a
+  stand-in the viewer can be (a shopper, a worker, a small investor holding the $100,000). One main character, all reel.
+- **What they wanted** and **what stood in the way**: the bet, the plan, the promise; the rival, the debt, the headline,
+  the customers who stopped coming. That conflict is the spine; every scene pushes it forward.
+- **The turn**: the moment everything changed (the earnings call, the deal, the recall, the downgrade). It sits about two
+  thirds in, gets the most time, and the camera slows for it.
+- **How it ended** for the main character and for the $100,000, and the one line that makes the viewer see it differently.
+Each scene is a beat of that plot, not a fact: say what the character did or felt, then what the market did about it and why.
+Use time words that carry the viewer along ("by March", "three weeks later", "that night"), cause words ("so", "but",
+"which meant"), and end most lines on a question the next line answers.
+
+## The animation: scenes the camera travels through (as the owner described: "smooth camera zooms into different scenes that show what's going on from the outside and what happend in the markets")
+
+- **Four to six scenes**, in date order, each a PLACE where a beat of the plot happened, built as premium 3D like a product
+  shot: the factory or warehouse, the store shelf or the app on a phone, the boardroom with the plan on the table, the street
+  outside the shop, the news desk the night the headline broke, the trading floor or the order book when the price moved,
+  the customers' living room. Outside the company (customers, rivals, the economy) AND inside the market (earnings against
+  expectations, a downgrade, short sellers, the gap at the open).
+- **Everything is animated, all the time.** Each scene is alive: figures walk, turn, point, slump or cheer; trucks leave,
+  doors open, screens flicker on, a newspaper lands, boxes pile up or empty out, lights go off floor by floor. The thing the
+  narrator says is the thing that MOVES on screen at that moment.
+- **The camera travels in one continuous take.** Smooth, eased zooms and glides from one scene to the next (pull back out of
+  one, fly across the town or the map, push into the next), never a cut, never a fade to black. Inside a scene it pushes in
+  to the detail that matters (the magnified cross-section of the look) and pulls back out.
+- **People carry the story.** The main character appears in at least three scenes as a simple, well-made figure with a clear
+  face and pose that shows the feeling of the beat. Others (shoppers, workers, traders) fill the scenes in small groups. No
+  host and no narrator on screen.
+- **The chart is a prop, small.** It opens the reel (the mystery chart, "???"), appears once or twice inside a scene (a screen
+  on the trading floor, a paper on the desk) with the real value at that moment, and closes it. Never the stage of the reel.
+- **The $100,000** is a real value at each scene (a monospace counter, or an object that fills or empties).
 
 ## The script
 
-1. **The opening (0 to 3 s):** the hook (see "hooks" in KIT.md: five different openings, each true). The scene is already moving.
+1. **The opening (0 to 3 s):** the hook (see "hooks" in KIT.md: five different openings, each true), spoken over a scene that
+   is already moving. The best openings start inside the conflict ("In March, Target's own customers stopped coming in.").
 2. **The reveal** within 8 seconds: "Yesterday's mystery chart on Meme Street was <name>", and what the company does.
-3. **The story, scene by scene:** what happened, in date order, and why each thing moved the price (the machinery, below).
-4. **Where it ended** against where it began, and the best and worst moment for the $100,000.
-5. **One line that turns the story round.**
+3. **The plot, scene by scene:** who, what they wanted, what stood in the way, in date order, and why each beat moved the price.
+4. **The turn**, slower, the biggest scene.
+5. **Where it ended** for the character and for the $100,000 (best and worst moment too), and one line that turns it round.
 6. **The ask, word for word at the end:** "Today's mystery chart is live now. Link in bio", with "memestreet.net" and
    "LINK IN BIO" on screen.
 
@@ -59,7 +78,7 @@ words that do not repeat the title.
   tilted yellow marker. Nothing else sits in the band y 260 to 420. No blue selection boxes.
 - **Camera:** slow, smooth, continuous: push-ins, gentle orbits, a slide from one object to the next. Never a shake.
 - **Rhythm:** a new picture or a new step every 2 to 3 seconds; something in the picture changes with every line.
-- **Sound:** a quiet, steady beat under the voice; ticks on counters, a click on each label, a soft pop on moves (never a whoosh or a ding: the owner hates them, 2026-12-05).
+- **Sound:** one of the formula's real-instrument tracks, quiet under the voice; a soft tick on a counter at most. Never a whoosh, ding, pop or cartoon sound, never comedy music (the owner, 2026-12-06).
 
 ## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic ... they want to understand more complex things. that's what will get views and get people coming back")
 
@@ -93,7 +112,7 @@ picture. Question and mystery framings beat superlative facts: "What happens if.
 **Title and cover:** the title puts the subject first, then the hook, under 60 characters ("Dark pools: the market you can't
 see"). The cover shows one striking object and 2 to 4 words that do NOT repeat the title.
 
-**Length:** 45 to 70 seconds. Dense, not long: every beat earns its place.
+**Length:** 50 to 75 seconds. Dense, not long: every beat earns its place.
 
 **Glitches the robot looks for** (on top of the scene-change rules): titles overlapping during transitions; a number counter
 flashing wrong in-between values (it rolls straight from one real value to the next, every frame a sensible number); flat,

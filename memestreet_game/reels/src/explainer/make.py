@@ -780,7 +780,7 @@ def sound(R, wav, work):
     sf.write(os.path.join(work, "bed.wav"), m.astype(np.float32), SD.SR)
     hits = np.zeros((int(T * SD.SR) + SD.SR, 2), np.float32)
     def put(kind, t, x=None):
-        if kind in SD.MUTED: return                     # (the owner hates the whoosh and the ding, 2026-12-05)
+        if kind not in SD.KEPT: return                     # (the owner hates the whoosh and the ding, 2026-12-05)
         x = np.asarray(getattr(SD, kind)() if x is None else x, np.float32); a = int(max(0, t) * SD.SR); x = x[: len(hits) - a]
         hits[a:a + len(x)] += (x * (pk * 10 ** (FX_DB[kind] / 20) / (np.abs(x).max() + 1e-9)))[:, None]
     for s in R["scenes"][1:]: put("whoosh", s["t0"] - .05, SD.whoosh(.3))

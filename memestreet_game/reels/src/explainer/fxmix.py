@@ -17,7 +17,7 @@ def main(silent, events, title, out, music_db=-6.0):
     m *= 10 ** (music_db / 20) * .25 / (np.sqrt((m ** 2).mean()) + 1e-9)
     hits = np.zeros((n + SD.SR, 2), np.float32)
     for t, kind in json.load(open(events)):
-        if kind in SD.MUTED: continue                   # (the owner hates the whoosh and the ding, 2026-12-05)
+        if kind not in SD.KEPT: continue                   # (the owner hates the whoosh and the ding, 2026-12-05)
         x = SD.whoosh(.3) if kind == "whoosh" else SD.pop() if kind == "tick" else getattr(SD, kind)(); x = np.asarray(x, np.float32); a = int(t * SD.SR); x = x[: len(hits) - a]
         hits[a:a + len(x)] += (x * ((.35 if kind == "tick" else .7) / (np.abs(x).max() + 1e-9)))[:, None]
     mix = m + hits[:n]; pre = out + ".wav"; sf.write(pre, mix, SD.SR)

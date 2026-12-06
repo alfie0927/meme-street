@@ -34,11 +34,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); 
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
 BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "opus"); LOOKS = int(os.environ.get("LAB_LOOKS", "4"))
-FORMULAS = {"0900": "story-morning", "1600": "game-promo", "2330": "trades-daily"}      # (2026-12-06, the owner: "the daily reel should show all peoples trades and where they traded and who won"; the story moves to 9am, about the day before)
+FORMULAS = {"0900": "story-morning", "1600": "market-machinery", "2330": "trades-daily"}      # (2026-12-06, the owner: "the daily reel should show all peoples trades and where they traded and who won"; the story moves to 9am, about the day before)
 #      # (before: 0900 under-the-hood, 2330 story-daily)      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
 #      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
-SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop tick click snap thud boom coin rise riser drop crumble buzz".split()      # (no whoosh, swish, ding or sparkle: the owner hates them, 2026-12-05)
+SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "tick click thud".split()      # (the owner, 2026-12-06: "NO reels should have silly sound effects": only soft ticks, clicks and thuds, and none is required)
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
 RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
 say = lambda *a: print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
@@ -220,7 +220,9 @@ def concept_faults(a, L, tracks, formula=False):
     if (c["voice"] == "narrator") != bool(a.get("say")): F.append('"say" holds the narrator\'s sentences when concept.voice is "narrator", and is [] when it is "none"')
     if not a.get("music") or (tracks and a["music"] not in tracks): F.append("music is one of: " + ", ".join(tracks))
     elif LIM.get("music") and formula:
-        if a["music"] != LIM["music"]: F.append("this formula's reels share one track: music is " + repr(LIM["music"]))
+        M_ = LIM["music"] if isinstance(LIM["music"], list) else [LIM["music"]]
+        if a["music"] not in M_: F.append("this formula's music is one of: " + ", ".join(M_))
+        elif len(M_) > 1 and a["music"] in B["music"][-1:]: F.append(f"the track {a['music']} was on the last reel: pick another of " + ", ".join(M_))
     elif a["music"] in B["music"]: F.append(f"the track {a['music']} was on one of the last six reels: pick another")
     for k in ("title", "caption"):
         if not str(a.get(k) or "").strip(): F.append(f"reel.json has no {k}")
@@ -342,7 +344,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n" +
             (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula or LIM.get("vary") else "") +
             (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
-            (f"- music: the formula's own track, {LIM['music']}.\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
+            (f"- music: one of the formula's tracks, {LIM['music'] if isinstance(LIM['music'], str) else ', '.join(LIM['music'])} (real instruments; never a comedy or cartoon track).\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats; the look is NEW every time, so the bans above all apply; read FORMULA.md)\n" if formula and LIM.get("vary") else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
              "everything else above still applies)\nRead FORMULA.md, then LOOK at every picture in ref/ (frames of the reference reel, by second). Copy the form, the pacing, "
@@ -488,7 +490,7 @@ def look(d, pk):
     if not LIM["secs"][0] <= T <= LIM["secs"][1]: F.append(f"the reel is {T:.1f}s: {LIM['secs'][0]} to {LIM['secs'][1]} seconds")
     ev = rep.get("events") or []; wrong = sorted({str(e[1]) for e in ev if len(e) < 2 or e[1] not in SOUNDS})
     if wrong: F.append("no such sounds: " + ", ".join(wrong) + " (kinds: " + " ".join(SOUNDS) + ")")
-    if len(ev) < (3 if a.get("say") else 6) and not rep["errors"]: F.append(f"only {len(ev)} sounds: name one with KIT.sound(t, kind) at set-up for every event the eye sees")
+    if len(ev) > 12: F.append(f"{len(ev)} sounds: at most 12, soft, on the events that matter (the owner hates silly sound effects)")
     if any(float(e[0]) > T for e in ev if len(e) > 1): F.append("a sound is placed after the reel ends")
     rep["faults"] = F; json.dump(rep, open(os.path.join(out, "report.json"), "w"), indent=1); return rep, F
 

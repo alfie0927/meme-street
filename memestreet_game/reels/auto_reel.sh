@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The reels' whole workflow (the owner, 2026-12-06: "this is the whole workflow of reels now. delete anything that may impact this"):
 #   09:00  yesterday's stock, its story through scenes (formula story-morning): the predicted-best opening on the main channel, four others as Trial Reels
-#   16:00  the game promo (formula game-promo): the same, one main and four Trial Reels
+#   16:00  how the market really works (formula market-machinery: a complex structure made easy): the same, one main and four Trial Reels
 #   23:30  today's traders: everyone's trades, the best, the worst (formula trades-daily, made from 19:30): main channel only, no Trial Reels
 # All three are made by the lab (src/studio/lab.py day); a slot whose tries all fail stays empty (no old-style fallback).
 # 24 hours after a batch, `lab.py compare` reads whether a Trial Reel beat the main post and writes why into state/hook_lessons.md.
