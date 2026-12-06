@@ -571,6 +571,11 @@ def finish(d, date, slot, now=False, hold=False):
         if V: say("the voice:", "; ".join(V), "| voiced again"); timeline(d, fake=False); V = voice_faults(d)
         if V: raise SystemExit("not made: the voice stops inside sentences: " + "; ".join(V))
         rep, F = look_real(d, pk)          # (the real voice moved every cut: the probe and the page run once more on the true times)
+        sid = director_session(d) if F else None
+        if F and sid:                      # (2026-12-06: the Target story died twice here on one 0.2 s gap; the director gets one fix, as for the film's glitches)
+            say("with the real voice:", "; ".join(F)[:300], "| sent back")
+            claude("With the real voice every cut moved, and the page now has these faults on the true times. Fix each by editing the files, then say what you changed:\n" + "\n".join("- " + f for f in F), os.path.join(d, "page"), resume=sid)
+            rep, F = look_real(d, pk)
         if F: raise SystemExit("not made: with the real voice the reel has faults: " + "; ".join(F)[:500])
     ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
     if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
