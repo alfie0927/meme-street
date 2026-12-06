@@ -23,7 +23,7 @@ breaths of three or four sentences at one speed, its pauses a person's (voice(),
 It is queued for <date>T2330 only when at least PASS of the 13 simulated viewers (lab/audience.py) watch to the end.
 
   python3 src/explainer/make.py daily [YYYY-MM-DD]        fetch, research, write, voice, check, render, panel, queue
-  python3 src/explainer/make.py dailytry <date> <dir>     the same into <dir>, not queued (PANEL=0: no panel)
+  python3 src/explainer/make.py dailytry <date> <dir>     the same into <dir>, not queued (the panel is off since 2026-12-06; PANEL=1 runs it)
   python3 src/explainer/make.py spec <spec.json> <dir>    voice and render a written script (DAILY_DATA=<data json> for its story)
   python3 src/explainer/make.py preview <spec.json> <dir> one still a shot from a script, no voice (the look, the overlap check)
   python3 src/explainer/make.py cut <spec.json> <dir>     voice and timeline only; then the frames can be drawn on a faster machine:
@@ -979,7 +979,7 @@ def daily(date, where=None):
     story = day_story(date, data); st = state()
     base = where or ROOT; work, out = os.path.join(base, "work", "daily-" + date), os.path.join(base, "out", "daily-" + date)
     shutil.rmtree(out, ignore_errors=True)
-    spec, R, mp4, g = build(story, work, out, [u.get("title") for u in st["used"]], panel=os.environ.get("PANEL", "1") == "1")
+    spec, R, mp4, g = build(story, work, out, [u.get("title") for u in st["used"]], panel=os.environ.get("PANEL") == "1")      # (the owner, 2026-12-06: the 13-viewer panel is gone; PANEL=1 only by hand)
     if where: return out
     if not (g and g["ok"]): say("not queued: too few simulated viewers stayed to the end:", (g or {}).get("why", "")); return None
     json.dump({"by": "explainer", "audience": g}, open(os.path.join(out, "approved.json"), "w"))
