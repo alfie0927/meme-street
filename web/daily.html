@@ -138,7 +138,7 @@ h3 .mut{font-weight:400}
 .lvls i{flex:none;width:10px;height:10px;border-radius:50%}.lvls .px{font-family:var(--mono);font-variant-numeric:tabular-nums;margin-left:auto;color:var(--txt)}
 .lvls .key{margin:4px 0 8px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:12.5px;display:flex;gap:16px;flex-wrap:wrap}
 .curve svg{display:block;width:100%;height:auto;overflow:visible}
-.curve .dt{transform-box:fill-box;transform-origin:center;animation:popin .45s var(--ease) both}
+.curve .dt{transform-box:fill-box;transform-origin:center;animation:popin .45s var(--ease) 1s both}.curve .kl{stroke-dasharray:1;stroke-dashoffset:1;animation:kdraw 1.1s var(--ease) forwards}.curve .kf{animation:kfade .6s ease .7s both}@keyframes kdraw{to{stroke-dashoffset:0}}@keyframes kfade{from{opacity:0}}@media(prefers-reduced-motion:reduce){.curve .kl{stroke-dashoffset:0}}
 .beat{font:600 16px/1.4 var(--mono);color:var(--txt);margin:0 0 14px;text-align:left}.beat b{color:var(--acc);font-weight:800}
 .dkey{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0;color:var(--mut);font-size:12px;text-align:left}.dkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:0}
 .dsum{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:18px 0 0;background:var(--line);border:1px solid var(--line);border-radius:3px;overflow:hidden;text-align:left}
@@ -397,32 +397,37 @@ function statRow(st){
 // the player beat filled brighter up to them, a hairline axis with round ticks, the player's dot on the axis with YOU
 // under it, and one line under the curve: "Better than X% of today's players"
 function hist(dist,mine,who='players',pct=null){
- // A dot plot (2026-11-23, the owner: the smoothed curve "looks very janky"): one dot per player (or per k players on a
- // big day), stacked in columns of equal return width; players you beat are teal, those ahead of you grey, you amber.
+ // A smooth curve again (2026-12-10, the owner: "rather than dots, fit a smooth curve ... show where the player landed on
+ // this curve"). The 2026-11-19 curve looked janky because its kernel was narrow for few players; this one takes the
+ // bandwidth from Silverman's rule (robust spread) with a floor of 1/18 of the range, sampled at 160 points, so it stays
+ // a smooth hill. The share the player beat is filled brighter; the player is an amber dot on the curve with YOU above it.
  const n=dist.length;if(!n)return '<p class="mut">Nobody has finished yet.</p>';
  const s=[...dist].sort((a,b)=>a-b),mean=s.reduce((a,b)=>a+b,0)/n,med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;
- const narrow=innerWidth<560,W=narrow?340:600,P=14,FS=narrow?12:12.5;
+ const narrow=innerWidth<560,W=narrow?340:600,P=14,FS=narrow?12:12.5,Hc=narrow?110:140,top=44,base=top+Hc,H=base+30;
  let lo=Math.min(s[0],mine??s[0],0),hi=Math.max(s[n-1],mine??s[n-1],0);if(hi-lo<.04){const c=(hi+lo)/2;lo=c-.02;hi=c+.02}
- const w=[.0025,.005,.01,.02,.025,.05,.1,.2,.25,.5,1].find(v=>(hi-lo)/v<=(narrow?20:24))||1,b0=Math.floor(lo/w+1e-9),nb=Math.floor(hi/w+1e-9)-b0+1;
- const bin=r=>Math.min(nb-1,Math.max(0,Math.floor(r/w+1e-9)-b0)),cols=Array.from({length:nb},()=>[]);s.forEach(r=>cols[bin(r)].push(r));
- const mb=mine===null?-1:bin(mine),cw=(W-2*P)/nb,most=Math.max(...cols.map(c=>c.length)),k=Math.ceil(most/(narrow?9:11)),tall=Math.ceil(most/k);
- const r=Math.max(1.6,Math.min(cw*.36,7,46/tall)),gap=r*2.35,base=tall*gap+44,H=base+30,X=v=>P+(v/w-b0)*cw,cx=i=>P+(i+.5)*cw;
- let h=`<line x1="${P}" x2="${W-P}" y1="${base}" y2="${base}" stroke="#ffffff1f"/>`;
- const z=X(0);h+=`<line x1="${z.toFixed(1)}" x2="${z.toFixed(1)}" y1="${base-tall*gap-10}" y2="${base}" stroke="#ffffff30" stroke-dasharray="2 4"/>`;
+ const sd=Math.sqrt(s.reduce((a,v)=>a+(v-mean)**2,0)/Math.max(1,n-1)),iqr=s[Math.floor(n*.75)]-s[Math.floor(n*.25)];
+ let bw=.9*Math.min(sd||1e9,iqr>0?iqr/1.34:1e9)*Math.pow(n,-.2);bw=Math.max(bw<1e8?bw:0,(hi-lo)/18,.003);
+ lo-=bw*1.2;hi+=bw*1.2;
+ const f=x=>{let t=0;for(const v of s){const u=(x-v)/bw;t+=Math.exp(-.5*u*u)}return t},M=160,xs=Array.from({length:M+1},(_,i)=>lo+(hi-lo)*i/M),ys=xs.map(f),ym=Math.max(...ys)*1.04;
+ const X=v=>P+(v-lo)/(hi-lo)*(W-2*P),Y=y=>base-y/ym*Hc,pt=(x,y)=>`${X(x).toFixed(1)},${Y(y).toFixed(1)}`;
+ const pth='M'+xs.map((x,i)=>pt(x,ys[i])).join('L'),area=pts=>`M${X(pts[0][0]).toFixed(1)},${base}L${pts.map(([x,y])=>pt(x,y)).join('L')}L${X(pts[pts.length-1][0]).toFixed(1)},${base}Z`;
+ let h=`<path d="${area(xs.map((x,i)=>[x,ys[i]]))}" fill="var(--acc)" fill-opacity=".07"/>`;
+ if(mine!==null){const pts=xs.map((x,i)=>[x,ys[i]]).filter(([x])=>x<mine);pts.push([mine,f(mine)]);if(pts.length>1)h+=`<path class="kf" d="${area(pts)}" fill="var(--acc)" fill-opacity=".26"/>`}
+ h+=`<line x1="${P}" x2="${W-P}" y1="${base}" y2="${base}" stroke="#ffffff1f"/>`;
+ const z=X(0);h+=`<line x1="${z.toFixed(1)}" x2="${z.toFixed(1)}" y1="${top-6}" y2="${base}" stroke="#ffffff30" stroke-dasharray="2 4"/>`;
  const tick=[.005,.01,.02,.05,.1,.2,.25,.5,1].find(v=>(hi-lo)/v<=(narrow?4:6))||1,used=[];
  for(let v=Math.ceil(lo/tick)*tick;v<=hi+1e-9;v+=tick){const x=X(v);if(x<P+10||x>W-P-10||used.some(u=>Math.abs(u-x)<44))continue;used.push(x);
   h+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${base}" y2="${base+4}" stroke="#ffffff30"/><text x="${x.toFixed(1)}" y="${base+19}" text-anchor="middle" font-size="${FS}" fill="var(--mut)">${Math.abs(v)<1e-9?'0%':pc(v).replace('.0%','%')}</text>`}
- let q=0;cols.forEach((c,i)=>{const m=Math.ceil(c.length/k);for(let j=0;j<m;j++){const me=i===mb&&j===0,y=base-r-2-j*gap,
-   col=mine===null||i<mb?'var(--acc)':i>mb?'#3b4a58':j===0?'':c[Math.min(c.length-1,j*k)]<mine-1e-9?'var(--acc)':'#3b4a58';
-   if(!me)h+=`<circle class="dt" style="animation-delay:${(q++*14)}ms" cx="${cx(i).toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}"/>`}});
- if(mb>=0){const x=cx(mb),y=base-r-2,t=`YOU ${pc(mine)}`,tw=t.length*FS*.62+16,tx=Math.max(P,Math.min(W-P-tw,x-tw/2)),ty=base-tall*gap-38;
-  h+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ty+22}" y2="${(y-r-3).toFixed(1)}" stroke="var(--amb)" stroke-opacity=".6"/>
+ h+=`<path class="kl" pathLength="1" d="${pth}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+ if(mine!==null){const x=X(mine),y=Y(f(mine)),t=`YOU ${pc(mine)}`,tw=t.length*FS*.62+16,tx=Math.max(P,Math.min(W-P-tw,x-tw/2)),ty=Math.max(-2,Math.min(y-48,top-40));
+  h+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${(y+6).toFixed(1)}" y2="${base}" stroke="var(--amb)" stroke-opacity=".35" stroke-dasharray="2 3"/>
+   <line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ty+22}" y2="${(y-9).toFixed(1)}" stroke="var(--amb)" stroke-opacity=".6"/>
    <rect x="${tx.toFixed(1)}" y="${ty}" width="${tw.toFixed(1)}" height="22" rx="3" fill="var(--amb)"/><text x="${(tx+tw/2).toFixed(1)}" y="${ty+15.5}" text-anchor="middle" font-size="${FS}" font-weight="700" fill="#1a1204">${esc(t)}</text>
-   <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+3).toFixed(1)}" fill="none" stroke="var(--amb)" stroke-opacity=".45" stroke-width="1.5"/><circle class="dt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="var(--amb)"/>`}
+   <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="none" stroke="var(--amb)" stroke-opacity=".45" stroke-width="1.5"/><circle class="dt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="var(--amb)"/>`}
  const below=mine===null?0:s.filter(v=>v<mine-1e-9).length,share=Math.round((pct===null?below/Math.max(1,n-1):pct)*100);
  const line=mine===null?'':n>1?(who==='players'?`Better than <b>${share}%</b> of today's players`:`Today beat <b>${share}%</b> of your games`):(who==='players'?'The first to finish today':'');
- const key=mine===null||n<2?'':`<p class="dkey"><span><i style="background:var(--acc)"></i>behind you</span><span><i style="background:#3b4a58"></i>ahead of you</span>${k>1?`<span>each dot = ${k} ${who}</span>`:''}</p>`;
- return `${line?`<p class="beat">${line}</p>`:''}<div class="curve"><svg viewBox="0 -4 ${W} ${H+4}" role="img" aria-label="Everyone's returns, one dot each${line?'; '+line.replace(/<\/?b>/g,''):''}">${h}</svg>${key}</div>
+ const key=mine===null||n<2?'':`<p class="dkey"><span><i style="background:var(--acc);opacity:.6;border-radius:2px"></i>${who==='players'?'players':'games'} you beat</span></p>`;
+ return `${line?`<p class="beat">${line}</p>`:''}<div class="curve"><svg viewBox="0 -4 ${W} ${H+4}" role="img" aria-label="Everyone's returns as a smooth curve${line?'; '+line.replace(/<\/?b>/g,''):''}">${h}</svg>${key}</div>
   <div class="dsum"><div><small>${who==='players'?'Players':'Games'}</small><b>${n}</b></div><div><small>Average</small><b class="${cls(mean)}">${pc(mean)}</b></div><div><small>Median</small><b class="${cls(med)}">${pc(med)}</b></div><div><small>Best</small><b class="${cls(s[n-1])}">${pc(s[n-1])}</b></div></div>`}
 function yesterday(){const p=D.past&&D.past[0],w=p&&p.top&&p.top[0];if(!w)return '';
  return `<p class="yday">Yesterday <b>${esc(w.name)}</b> won with <b class="${cls(w.ret)}">${pc(w.ret)}</b>, out of ${p.players} players.</p>`}
