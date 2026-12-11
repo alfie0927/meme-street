@@ -148,6 +148,31 @@ def hook_faults(a, code):
     return F
 
 
+# (the owner, 2026-12-11, a screenshot of Instagram: "Your trial reel won't get much reach because it looks like something you've
+# shared before", on every Trial Reel. A trial was the main film with only its first sentence changed. Now each one is also its
+# own cut: another track, another grade, another framing and pace, so neither the picture nor the sound matches the main post.)
+VARY = {2: dict(z=1.06, x=0.0, y=.5, hue=14, sat=1.0, con=1.0, sp=1.04), 3: dict(z=1.08, x=1.0, y=.4, hue=0, sat=1.18, con=1.04, sp=.97),
+        4: dict(z=1.05, x=.5, y=0.0, hue=-14, sat=1.0, con=1.0, sp=1.06), 5: dict(z=1.10, x=.5, y=.6, hue=0, sat=.88, con=1.08, sp=.96)}
+
+
+def vary(src, dst, k, image=False):
+    """Trial k's own look and pace: a zoom of 5 to 10 percent with its own framing, a colour grade, 4 to 6 percent faster or slower
+    (voice, music and picture together, the voice's pitch kept). An image (the cover) gets the zoom and the grade only."""
+    v = VARY[k]; z = v["z"]
+    vf = (f"scale=iw*{z}:ih*{z},crop=1080:1920:(iw-1080)*{v['x']}:(ih-1920)*{v['y']},hue=h={v['hue']}:s={v['sat']},eq=contrast={v['con']},setsar=1")
+    if image: cmd = [ST.FFMPEG, "-v", "error", "-y", "-i", src, "-vf", vf, "-q:v", "2", dst]
+    else: cmd = [ST.FFMPEG, "-v", "error", "-y", "-i", src, "-vf", vf + f",setpts=PTS/{v['sp']}", "-af", f"atempo={v['sp']}", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst]
+    subprocess.run(cmd, check=True)
+
+
+def trial_music(main, k):
+    """Trial k's track: the formula's k-th other one (or the library's), never the main post's."""
+    pool = LIM["music"] if isinstance(LIM.get("music"), list) else tracks()
+    pool = [t for t in pool if t != main] or pool
+    return pool[(k - 2) % len(pool)] if pool else main
+
+
 def trial_hooks(d, date, slot, queue=True):
     """The four other openings of a finished narrated reel, each its own Trial Reel (non-followers only, off the grid): the first
     sentence voiced and filmed with that hook (up to R.cuts[1]), joined to the main film from its second sentence, mixed, checked,
@@ -163,9 +188,9 @@ def trial_hooks(d, date, slot, queue=True):
         v = f"{d}-h{k}"
         try:
             shutil.rmtree(v, ignore_errors=True); shutil.copytree(os.path.join(d, "page"), os.path.join(v, "page"), ignore=shutil.ignore_patterns("look")); shutil.copy(os.path.join(d, "lab.json"), v)
-            b = dict(a, say=[h["say"], S[1]], props=dict(a.get("props") or {}, hook_text=h["text"]), cover_t=min(float(a.get("cover_t") or 1.5), 1.2))
+            b = dict(a, say=[h["say"], S[1]], props=dict(a.get("props") or {}, hook_text=h["text"], hook=k), cover_t=min(float(a.get("cover_t") or 1.5), 1.2))
             json.dump(b, open(os.path.join(v, "page", "reel.json"), "w", encoding="utf-8"))
-            compose(v, pk); r = ST.load(v); r["tail"] = 0; json.dump({k_: x for k_, x in r.items() if k_ != "_dir"}, open(os.path.join(v, "reel.json"), "w", encoding="utf-8"))
+            compose(v, pk); r = ST.load(v); r["tail"] = 0; r["music"] = trial_music(a.get("music"), k); json.dump({k_: x for k_, x in r.items() if k_ != "_dir"}, open(os.path.join(v, "reel.json"), "w", encoding="utf-8"))
             w = os.path.join(v, "work"); Rv = timeline(v, fake=False); v1 = float(Rv["cuts"][1]); Rv["T"] = v1
             json.dump(Rv, open(os.path.join(w, "timeline.json"), "w", encoding="utf-8")); ST.render(v)          # (the opening only: its frames up to the second sentence)
             os.replace(os.path.join(w, "silent.mp4"), os.path.join(w, "head.mp4"))
@@ -181,7 +206,9 @@ def trial_hooks(d, date, slot, queue=True):
             out = os.path.join(v, "out"); SN.mix(v); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(v, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
             bad = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]
             if bad: raise SystemExit("the frame check: " + "; ".join(bad))
-            pill(os.path.join(w, "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
+            mp4 = os.path.join(out, "reel.mp4"); vary(mp4, mp4 + ".v.mp4", k); os.replace(mp4 + ".v.mp4", mp4)
+            vary(os.path.join(w, "cover.jpg"), os.path.join(w, "cover-v.jpg"), k, image=True)
+            pill(os.path.join(w, "cover-v.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
             first = str(a.get("caption") or "").strip()
             open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write(cap.replace(first, str(h.get("caption") or first).strip(), 1) if first else cap)
             json.dump({"by": "lab", "note": "a trial opening of " + os.path.basename(d), "hook": h, "check": {x: res[x] for x in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))

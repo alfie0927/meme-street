@@ -11,7 +11,11 @@ The guide below wins on everything (look, script, captions, sound effects, voice
    topic search and demand check do not apply; still write the title as the question (guide section 2), 60 characters or
    fewer, the subject in the first 3 words.
 2. **Five openings and the Trial Reels.** For 09:00 and 16:00 write five `hooks`: hooks[0] goes on the main channel, the
-   other four are posted as Trial Reels. Every hook is a valid frame 0 under the guide. 23:30 posts once, on the main channel.
+   other four are posted as Trial Reels. Every hook is a valid frame 0 under the guide. Instagram holds back a Trial Reel that "looks like something
+   you've shared before" (the owner, 2026-12-11), so each hook must also LOOK different from frame 0: scene.js reads
+   `R.props.hook_text` and `R.props.hook` (1 to 5) and opens on a different picture for each (another object, angle or
+   moment of the story), not the same shot with other words. The robot also gives each trial its own track, grade, framing
+   and pace. 23:30 posts once, on the main channel.
 3. **Where it sends the viewer.** One spoken line near the end says "Today's mystery chart is live now. Link in bio", with
    "memestreet.net" in the caption band (never an end card); then the guide's loop line and loop shot close the reel.
 4. **What the kit cannot do.** The voice is made by the pipeline (you write the words in reel.json "say", numbers as figures;
