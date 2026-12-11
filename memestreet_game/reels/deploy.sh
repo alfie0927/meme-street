@@ -8,8 +8,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 HOST=${REEL_HOST:-root@65.109.233.145}; D=/root/reel-deploy/$(date -u +%Y%m%dT%H%M%S); B=$(mktemp -d)
-{ git ls-files -co --exclude-standard src lab/silent.py auto_reel.sh make_reel.sh queue_post.sh rerender.sh news_watch.sh deploy_apply.sh \
-    systemd README.md swipe.md RULEBOOK.md voice.md
+{ git ls-files -co --exclude-standard src lab/silent.py auto_reel.sh queue_post.sh news_watch.sh deploy_apply.sh \
+    systemd README.md RULEBOOK.md voice.md
   [ -f exemplar/NOTES.md ] && echo exemplar/NOTES.md; } \
   | grep -v -E '\.(wav|png|jpg|mp4|mp3|pyc)$|/dry/' | sort -u > "$B/files.txt"   # (the notes are named by hand: .gitignore hides exemplar/, so git never listed them and they never travelled, 2026-11-15)
 if grep -l "$(printf '\r')" $(grep -E '\.sh$' "$B/files.txt") 2>/dev/null; then echo "these scripts have Windows line endings: the server cannot run them (memestreet_game/reels/.gitattributes)" >&2; exit 1; fi

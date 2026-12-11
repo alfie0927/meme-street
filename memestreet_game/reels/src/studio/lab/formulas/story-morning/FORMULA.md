@@ -1,7 +1,7 @@
 # Formula: yesterday's stock, the story, 9:00 (the owner, 2026-12-06: "the new format is the wayfair, electronic arts, etsy reels. what i wanted you to do was to use this style but go more into the story, less about the chart. like smooth camera zooms into different scenes that show what's going on from the outside and what happend in the markets etc over that time period. this is what the new 9am reel should be")
 
 The look is the one of the Wayfair, Electronic Arts and Etsy reels (2, 4 and 1 December): premium 3D objects on a dark studio
-stage, the camera pushing into them, tiny monospace labels, Meme Street's captions, the frames in `ref/` (take the FORM, PACING
+stage, the camera pushing into them, tiny monospace labels, the guide's captions, the frames in `ref/` (take the FORM, PACING
 and LOOK; never the host, the subjects, the words or the figures). What changes is the subject: the STORY of the stock, told
 through scenes, with the chart only a small part.
 
@@ -72,12 +72,10 @@ words that do not repeat the title.
 - **Numbers:** big monospace counters that roll, gauges, 3D bars rising, a value under each cell.
 - **No host.** (the owner, 2026-11-30: "i dont like the guy being there... get rid of him".) A simple figure only where a person
   carries the moment of the story; the objects and scenes ARE the picture: they fill the frame down to the captions at about y 1480.
-- **Captions: Meme Street's own, never the model's** (the owner: "make the text captions more unique to my style"). Draw them with
-  `KIT.msCaptions(ctx, t, {y: 330})` on top of everything: heavy capitals, words lighting up as said, the key word black on a
-  tilted yellow marker. Nothing else sits in the band y 260 to 420. No blue selection boxes.
+- **Captions:** the guide's (GUIDE.md section 7), drawn with `KIT.msCaptions(ctx, t)` on top of everything, in the band at y 260 to 400 where nothing else sits.
 - **Camera:** slow, smooth, continuous: push-ins, gentle orbits, a slide from one object to the next. Never a shake.
 - **Rhythm:** a new picture or a new step every 2 to 3 seconds; something in the picture changes with every line.
-- **Sound:** one of the formula's real-instrument tracks, quiet under the voice; a soft tick on a counter at most. Never a whoosh, ding, pop or cartoon sound, never comedy music (the owner, 2026-12-06).
+- **Sound:** GUIDE.md section 8: an SFX on every visual event, a quiet music bed from the formula's tracks.
 
 ## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic ... they want to understand more complex things. that's what will get views and get people coming back")
 

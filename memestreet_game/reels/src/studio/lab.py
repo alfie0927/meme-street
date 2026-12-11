@@ -16,7 +16,7 @@ How one reel is made:
   5 the checker   a second Claude that saw none of the work looks once, as a viewer; what it blocks gets one fix
   6 the film      the real voice if it has one, every frame, the sound, the frame check, the cover's pill, the queue, the ledger
 
-  python3 src/studio/lab.py day <YYYY-MM-DD>              the timer: that day's 09:00 and 16:00 (three tries a slot, then the old ad maker)
+  python3 src/studio/lab.py day <YYYY-MM-DD>              the timer: that day's 09:00, 16:00 and 23:30 (TRIES tries a slot, then empty)
   python3 src/studio/lab.py make <date> <slot> [--now] [--hold] [--formula <dir>]   one reel; --now: it posts at the next queue run instead of
                                                           in the slot; --hold: made and checked, not queued; --formula: a folder with FORMULA.md
                                                           and ref/*.jpg (a reference reel's form and style to follow: lab/formulas/)
@@ -38,7 +38,7 @@ FORMULAS = {"0900": "story-morning", "1600": "market-machinery", "2330": "trades
 #      # (before: 0900 under-the-hood, 2330 story-daily)      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
 #      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
-SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "tick click thud".split()      # (the owner, 2026-12-06: "NO reels should have silly sound effects": only soft ticks, clicks and thuds, and none is required)
+SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop whoosh swish click tick thud boom snap coin rise riser drop crumble buzz".split()      # (the owner's guide, 2026-12-11: an SFX on every visual event: pop on appear, whoosh on move, click or thud on contact, tick on counters, boom on impact frames)
 FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
 RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
 say = lambda *a: print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
@@ -362,7 +362,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
             "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
             "- It ends by sending them to play: the voice says today's chart is live, link in bio, with \"memestreet.net\" and \"LINK IN BIO\" in the caption band for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
-            "- Polish: lighting, depth, colour, small secondary motion, a soft tick, click or thud on the events that matter. It should look made by a studio, not a template.\n\n"
+            "- Polish: lighting, depth, colour, small secondary motion, an SFX on every visual event (GUIDE.md section 8). It should look made by a studio, not a template.\n\n"
             "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files), then GUIDE.md (the owner's reel-making method: beat sheet, density, clarity, the loop; its overrides at the top win). "
             "Write the beat sheet and the scene plan with its density table into `plan.md` before any code. Then write `reel.json` and `scene.js` "
             "(and edit `index.html` only if you need HTML or CSS of your own). You cannot run anything: when you stop, the robot films stills and shows them to you, with its checks.\n")
@@ -491,7 +491,7 @@ def look(d, pk):
     if not LIM["secs"][0] <= T <= LIM["secs"][1]: F.append(f"the reel is {T:.1f}s: {LIM['secs'][0]} to {LIM['secs'][1]} seconds")
     ev = rep.get("events") or []; wrong = sorted({str(e[1]) for e in ev if len(e) < 2 or e[1] not in SOUNDS})
     if wrong: F.append("no such sounds: " + ", ".join(wrong) + " (kinds: " + " ".join(SOUNDS) + ")")
-    if len(ev) > 12: F.append(f"{len(ev)} sounds: at most 12, soft, on the events that matter (the owner hates silly sound effects)")
+    if len(ev) < 12 and not rep["errors"]: F.append(f"only {len(ev)} sounds: the guide puts an SFX on EVERY visual event (KIT.sound(t, kind) at set-up: pop on appear, whoosh on move, click or thud on contact, tick on counters, boom on impact frames)")
     if any(float(e[0]) > T for e in ev if len(e) > 1): F.append("a sound is placed after the reel ends")
     rep["faults"] = F; json.dump(rep, open(os.path.join(out, "report.json"), "w"), indent=1); return rep, F
 
@@ -699,8 +699,8 @@ TRIES = 3      # (the owner, 2026-12-06: cut plan usage; sonnet writes, two revi
 
 
 def day(date):
-    """The timer's entry: each slot once a run; does nothing for a slot that has its reel or whose time has passed; after three
-    failed tries the old ad maker (studio/daily.py) fills the slot. -> 0 when both slots are filled."""
+    """The timer's entry: each slot once a run; does nothing for a slot that has its reel or whose time has passed; after
+    TRIES failed tries the slot stays empty. -> 0 when every slot made its reel."""
     rc = 0
     for slot in ("0900", "1600", "2330"):
         q = os.path.join(ROOT, "queue", f"{date}T{slot}")

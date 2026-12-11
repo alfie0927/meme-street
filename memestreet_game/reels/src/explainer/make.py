@@ -51,7 +51,9 @@ BETWEEN = .28                                  # the pause between two breaths
 # The voice (the owner, 2026-11-23: "use all the skills you have to make sure the voiceovers are as realistic as possible"):
 # ElevenLabs, the most human voice we have (the Starter plan the account already pays for: about 1,300 characters a reel),
 # a young American narrator like the owner's third model reel; Kokoro reads if ElevenLabs fails or EXPLAINER_TTS=kokoro.
-TTS = os.environ.get("EXPLAINER_TTS", "kokoro")      # (the owner, 2026-12-05: every reel in the Orbit Notes voice; ElevenLabs only when EXPLAINER_TTS=eleven)
+TTS = os.environ.get("EXPLAINER_TTS", "chatterbox")      # (the owner, 2026-12-11: "use the guide ... for voices": Chatterbox, cloned from one narrator clip; Kokoro if it fails; ElevenLabs only when EXPLAINER_TTS=eleven)
+CB_PY = os.environ.get("CBOX_PY", "/opt/chatterbox-venv/bin/python"); CB_REF = os.environ.get("CBOX_REF") or os.path.join(ROOT, "assets", "voice", "ref.wav")
+CB_WER = .2                                    # (the guide: a take the transcriber mishears by more than this is taken again, once)
 EL_VOICE = os.environ.get("EXPLAINER_EL_VOICE", "TX3LPaxmHKxFdv7VOQHJ")     # (Liam: "Energetic, Social Media Creator")
 EL_MODEL = os.environ.get("EXPLAINER_EL_MODEL", "eleven_multilingual_v2")
 EL_SET = {"stability": .45, "similarity_boost": .8, "style": .3, "use_speaker_boost": True, "speed": float(os.environ.get("EXPLAINER_EL_SPEED", "1.1"))}
@@ -66,7 +68,7 @@ MUSIC_DIR = os.environ.get("EXPLAINER_MUSIC_DIR") or os.path.join(ROOT, "assets"
 # orchestral comedy, mystery pulses and cinematic builds. The free match: Steven O'Brien's cues (CC BY, not registered with
 # Content ID) and John Bartmann's "Jazzy Detective", in assets/music_cc/genre/ with tracks.json (each with its own "credit").
 CAP_LEAD = .06                                # a caption word shows this long before it is heard (a late word reads as lag)
-CAP_WORDS = 2                                 # words a caption at most (the owner's second model reel: one to three, big, changing often)
+CAP_WORDS = 4                                 # words a caption (the owner's guide, 2026-12-11: 1-4 words at a time, never fewer than 4 in a group: short ones merge)
 CAP_MIN = .36                                  # seconds a caption stays at least (a shorter one joins its neighbour)
 MUSIC_DB = -18.0                              # the music's level against the voice (the model reel: 20 dB under; the first cuts: 14)
 FX_DB = {"whoosh": -13, "pop": -14, "thud": -12, "boom": -13, "ding": -14, "rise": -18}      # (the fourth model reel: effects you hear on every cut and every action)      # each effect's peak against the voice's
@@ -484,6 +486,42 @@ def el_text(text, story=None):
     return re.sub(r"\b([A-Z]{3,})(\d+)\b", lambda m: m.group(1).capitalize() + " " + m.group(2), text)
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+def n2w(n):
+    """An integer in words, the way a narrator says it: 1250000 -> 'one million two hundred fifty thousand'."""
+    if n < 20: return ONES[n]
+    if n < 100: return TENS[n // 10] + ("-" + ONES[n % 10] if n % 10 else "")
+    if n < 1000: return ONES[n // 100] + " hundred" + (" " + n2w(n % 100) if n % 100 else "")
+    for v, w in ((10 ** 12, "trillion"), (10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand")):
+        if n >= v: return n2w(n // v) + " " + w + (" " + n2w(n % v) if n % v else "")
+
+
+def say_numbers(text):
+    """Figures as words before the voice reads them (the guide: "TTS stumbles on digits"): '60,000' -> 'sixty thousand', '1.5' -> 'one point five'."""
+    def one(m):
+        a, _, b = m.group(0).replace(",", "").partition(".")
+        return n2w(int(a)) + (" point " + " ".join(ONES[int(c)] for c in b) if b else "")
+    return re.sub(r"\d[\d,]*(?:\.\d+)?", lambda m: one(m) if re.fullmatch(r"\d{1,3}(,\d{3})*(\.\d+)?|\d+(\.\d+)?", m.group(0)) else m.group(0), text)
+
+
+def wer(said, heard):
+    """How far the transcript is from the script, 0 to 1 (numbers in words on both sides, punctuation and case ignored)."""
+    norm = lambda t: re.findall(r"[a-z']+", say_numbers(t).lower().replace("-", " "))
+    a, b = norm(said), norm(heard)
+    return 1 - difflib.SequenceMatcher(None, a, b).ratio() if a else 0.0
+
+
+def cbox(texts, work, seed=0):
+    """Chatterbox reads each text (src/explainer/cbox.py in its own Python, cached by text) -> [(samples, sr)]."""
+    import soundfile as sf
+    job = {"ref": CB_REF, "cache": os.path.join(ROOT, "state", "voice_cache"), "items": [{"text": t, "out": os.path.join(work, f"cb{seed}-{k}.wav"), "seed": seed} for k, t in enumerate(texts)]}
+    jf = os.path.join(work, "cbox.json"); json.dump(job, open(jf, "w"))
+    r = subprocess.run([CB_PY, os.path.join(HERE, "cbox.py"), jf], capture_output=True, text=True, timeout=7200)
+    if r.returncode: raise RuntimeError(r.stderr[-300:])
+    return [sf.read(it["out"], dtype="float32") for it in job["items"]]
+
+
 def voice(spec, work, story=None):
     """The script in the voice, paced as a person reads aloud. The owner, 2026-11-23: "make sure the audio is smoother ... it
     should flow like normal human speech". Before, every clause was spoken on its own, each at its own speed (0.98x to 1.25x,
@@ -498,8 +536,13 @@ def voice(spec, work, story=None):
     K = Kokoro(os.path.join(MODEL, "kokoro-v1.0.onnx"), os.path.join(MODEL, "voices-v1.0.bin")); SR = 24000
     S = [str(x["say"]).strip() for x in spec["sentences"]]; out = [spoken(x, story) for x in S]; made = []
     B = breaths([len(K.tokenizer.phonemize(x, "en-us")) for x in out], [bool(re.match(r"(And|So|Or|Plus|Because)\b", x)) for x in S]); el = TTS == "eleven" and os.environ.get("ELEVEN_API_KEY", "").strip()
+    cb = None
+    if TTS == "chatterbox" and os.path.exists(CB_PY) and os.path.exists(CB_REF):
+        try: cb = cbox([say_numbers(" ".join(out[i] for i in idx)) for idx in B], work)
+        except Exception as e: say("Chatterbox failed, Kokoro reads this reel:", str(e)[-200:])
     for bi, idx in enumerate(B):
         a = None
+        if cb: a, sr = cb[bi]
         if el:
             try:
                 txt = lambda b: " ".join(el_text(S[i], story) for i in b)
@@ -508,6 +551,12 @@ def voice(spec, work, story=None):
         if a is None: a, sr = K.create(" ".join(out[i] for i in idx), voice=VOICE, speed=SPEED, lang="en-us")
         a = trim(np.asarray(a, np.float32), sr)
         tmp = os.path.join(work, "breath.wav"); sf.write(tmp, a, sr); heard = asr(tmp); os.remove(tmp)
+        if cb and wer(" ".join(S[i] for i in idx), " ".join(w for w, _, _ in heard)) > CB_WER:          # (the guide: retake a take the transcriber mishears)
+            try:
+                a2, sr2 = cbox([say_numbers(" ".join(out[i] for i in idx))], work, seed=bi + 1)[0]; a2 = trim(np.asarray(a2, np.float32), sr2)
+                sf.write(tmp, a2, sr2); h2 = asr(tmp); os.remove(tmp)
+                if wer(" ".join(S[i] for i in idx), " ".join(w for w, _, _ in h2)) < wer(" ".join(S[i] for i in idx), " ".join(w for w, _, _ in heard)): a, sr, heard = a2, sr2, h2
+            except Exception as e: say("the retake failed:", str(e)[-120:])
         if not heard: raise SystemExit("not made: the voice could not be timed (the transcriber gave no words)")
         wt = align(estimate([(0, 0.0, len(a) / sr, " ".join(S[i] for i in idx))]), heard)
         b, spans, rests, f = flow(a, sr, wt, [i for i in idx for _ in S[i].split()]); H = []
@@ -606,6 +655,12 @@ def captions(wt, spec, sp=None):
         if end - g[0][1] < CAP_MIN and (nxt or prv):
             if nxt and (not prv or len(nxt) <= len(prv)) and len(g) + len(nxt) <= CAP_WORDS + 2: groups[k:k + 2] = [g + nxt]; continue
             if prv and len(g) + len(prv) <= CAP_WORDS + 2: groups[k - 1:k + 1] = [prv + g]; k -= 1; continue
+        k += 1
+    k = 0
+    while k < len(groups):                   # (the guide: never fewer than 4 words in a caption group; a short one joins its neighbour in the sentence)
+        g = groups[k]
+        if len(g) < CAP_WORDS and k and groups[k - 1][0][3] == g[0][3]: groups[k - 1:k + 1] = [groups[k - 1] + g]; continue
+        if len(g) < CAP_WORDS and k + 1 < len(groups) and groups[k + 1][0][3] == g[0][3]: groups[k:k + 2] = [g + groups[k + 1]]; continue
         k += 1
     out = []; t0 = lambda w: round(max(0, w[1] - CAP_LEAD), 3)
     for k, g in enumerate(groups):
@@ -780,7 +835,7 @@ def sound(R, wav, work):
     sf.write(os.path.join(work, "bed.wav"), m.astype(np.float32), SD.SR)
     hits = np.zeros((int(T * SD.SR) + SD.SR, 2), np.float32)
     def put(kind, t, x=None):
-        if kind not in SD.KEPT: return                     # (the owner hates the whoosh and the ding, 2026-12-05)
+        if kind in SD.MUTED: return                     # (the owner hates the whoosh and the ding, 2026-12-05)
         x = np.asarray(getattr(SD, kind)() if x is None else x, np.float32); a = int(max(0, t) * SD.SR); x = x[: len(hits) - a]
         hits[a:a + len(x)] += (x * (pk * 10 ** (FX_DB[kind] / 20) / (np.abs(x).max() + 1e-9)))[:, None]
     for s in R["scenes"][1:]: put("whoosh", s["t0"] - .05, SD.whoosh(.3))
@@ -1044,6 +1099,8 @@ DEMO_STORY = {"day": "Today's", "stock": {"ticker": "GPRO", "name": "GoPro", "st
 
 
 def demo():
+    assert say_numbers("53,726 dollars in 1.5 years") == "fifty-three thousand seven hundred twenty-six dollars in one point five years" and n2w(1250000) == "one million two hundred fifty thousand"
+    assert wer("It lost 46 percent.", "it lost forty six percent") == 0 and wer("a b c d", "x y z w") == 1
     global CAP_WORDS, CAP_MIN; keep = (CAP_WORDS, CAP_MIN); CAP_WORDS, CAP_MIN = 3, .5      # (the caption checks below were written for these)
     js = open(os.path.join(HERE, "story3d.js"), encoding="utf-8").read(); flat = open(os.path.join(HERE, "story.js"), encoding="utf-8").read()
     for k in KINDS: assert re.search(rf"\n  (async )?{k}\(it\) ", js), k                # (the writer's lists and the renderer's agree)
@@ -1082,7 +1139,7 @@ def demo():
     b, spans, rests, f = flow(a, sr, [["One.", 0, 1.0], ["two,", 1.5, 2.5], ["three.", 2.9, 3.9]], [0, 1, 1])
     assert quiet(a, sr) == [[1.0, .5], [2.5, .4], [3.9, .15]] and abs(len(b) / sr - (3.0 + rests[0][1] + rests[1][1] + .15)) < .02 and spans[0] == (0.0, 1.0) and .30 <= rests[0][1] <= .42 and .10 <= rests[1][1] <= .18, (quiet(a, sr), len(b) / sr, spans, rests, f(3.0))
     assert abs(loud(tone(1), sr) - .354) < .01 and shot_at({0: (0, 3.0), 1: (3.1, 5)}, 1) == 3.03 and shot_at({0: (0, 3.0), 1: (3.4, 5)}, 1) == 3.15
-    seven = [[f"w{k}", k * .3, k * .3 + .25, 0] for k in range(7)]; assert [len(c["words"]) for c in captions(seven, sp2)] == [3, 2, 2]
+    seven = [[f"w{k}", k * .3, k * .3 + .25, 0] for k in range(7)]; assert [len(c["words"]) for c in captions(seven, sp2)] == [7]      # (the guide: four words a group, a short rest joins)
     quick = [["a", 0, .1, 0], ["b", .12, .2, 0], ["c", .22, .3, 0], ["d", .35, .9, 0], ["e", 1, 1.5, 0]]; assert [len(c["words"]) for c in captions(quick, sp2)] == [5]     # (three words in 0.35 s join the next two)
     sg, w2, T2 = fake_times({"sentences": [{"say": "One two three, four."}, {"say": "Five six."}]}); assert len(w2) == 6 and sg[1][1] > sg[0][2] and T2 > w2[-1][2], (sg, T2)
     assert not any("names" in e for e in errors(dict(spec, sentences=[{"say": "Founder Nick Woodman smiled.", "scene": {}}]), DEMO_STORY))

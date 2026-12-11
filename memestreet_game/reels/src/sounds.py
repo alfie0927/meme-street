@@ -43,8 +43,7 @@ def music(seconds=64, bpm=92):
     return (smooth / np.abs(smooth).max() * 0.6).astype(np.float32)
 
 
-KEPT = {"tick", "click", "thud"}      # (the owner, 2026-12-06: "NO reels should have silly sound effects": every mixer plays only these)
-MUTED = {"whoosh", "swish", "ding", "sparkle", "bell"}      # (the owner, 2026-12-05: "i hate the whewwwww sound effect and the ding dong sound effect": every mixer skips these)
+MUTED = set()      # (the owner, 2026-12-11: "use the guide for sound effects too": an SFX on every visual event, whoosh and pop included; the 2026-12-05/06 mutes are lifted)      # (the owner, 2026-12-05: "i hate the whewwwww sound effect and the ding dong sound effect": every mixer skips these)
 
 
 def whoosh(length=0.35):

@@ -92,7 +92,7 @@ The robot checks every one of these:
 
 ## Sound
 
-Sound is quiet and grown-up (the owner, 2026-12-06: "NO reels should have silly sound effects or dumb ai generated music"). The music carries the reel: one real-instrument track of the library, named in reel.json. Effects are optional and few (at most 12): `KIT.sound(second, kind)` at set-up, kinds `tick click thud` only, soft, on the events that matter (a counter locking, a piece landing). Never a whoosh, swish, ding, bell, boing, pop, coin, buzz or any cartoon sound.
+Sound follows GUIDE.md section 8 (the owner, 2026-12-11: "use the guide for sound effects too"): an SFX on EVERY visual event, named at set-up with `KIT.sound(second, kind)`: `pop` when something appears, `whoosh` or `swish` when it moves, `click`, `snap` or `thud` on contact, `tick` on counters, `boom` on impact frames (also `coin rise riser drop crumble buzz`). At least 12 in a reel. The recordings are CC0. The music is a quiet bed under the voice: one track from the formula's list, named in reel.json.
 A narrator (reel.json `"say"`) speaks at about 2.6 words a second; 25 to 70 words in all; short sentences; the picture
 changes with every sentence. Numbers are written as figures in the text ($318,653): the voice reads them as words.
 

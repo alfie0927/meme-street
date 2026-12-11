@@ -1,37 +1,26 @@
-# GUIDE.md: the method every reel follows (the owner, 2026-12-11: "use this reel making guide. it's way better ... but keep our current upload structure and what those reels are supposed to portray as well as the 4 trials reels thing")
+# GUIDE.md: the method every reel follows (the owner, 2026-12-11: "use this reel making guide. it's way better")
 
-Read this after KIT.md and before FORMULA.md. The guide below is the owner's, word for word. It is applied to Meme Street's
-three reels with the following overrides; where an override and the guide differ, the override wins, and FORMULA.md says
-what the reel is about.
+Read this after KIT.md and before FORMULA.md. The guide below is the owner's, word for word.
 
-## Overrides for Meme Street (they win over the guide)
+## What stays Meme Street's (the owner: "keep our current upload structure and what those reels are supposed to portray as well as the 4 trials reels thing"; then, 2026-12-11, "use the guide for sound effects too and for voices, for everything")
 
-1. **What the reel portrays and when it posts stay as they are.** 09:00 the story of yesterday's mystery-chart stock,
-   16:00 one complex market structure made easy, 23:30 today's traders (FORMULA.md). Five openings (`hooks`) for 09:00 and
-   16:00: hooks[0] goes on the main channel, the other four are Trial Reels. Every hook is a valid frame 0 under the guide.
-2. **Topic and title (guide section 2).** The topic is fixed by FORMULA.md. Still write the title as the QUESTION, 60
-   characters or fewer, with the subject named in the first 3 words ("Why did Schlumberger fall while oil rose?").
-3. **The ending (guide THE LOOP RULE).** The ask stays: the voice says "Today's mystery chart is live now. Link in bio",
-   and "memestreet.net" with "LINK IN BIO" shows in the caption band only (the top band, on black, never on an object) over
-   the final shot. Then ONE last short line loops back into the hook, and the final shot returns exactly to the opening
-   camera pose and object state. No end card, no fade-out.
-4. **Sound (guide section 8).** The owner, 2026-12-06: "NO reels should have silly sound effects or dumb ai generated
-   music". Put a soft sound on the visual events that matter, but only the kinds `tick click thud` (12 at most). Never a
-   whoosh, pop, swish, ding or bell. Music: one real-instrument track from the formula's list, quiet under the voice.
-5. **Voice (guide section 4).** The narrator is the pipeline's own voice; you write the words. Write numbers as figures in
-   "say" (the voice reads them as words). Sentences of 12 words or fewer, 3 to 4 words a second.
-6. **Captions (guide section 7).** Meme Street's own captions, `KIT.msCaptions` (the owner: "make the text captions more
-   unique to my style"), in the top band on black, never over an object. Labels and the one huge number follow the guide.
-7. **Stay dark (guide rule 4).** No white stage, no white sections. The robot measures it: mean brightness 0.35 at most,
-   8% near-white pixels at most, every frame.
-8. **The 9:00 story's scenes** are hero dioramas on pure black (a factory, a store, a boardroom table, a trading floor, each
-   built as one product-shot object filling 45-65% of the frame height), the camera gliding from one to the next. Faceless
-   stylised people may stand in them for scale and action.
-9. **Not done here:** the guide's sections 10 and 11 (the channel's numbers are read by `lab.py compare` and learn.py), and
-   the external demand check (the formula's subject is fixed). Physics engines and NASA imagery are not in the kit.
+The guide below wins on everything (look, script, captions, sound effects, voice, checks) except these:
 
-The robot checks automatically, on top of its own checks: text over an object, the stage emptying, hard cuts and jerks,
-frozen stretches, brightness, and the loop (the last frame against frame 0, outside the caption band).
+1. **The subject and the slot.** 09:00 the story of yesterday's mystery-chart stock, 16:00 one complex market structure
+   made easy, 23:30 today's traders (FORMULA.md says what each portrays). The topic is fixed by FORMULA.md, so the guide's
+   topic search and demand check do not apply; still write the title as the question (guide section 2), 60 characters or
+   fewer, the subject in the first 3 words.
+2. **Five openings and the Trial Reels.** For 09:00 and 16:00 write five `hooks`: hooks[0] goes on the main channel, the
+   other four are posted as Trial Reels. Every hook is a valid frame 0 under the guide. 23:30 posts once, on the main channel.
+3. **Where it sends the viewer.** One spoken line near the end says "Today's mystery chart is live now. Link in bio", with
+   "memestreet.net" in the caption band (never an end card); then the guide's loop line and loop shot close the reel.
+4. **What the kit cannot do.** The voice is made by the pipeline (you write the words in reel.json "say", numbers as figures;
+   the voice step spells them out as words before the voice reads them, as the guide asks). The guide's sections 10 and 11 are run by `lab.py compare` and learn.py. Physics engines and
+   NASA imagery are not in the kit: fake the physics with eased curves and overshoot.
+
+The robot checks automatically: text over an object, the stage emptying, hard cuts and jerks, frozen stretches, brightness
+(mean 0.35 and 8% near-white at most, every frame), the loop (the last frame against frame 0 below the caption band), and
+at least 12 sounds.
 
 ---------------------------------------------------------------------------------------------------------------------------
 

@@ -84,7 +84,7 @@ def mix(d):
     hits = np.zeros((n + SR, 2), np.float32); bed = rms(m) * 2.2; used = {}          # (about the music's peaks)
     evf = os.path.join(work, "events.json")             # (a page engine writes what is heard itself: ride.js's window.__events)
     for ev in r.get("events") or (json.load(open(evf)) if os.path.exists(evf) else []):
-        if ev[1] not in SD.KEPT: continue                  # (the owner hates the whoosh and the ding, 2026-12-05)
+        if ev[1] in SD.MUTED: continue                  # (the owner hates the whoosh and the ding, 2026-12-05)
         t, kind = float(ev[0]) + 1 / 30, ev[1]; used[kind] = used.get(kind, -1) + 1; rx = real(kind, used[kind])
         x, sync = rx if rx else (synth(kind), 0.0); a = int((t - sync) * SR)                    # (a recording lands with its own hit point on the frame, not its first sample)
         if a < 0: x, a = x[-a:], 0
