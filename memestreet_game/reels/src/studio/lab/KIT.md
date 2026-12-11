@@ -85,7 +85,8 @@ The robot checks every one of these:
 - One subject, big: it owns at least 40% of the frame. If a still looks like small things in an empty set, it is wrong.
 - Words: 1 to 5 at a time, at least 64 px tall (90+ for the hook), high contrast, an outline or a plate behind them when the
   picture is busy. A word is on screen at least 0.6 s. NOTHING OVERLAPS, ever: words never sit on other words, on the
-  subject's face or on a number; keep one band for words and stay out of it with everything else.
+  subject's face or on a number; keep one band for words and stay out of it with everything else. The caption band
+  (KIT.msCaptions) owns y 270..385 whenever a caption shows: start titles and labels at y 400 or lower, or the check fails it.
 - 3D: light it (a key light with soft shadows + sky fill), give the floor and the background colour or pattern (no black void
   unless the reel is about the dark), build objects from enough parts that a stranger names them at a glance. About 300 meshes
   at most and one 2048 shadow map: the film robot has no graphics card.

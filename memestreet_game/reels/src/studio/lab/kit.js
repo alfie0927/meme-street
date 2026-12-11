@@ -66,12 +66,14 @@ window.KIT = (() => {
     const cap = (R.caps || []).find(c => t >= c.t0 && t < c.t1), age = cap ? t - cap.t0 : 1, a = ease.out(cl(age / .18));
     ctx.translate(540, Y); ctx.scale(k, k); ctx.globalAlpha = a;
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-tot / 2 - pad, -size * .5 - pad * .8, tot + pad * 2, size + pad * 1.6, size * .3); ctx.fill();
-    let last = -1; ws.forEach((w, i) => { if (w.said) last = i; }); let x = -tot / 2;
+    if (PR.on && a > .3) { const m = ctx.getTransform(), sx = W / ctx.canvas.width, sy = H / ctx.canvas.height, X = x => (m.a * x + m.e) * sx, Yd = y => (m.d * y + m.f) * sy;   // (the band is its own box: other words under it are a clash, 2026-12-11: titles hid behind it)
+      PR.boxes.push(['caption band', X(-tot / 2 - pad), Yd(-size * .5 - pad * .8), X(tot / 2 + pad), Yd(size * .5 + pad * .8)]); }
+    PR.cap = true; let last = -1; ws.forEach((w, i) => { if (w.said) last = i; }); let x = -tot / 2;
     ws.forEach((w, i) => { if (w.said) {
         if (w.hot) { ctx.fillStyle = o.pill || '#bfe2ff'; ctx.beginPath(); ctx.roundRect(x, -size * .62, wd[i], size * 1.24, size * .5); ctx.fill(); ctx.fillStyle = '#0b1622'; ctx.textAlign = 'center'; ctx.fillText(w.text, x + wd[i] / 2, size * .03); }
         else { ctx.fillStyle = i === last ? '#fff' : '#8c8c8c'; ctx.textAlign = 'left'; ctx.fillText(w.text, x, size * .03); } }
       x += wd[i] + gap; });
-    ctx.restore();
+    PR.cap = false; ctx.restore();
   }
   // ---- what is HEARD: the page names each sound once, at set-up, at the second its picture happens
   const heard = []; const sound = (t, kind, gain) => { heard.push(gain == null ? [+(+t).toFixed(2), kind] : [+(+t).toFixed(2), kind, gain]); };
@@ -94,7 +96,7 @@ window.KIT = (() => {
     wrap('fillText', (c, a) => { const p = dev(c, a[1], a[2]); note('words "' + String(a[0]).replace(/[\d.,$%+\-]/g, '').trim().slice(0, 22) + '"', ...p);
       const m = c.getTransform(), k = Math.hypot(m.a, m.b) * W / c.canvas.width, w = c.measureText(String(a[0])).width * k, h = (parseFloat((c.font.match(/(\d+(?:\.\d+)?)px/) || [0, 30])[1]) || 30) * k,
         al = c.globalAlpha, x0 = c.textAlign === 'center' ? p[0] - w / 2 : c.textAlign === 'right' || c.textAlign === 'end' ? p[0] - w : p[0];
-      if (al > .3 && w > 8 && String(a[0]).trim()) PR.boxes.push([String(a[0]).trim(), x0, p[1] - h / 2, x0 + w, p[1] + h / 2]); });
+      if (!PR.cap && al > .3 && w > 8 && String(a[0]).trim()) PR.boxes.push([String(a[0]).trim(), x0, p[1] - h / 2, x0 + w, p[1] + h / 2]); });
     wrap('drawImage', (c, a) => { const s = a[0], x = a.length > 5 ? a[5] : a[1], y = a.length > 5 ? a[6] : a[2]; note('image ' + (s.id || (s.src || '').slice(-18) || s.width + 'x' + s.height), ...dev(c, x, y)); });
     wrap('beginPath', c => { c.__b = [1e9, 1e9, -1e9, -1e9]; });
     for (const n of ['moveTo', 'lineTo']) wrap(n, (c, a) => grow(c, a[0], a[1]));
@@ -118,7 +120,8 @@ window.KIT = (() => {
     try { for (let i = 0; i < n; i++) { PR.f = []; PR.boxes = []; await window.render(i / fps); dom(); count[i] = PR.f.length;
         const B = PR.boxes; for (let p = 0; p < B.length; p++) for (let q = p + 1; q < B.length; q++) { const a = B[p], b = B[q]; if (a[0] === b[0]) continue;
           const ix = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), iy = Math.min(a[4], b[4]) - Math.max(a[2], b[2]); if (ix <= 0 || iy <= 0) continue;
-          const sm = Math.min((a[3] - a[1]) * (a[4] - a[2]), (b[3] - b[1]) * (b[4] - b[2])); if (ix * iy > .3 * sm) over.push([i, a[0].slice(0, 24), b[0].slice(0, 24)]); } const now = new Map(), byKey = new Map();
+          const sm = Math.min((a[3] - a[1]) * (a[4] - a[2]), (b[3] - b[1]) * (b[4] - b[2])); const band = a[0] === 'caption band' || b[0] === 'caption band';
+          if (band ? iy > .15 * Math.min(a[4] - a[2], b[4] - b[2]) && ix > 8 : ix * iy > .3 * sm) over.push([i, a[0].slice(0, 24), b[0].slice(0, 24)]); } const now = new Map(), byKey = new Map();
         for (const [key, x, y] of PR.f) { let a = byKey.get(key); if (!a) byKey.set(key, a = []); a.push([x, y]); }
         for (const [key, pts] of byKey) { const old = prev.get(key) || [], pairs = [], cur = pts.map(p => ({x: p[0], y: p[1], id: null}));
           cur.forEach((c, ci) => old.forEach((o, oi) => { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < NEAR) pairs.push([d, ci, oi]); })); pairs.sort((p, q) => p[0] - q[0]); const used = new Set();
