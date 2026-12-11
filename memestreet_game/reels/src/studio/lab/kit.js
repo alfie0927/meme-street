@@ -62,19 +62,26 @@ window.KIT = (() => {
   function msCaptions(ctx, t, o = {}) {
     if (o.matte !== false) { const g = ctx.createLinearGradient(0, 0, 0, 518); g.addColorStop(0, '#000'); g.addColorStop(394 / 518, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');      // (the playbook 4.6: an opaque
       ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 518); ctx.restore(); }                                                                                      //  matte to y 0.205, clear by 0.27)
-    const ws = words(t); if (!ws.length) return; const size = o.size || 44, F = `600 ${size}px Montserrat, sans-serif`, gap = size * .32, Y = o.y || 326, pad = size * .45, MAXW = 960;
+    const ws = words(t); if (!ws.length) return; const size = o.size || 44, F = `600 ${size}px Montserrat, sans-serif`, gap = size * .32, Y = o.y || 326, pad = size * .45, MAXW = 960, LH = size * 1.3;
     ctx.save(); ctx.font = F; ctx.textBaseline = 'middle'; const pw = size * .36, wd = ws.map(w => ctx.measureText(w.text).width + (w.hot ? pw * 2 : 0));
-    let tot = wd.reduce((a, b) => a + b, 0) + gap * (ws.length - 1); const k = Math.min(1, (MAXW - pad * 2) / tot);
+    const span = (i, j) => wd.slice(i, j).reduce((a, b) => a + b, 0) + gap * Math.max(0, j - i - 1);
+    // a group too wide for one line breaks into two lines of near-equal width at the same size (2026-12-11: shrinking it made half-size captions the checker refused)
+    let cut = ws.length; if (span(0, ws.length) > MAXW - pad * 2 && ws.length > 1) { let best = 1e9; for (let i = 1; i < ws.length; i++) { const d = Math.max(span(0, i), span(i, ws.length)); if (d < best) { best = d; cut = i; } } }
+    const lines = cut < ws.length ? [[0, cut], [cut, ws.length]] : [[0, ws.length]], tot = Math.max(...lines.map(([i, j]) => span(i, j))), hh = (lines.length - 1) * LH;
+    const k = Math.min(1, (MAXW - pad * 2) / tot);
     const cap = (R.caps || []).find(c => t >= c.t0 && t < c.t1), age = cap ? t - cap.t0 : 1, a = ease.out(cl(age / .18));
-    ctx.translate(540, Y); ctx.scale(k, k); ctx.globalAlpha = a;
-    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-tot / 2 - pad, -size * .5 - pad * .8, tot + pad * 2, size + pad * 1.6, size * .3); ctx.fill();
+    ctx.translate(540, Y - hh / 2 * k); ctx.scale(k, k); ctx.globalAlpha = a;
+    const top = -size * .5 - pad * .8, bot = hh + size * .5 + pad * .8;
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-tot / 2 - pad, top, tot + pad * 2, bot - top, size * .3); ctx.fill();
     if (PR.on && a > .3) { const m = ctx.getTransform(), sx = W / ctx.canvas.width, sy = H / ctx.canvas.height, X = x => (m.a * x + m.e) * sx, Yd = y => (m.d * y + m.f) * sy;   // (the band is its own box: other words under it are a clash, 2026-12-11: titles hid behind it)
-      PR.boxes.push(['caption band', X(-tot / 2 - pad), Yd(-size * .5 - pad * .8), X(tot / 2 + pad), Yd(size * .5 + pad * .8)]); }
-    PR.cap = true; let last = -1; ws.forEach((w, i) => { if (w.said) last = i; }); let x = -tot / 2;
-    ws.forEach((w, i) => { if (w.said) {
-        if (w.hot) { ctx.fillStyle = o.pill || '#bfe2ff'; ctx.beginPath(); ctx.roundRect(x, -size * .62, wd[i], size * 1.24, size * .5); ctx.fill(); ctx.fillStyle = '#0b1622'; ctx.textAlign = 'center'; ctx.fillText(w.text, x + wd[i] / 2, size * .03); }
-        else { ctx.fillStyle = i === last ? '#fff' : '#8c8c8c'; ctx.textAlign = 'left'; ctx.fillText(w.text, x, size * .03); } }
-      x += wd[i] + gap; });
+      PR.boxes.push(['caption band', X(-tot / 2 - pad), Yd(top), X(tot / 2 + pad), Yd(bot)]); }
+    PR.cap = true; let last = -1; ws.forEach((w, i) => { if (w.said) last = i; });
+    lines.forEach(([i0, i1], li) => { let x = -span(i0, i1) / 2; const y = li * LH + size * .03;
+      for (let i = i0; i < i1; i++) { const w = ws[i];
+        if (w.said) {
+          if (w.hot) { ctx.fillStyle = o.pill || '#bfe2ff'; ctx.beginPath(); ctx.roundRect(x, y - size * .65, wd[i], size * 1.24, size * .5); ctx.fill(); ctx.fillStyle = '#0b1622'; ctx.textAlign = 'center'; ctx.fillText(w.text, x + wd[i] / 2, y); }
+          else { ctx.fillStyle = i === last ? '#fff' : '#8c8c8c'; ctx.textAlign = 'left'; ctx.fillText(w.text, x, y); } }
+        x += wd[i] + gap; } });
     PR.cap = false; ctx.restore();
   }
   // ---- what is HEARD: the page names each sound once, at set-up, at the second its picture happens

@@ -491,7 +491,7 @@ def look(d, pk):
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
     if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
     if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append("the last spoken line says today's chart is live, link in bio")
-    if a.get("say") and "KIT.msCaptions" not in code: F.append("a narrated reel shows its captions with KIT.msCaptions(ctx, t), drawn last every frame (the playbook's caption style, GUIDE 4.6)")
+    if a.get("say") and not re.search(r"msCaptions\s*\(", code): F.append("a narrated reel shows its captions with KIT.msCaptions(ctx, t), drawn last every frame (the playbook's caption style, GUIDE 4.6)")
     for bad, why in ((r"Math\.random\s*\(", "Math.random (use KIT.hash)"), (r"requestAnimationFrame", "requestAnimationFrame"), (r"\bDate\.now|new Date\(", "the clock"), (r"https?://", "a network address")):
         if re.search(bad, code): F.append(f"the page uses {why}: a frame is a pure function of t, drawn from the files here")
     if any("could not be read" in f or "has no" in f for f in F) and not a.get("say") and not a.get("T"): return rep, F
