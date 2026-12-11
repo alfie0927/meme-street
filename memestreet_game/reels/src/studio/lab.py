@@ -133,94 +133,54 @@ def clash(noun, banned):
 
 
 def hook_faults(a, code):
-    """The five openings of a narrated reel (the owner, 2026-12-05: "post each reel 5 times, each one having a different hook ... to see
-    what goes viral"): hooks[0] is the reel's own, hooks[1:] are filmed as Trial Reels by `trial_hooks`. -> [fault]"""
+    """The reel's opening (since 2026-12-11 each slot's trial is a reel of its own, so one opening): hooks[0] = {"say": the first
+    sentence, "text": the words on frame 0, "caption": the caption's first line}. -> [fault]"""
     if not a.get("say"): return []
     H = a.get("hooks") or []
-    if len(H) != 5 or not all(isinstance(h, dict) and str(h.get("say") or "").strip() and str(h.get("text") or "").strip() for h in H):
-        return ["reel.json needs \"hooks\": five openings, each {\"say\": the first sentence, \"text\": the words on frame 0, \"caption\": the first line of the caption}; the first is this reel's own"]
+    if not H or not isinstance(H[0], dict) or not str(H[0].get("say") or "").strip() or not str(H[0].get("text") or "").strip():
+        return ["reel.json needs \"hooks\": [{\"say\": the first sentence, \"text\": the words on frame 0, \"caption\": the first line of the caption}]"]
     F = []
     if H[0]["say"].strip() != str(a["say"][0]).strip(): F.append("hooks[0].say is not the reel's first sentence word for word")
-    if str((a.get("props") or {}).get("hook_text") or "") != H[0]["text"]: F.append("props.hook_text is not hooks[0].text")
-    if "hook_text" not in code: F.append("the page never reads R.hook_text: the words on frame 0 come from it, so each trial opening can swap them")
-    if len({h["say"].strip().lower() for h in H}) < 5: F.append("two hooks say the same first sentence: five DIFFERENT openings")
-    if any(len(str(h["text"]).split()) > 6 for h in H): F.append("a hook's frame-0 text is over six words")
+    if len(str(H[0]["text"]).split()) > 6: F.append("the frame-0 text is over six words")
     return F
 
 
-# (the owner, 2026-12-11, a screenshot of Instagram: "Your trial reel won't get much reach because it looks like something you've
-# shared before", on every Trial Reel. A trial was the main film with only its first sentence changed. Now each one is also its
-# own cut: another track, another grade, another framing and pace, so neither the picture nor the sound matches the main post.)
-VARY = {2: dict(z=1.06, x=0.0, y=.5, hue=14, sat=1.0, con=1.0, sp=1.04), 3: dict(z=1.08, x=1.0, y=.4, hue=0, sat=1.18, con=1.04, sp=.97),
-        4: dict(z=1.05, x=.5, y=0.0, hue=-14, sat=1.0, con=1.0, sp=1.06), 5: dict(z=1.10, x=.5, y=.6, hue=0, sat=.88, con=1.08, sp=.96)}
+# ---------------------------------------------------------------- the playbook's duplicate gate (section 6.7)
+# (the owner, 2026-12-11: Instagram warned "looks like something you've shared before" on Trial Reels that were the main film with
+# a new opening, zoom and grade. The playbook: never post variants; a post whose frames match an earlier one is refused.)
+def fingerprint(mp4):
+    """frame 0 and 8 evenly spaced frames ((k + .5) / 8 of the length), each a 64-bit dHash (grey, 9x8, a bit = pixel > its right neighbour)."""
+    import numpy as np
+    T = probe_secs(mp4); H = []
+    for t in [0] + [T * (k + .5) / 8 for k in range(8)]:
+        r = subprocess.run([ST.FFMPEG, "-v", "error", "-ss", f"{t:.3f}", "-i", mp4, "-frames:v", "1", "-vf", "scale=9:8:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+        a = np.frombuffer(r[:72], np.uint8).reshape(8, 9).astype(int) if len(r) >= 72 else np.zeros((8, 9), int)
+        H.append(int("".join("1" if x else "0" for x in (a[:, :8] > a[:, 1:]).ravel()), 2))
+    return H
 
 
-def vary(src, dst, k, image=False):
-    """Trial k's own look and pace: a zoom of 5 to 10 percent with its own framing, a colour grade, 4 to 6 percent faster or slower
-    (voice, music and picture together, the voice's pitch kept). An image (the cover) gets the zoom and the grade only."""
-    v = VARY[k]; z = v["z"]
-    vf = (f"scale=iw*{z}:ih*{z},crop=1080:1920:(iw-1080)*{v['x']}:(ih-1920)*{v['y']},hue=h={v['hue']}:s={v['sat']},eq=contrast={v['con']},setsar=1")
-    if image: cmd = [ST.FFMPEG, "-v", "error", "-y", "-i", src, "-vf", vf, "-q:v", "2", dst]
-    else: cmd = [ST.FFMPEG, "-v", "error", "-y", "-i", src, "-vf", vf + f",setpts=PTS/{v['sp']}", "-af", f"atempo={v['sp']}", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
-                 "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", dst]
-    subprocess.run(cmd, check=True)
+def probe_secs(mp4):
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", subprocess.run([ST.FFMPEG, "-i", mp4], capture_output=True, text=True).stderr)
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
 
 
-def trial_music(main, k):
-    """Trial k's track: the formula's k-th other one (or the library's), never the main post's."""
-    pool = LIM["music"] if isinstance(LIM.get("music"), list) else tracks()
-    pool = [t for t in pool if t != main] or pool
-    return pool[(k - 2) % len(pool)] if pool else main
+def same_as(H, G):
+    """The playbook's rule: 3 or more of the 8 frames within 10 bits of the same frames of an earlier post, or frame 0 within 6."""
+    ham = lambda x, y: bin(x ^ y).count("1")
+    return ham(H[0], G[0]) <= 6 or sum(ham(x, y) <= 10 for x, y in zip(H[1:], G[1:])) >= 3
 
 
-def trial_hooks(d, date, slot, queue=True):
-    """The four other openings of a finished narrated reel, each its own Trial Reel (non-followers only, off the grid): the first
-    sentence voiced and filmed with that hook (up to R.cuts[1]), joined to the main film from its second sentence, mixed, checked,
-    queued in <date>T<slot>-h2..h5 with trial.json. A failed opening is skipped; the main reel never waits on them. -> [queue names]"""
-    import soundfile as sf, sound as SN, check as C, news_reel as N
-    d = os.path.abspath(d); use(d); a = json.load(open(os.path.join(d, "page", "reel.json"), encoding="utf-8")); S = a.get("say") or []
-    if len(S) < 2 or len(a.get("hooks") or []) < 2: return []
-    pk = json.load(open(os.path.join(d, "page", "data.json"), encoding="utf-8")); mw = os.path.join(d, "work")
-    M = json.load(open(os.path.join(mw, "timeline.json"), encoding="utf-8")); m1 = float(M["cuts"][1])
-    mv, sr = sf.read(os.path.join(mw, "voice.wav")); mev = json.load(open(os.path.join(mw, "events.json")))
-    cap = open(os.path.join(d, "out", "caption.txt"), encoding="utf-8").read(); made = []
-    for k, h in enumerate(a["hooks"][1:5], 2):
-        v = f"{d}-h{k}"
-        try:
-            shutil.rmtree(v, ignore_errors=True); shutil.copytree(os.path.join(d, "page"), os.path.join(v, "page"), ignore=shutil.ignore_patterns("look")); shutil.copy(os.path.join(d, "lab.json"), v)
-            b = dict(a, say=[h["say"], S[1]], props=dict(a.get("props") or {}, hook_text=h["text"], hook=k), cover_t=min(float(a.get("cover_t") or 1.5), 1.2))
-            json.dump(b, open(os.path.join(v, "page", "reel.json"), "w", encoding="utf-8"))
-            compose(v, pk); r = ST.load(v); r["tail"] = 0; r["music"] = trial_music(a.get("music"), k); json.dump({k_: x for k_, x in r.items() if k_ != "_dir"}, open(os.path.join(v, "reel.json"), "w", encoding="utf-8"))
-            w = os.path.join(v, "work"); Rv = timeline(v, fake=False); v1 = float(Rv["cuts"][1]); Rv["T"] = v1
-            json.dump(Rv, open(os.path.join(w, "timeline.json"), "w", encoding="utf-8")); ST.render(v)          # (the opening only: its frames up to the second sentence)
-            os.replace(os.path.join(w, "silent.mp4"), os.path.join(w, "head.mp4"))
-            subprocess.run([ST.FFMPEG, "-v", "error", "-y", "-i", os.path.join(w, "head.mp4"), "-ss", f"{m1:.3f}", "-i", os.path.join(mw, "silent.mp4"),
-                            "-filter_complex", "[0:v]fps=30,setsar=1[a];[1:v]fps=30,setsar=1[b];[a][b]concat=n=2:v=1[o]", "-map", "[o]", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", os.path.join(w, "silent.mp4")], check=True)
-            G = film_faults(os.path.join(w, "silent.mp4"))
-            if G: raise SystemExit("the join: " + "; ".join(G))
-            hv, hsr = sf.read(os.path.join(w, "voice.wav")); assert hsr == sr, "the two voices differ in rate"
-            sf.write(os.path.join(w, "voice.wav"), __import__("numpy").concatenate([hv[: int(v1 * sr)], mv[int(m1 * sr):]]), sr)
-            hev = json.load(open(os.path.join(w, "events.json")))
-            json.dump([e for e in hev if float(e[0]) < v1] + [[float(e[0]) - m1 + v1] + list(e[1:]) for e in mev if float(e[0]) >= m1], open(os.path.join(w, "events.json"), "w"))
-            json.dump(dict(M, T=round(float(M["T"]) - m1 + v1, 3)), open(os.path.join(w, "timeline.json"), "w", encoding="utf-8"))
-            out = os.path.join(v, "out"); SN.mix(v); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(v, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
-            bad = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]
-            if bad: raise SystemExit("the frame check: " + "; ".join(bad))
-            mp4 = os.path.join(out, "reel.mp4"); vary(mp4, mp4 + ".v.mp4", k); os.replace(mp4 + ".v.mp4", mp4)
-            vary(os.path.join(w, "cover.jpg"), os.path.join(w, "cover-v.jpg"), k, image=True)
-            pill(os.path.join(w, "cover-v.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
-            first = str(a.get("caption") or "").strip()
-            open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write(cap.replace(first, str(h.get("caption") or first).strip(), 1) if first else cap)
-            json.dump({"by": "lab", "note": "a trial opening of " + os.path.basename(d), "hook": h, "check": {x: res[x] for x in ("faults", "warns")}}, open(os.path.join(out, "approved.json"), "w"))
-            if queue:
-                q = N.queue_out(out, f"{date}T{slot}-h{k}", h["text"], auto=True, files={"trial.json": json.dumps({"of": f"{date}T{slot}", "hook": h})})
-                L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
-                L.append({"date": date, "slot": q, "title": a["title"], "trial_of": f"{date}T{slot}", "hook": h, "T": res["info"]["secs"], "concept": a["concept"], "dir": v})
-                json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); made.append(q)
-            else: made.append(out)
-            say(f"trial opening {k}:", h["text"], "|", made[-1])
-        except (Exception, SystemExit) as e: say(f"trial opening {k} not made:", str(e)[:300])
-    return made
+def dup_faults(mp4, days=60):
+    """-> [fault] when the film matches a reel queued or posted in the last `days` days (queue/*/reel.mp4; each one's fingerprint kept in fp.json)."""
+    import glob, time
+    H = fingerprint(mp4); F = []
+    for q in sorted(glob.glob(os.path.join(ROOT, "queue", "*", "reel.mp4"))):
+        if time.time() - os.path.getmtime(q) > days * 86400 or os.path.abspath(q) == os.path.abspath(mp4): continue
+        fp = os.path.join(os.path.dirname(q), "fp.json")
+        try: G = json.load(open(fp))
+        except Exception: G = fingerprint(q); json.dump(G, open(fp, "w"))
+        if same_as(H, G): F.append(f"the film looks like {os.path.basename(os.path.dirname(q))}, already queued or posted (Instagram would call it shared before)")
+    return F
 
 
 def concept_faults(a, L, tracks, formula=False):
@@ -389,10 +349,19 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
             "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
             "- It ends by sending them to play: the voice says today's chart is live, link in bio, with \"memestreet.net\" and \"LINK IN BIO\" in the caption band for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
-            "- Polish: lighting, depth, colour, small secondary motion, an SFX on every visual event (GUIDE.md section 8). It should look made by a studio, not a template.\n\n"
+            "- Polish: lighting, depth, colour, small secondary motion, an SFX on every visual event (GUIDE 4.7). It should look made by a studio, not a template.\n\n"
             "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files), then GUIDE.md (the owner's reel-making method: beat sheet, density, clarity, the loop; its overrides at the top win). "
             "Write the beat sheet and the scene plan with its density table into `plan.md` before any code. Then write `reel.json` and `scene.js` "
             "(and edit `index.html` only if you need HTML or CSS of your own). You cannot run anything: when you stop, the robot films stills and shows them to you, with its checks.\n")
+
+
+def trial_note(date, slot, L):
+    """The brief's last section for a slot's Trial Reel (the owner, 2026-12-11: one distinct trial a slot, never a variant)."""
+    m = next((e for e in reversed(L) if str(e.get("slot", "")).startswith(f"{date}T{slot}") and not e.get("trial_of")), {}); c = m.get("concept") or {}
+    return ("\n## THIS IS THE SLOT'S TRIAL REEL (strangers only; it tests a different reel against the main one)\n"
+            f"Today's main reel for this slot: \"{m.get('title')}\", about: {c.get('story')}; device: {c.get('device')}; music: {m.get('music')}.\n"
+            "Make a DIFFERENT reel on the same subject (GUIDE 6.6 and 6.7): another question for the title, its own beat sheet, structure, payoff and first frame, "
+            "another look, another track. It must not look or sound like the main reel: a robot compares the frames of the two films and refuses one that matches.\n")
 
 
 def director():
@@ -408,7 +377,7 @@ def tracks():
     except Exception: return []
 
 
-def setup(d, date, slot, pk, L, attempt=0, formula=None):
+def setup(d, date, slot, pk, L, attempt=0, formula=None, trial=False):
     page = os.path.join(d, "page"); shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(page, "vendor"))
     shutil.copytree(os.path.join(LAB, "fonts"), os.path.join(page, "fonts")); shutil.copy(os.path.join(LAB, "kit.js"), page); shutil.copy(os.path.join(LAB, "KIT.md"), page); shutil.copy(os.path.join(LAB, "GUIDE.md"), page)
     shutil.copy(os.path.join(SRC, "oneshot", "vendor", "three.min.js"), os.path.join(page, "vendor")); shutil.copy(os.path.join(HERE, "engines", "hf", "lib", "gsap.min.js"), os.path.join(page, "vendor"))
@@ -423,7 +392,8 @@ def setup(d, date, slot, pk, L, attempt=0, formula=None):
         rf = os.path.join(os.path.dirname(formula.rstrip("/")), (lim or {}).get("ref"), "ref") if (lim or {}).get("ref") else os.path.join(formula, "ref")      # (a formula may share another's frames)
         if os.path.isdir(rf): shutil.copytree(rf, os.path.join(page, "ref"))
         json.dump({"date": date, "slot": slot, "formula": os.path.basename(formula.rstrip("/")), "limits": lim}, open(os.path.join(d, "lab.json"), "w")); use(d)
-    b = brief(date, slot, pk, L, tracks(), attempt, formula); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
+    if trial: json.dump(dict(json.load(open(os.path.join(d, "lab.json"))), trial=True), open(os.path.join(d, "lab.json"), "w"))
+    b = brief(date, slot, pk, L, tracks(), attempt, formula) + (trial_note(date, slot, L) if trial else ""); open(os.path.join(page, "BRIEF.md"), "w", encoding="utf-8").write(b); return b
 
 
 def compose(d, pk):
@@ -482,6 +452,31 @@ def polish_faults(m):
     return F
 
 
+def plan_faults(text):
+    """The playbook's plancheck (4.1, gate #1) on plan.md's scene table (header row "| Scene | t0 | t1 | Words | Key anims | Moves |
+    Components | 3D | Events | ..."). A beat marked "naming" in its last column needs only one key animation. -> [fault]"""
+    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if l.strip().startswith("|")]
+    h = next((i for i, r in enumerate(rows) if r and r[0].lower() == "scene"), None)
+    if h is None: return ["plan.md has no scene table (template 10.1: | Scene | t0 | t1 | Words | Key anims | Moves | Components | 3D | Events | Part / shot / camera |)"]
+    F, n3, n = [], 0, 0
+    for r in rows[h + 1:]:
+        if len(r) < 9 or set("".join(r)) <= set("-: "): continue
+        try: t0, t1, w, k, m, c, ev = (float(r[i]) for i in (1, 2, 3, 4, 5, 6, 8))
+        except ValueError: F.append(f"plan.md scene {r[0]}: the numbers cannot be read"); continue
+        d = max(t1 - t0, .1); n += 1; n3 += r[7].lower().startswith("y"); why = []
+        if "naming" in (r[9].lower() if len(r) > 9 else ""):
+            if k < 1: why.append("a naming beat still needs 1 key animation")
+        else:
+            if k < 3 or k * .75 < d - 1e-6: why.append(f"key anims {k:g} (3 or more, 1 per 0.75 s)")
+            if m < 4 or m * .6 < d - 1e-6: why.append(f"moves {m:g} (4 or more, 1 per 0.6 s)")
+        if c < 12: why.append(f"components {c:g} (12 or more)")
+        if w and (k + m + ev) / w < 2: why.append(f"actions per word {(k + m + ev) / w:.1f} (2 or more)")
+        if why: F.append(f"plan.md scene {r[0]} misses the density rule (4.1): " + "; ".join(why))
+    if not n: F.append("plan.md's scene table has no rows")
+    elif n3 / n < .5: F.append(f"only {n3} of {n} scenes are real 3D (4.1: half or more)")
+    return F[:6]
+
+
 def look(d, pk):
     """Film the stills, run the probe and the checks. -> (report, faults). Everything the director is shown lands in page/look/."""
     d = os.path.abspath(d); use(d); page = os.path.join(d, "page"); out = os.path.join(page, "look"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); F = []; rep = {"errors": []}
@@ -492,10 +487,11 @@ def look(d, pk):
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
     F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []) + [str(h.get(x) or "") for h in a.get("hooks") or [] if isinstance(h, dict) for x in ("say", "text", "caption")], code, pk)
     F += hook_faults(a, code)
+    pf = os.path.join(page, "plan.md"); F += plan_faults(open(pf, encoding="utf-8").read()) if os.path.exists(pf) else ["there is no plan.md (template 10.1, written before the code)"]
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
     if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
     if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append("the last spoken line says today's chart is live, link in bio")
-    if a.get("say") and "KIT.captions" not in code and "KIT.words" not in code: F.append("a narrated reel shows its captions: KIT.captions(ctx, t) or your own from KIT.words(t)")
+    if a.get("say") and "KIT.msCaptions" not in code: F.append("a narrated reel shows its captions with KIT.msCaptions(ctx, t), drawn last every frame (the playbook's caption style, GUIDE 4.6)")
     for bad, why in ((r"Math\.random\s*\(", "Math.random (use KIT.hash)"), (r"requestAnimationFrame", "requestAnimationFrame"), (r"\bDate\.now|new Date\(", "the clock"), (r"https?://", "a network address")):
         if re.search(bad, code): F.append(f"the page uses {why}: a frame is a pure function of t, drawn from the files here")
     if any("could not be read" in f or "has no" in f for f in F) and not a.get("say") and not a.get("T"): return rep, F
@@ -540,8 +536,8 @@ def claude(prompt, cwd, system=None, resume=None, write=True, timeout=2700):
 LOOK_AT = "look/first3.jpg (0 to 3 seconds), look/sheet.jpg (twelve moments, in order), look/burst.jpg (eight consecutive frames at the fastest moment) and look/cover.jpg (the thumbnail, with the pipeline's pill)"
 
 
-def build(d, date, slot, pk, L, attempt=0, formula=None):
-    page = os.path.join(d, "page"); b = setup(d, date, slot, pk, L, attempt, formula)
+def build(d, date, slot, pk, L, attempt=0, formula=None, trial=False):
+    page = os.path.join(d, "page"); b = setup(d, date, slot, pk, L, attempt, formula, trial)
     txt, sid = claude(b + "\n\nWrite the reel now. When the files are written, stop and say in one line what the reel is.", page, system=director() + "\n\n" + open(os.path.join(LAB, "KIT.md"), encoding="utf-8").read())
     say("the director:", txt.strip()[-300:]); return review(d, pk, L, sid)
 
@@ -607,41 +603,38 @@ def finish(d, date, slot, now=False, hold=False):
         if F: raise SystemExit("not made: with the real voice the reel has faults: " + "; ".join(F)[:500])
     ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
     if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
-    G = film_faults(os.path.join(d, "work", "silent.mp4"))
+    evs = json.load(open(ev)); G = film_faults(os.path.join(d, "work", "silent.mp4"), evs)
     if G:
         sid = director_session(d)
         if not sid: raise SystemExit("not made: the film has glitches: " + "; ".join(G))
         say("the film:", "; ".join(G), "| sent back"); claude("The robot watched every frame of the finished film and saw these glitches. Fix each by editing the files, then say what you changed:\n" + "\n".join("- " + g for g in G), os.path.join(d, "page"), resume=sid)
         rep, F = look(d, pk)
         if F: raise SystemExit("not made: the fix for the film's glitches left faults: " + "; ".join(F)[:500])
-        ST.render(d); G = film_faults(os.path.join(d, "work", "silent.mp4"))
+        ST.render(d); G = film_faults(os.path.join(d, "work", "silent.mp4"), json.load(open(ev)))
         if G: raise SystemExit("not made: the film still has glitches: " + "; ".join(G))
     SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
     res["faults"] = [f for f in res["faults"] if not f.startswith("frame 0 is empty")]; res["ok"] = not res["faults"]      # (a near-black stage reads as "flat" to it; frame 0 was looked at in the look and by the checker)
     if not res["ok"]: raise SystemExit("not queued: the frame check failed: " + "; ".join(res["faults"]))
+    D = dup_faults(os.path.join(out, "reel.mp4"))
+    if D: raise SystemExit("not queued: " + "; ".join(D))
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
     live = "Today's mystery chart is live." if LIM.get("day") else f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live."      # (a story of the day before: that number is not today's)
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"{live} Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")},
                "hook": (a.get("hooks") or [None])[0]}, open(os.path.join(out, "approved.json"), "w"))
-    trials = LIM.get("trials", True) and bool(a.get("hooks"))
-    if hold:
-        say("made, not queued (held):", out)
-        if trials: trial_hooks(d, date, slot, queue=False)
-        return out          # (to show the owner first; queue it with `lab.py queue`)
-    q = enqueue(d, date, slot, now)                      # (hooks[0], the opening the director predicts will do best, on the grid: the owner, 2026-12-06)
-    if not now and trials: trial_hooks(d, date, slot)    # (the four others as Trial Reels; `compare` learns from one that beats it)
-    return q
+    if hold: say("made, not queued (held):", out); return out          # (to show the owner first; queue it with `lab.py queue`)
+    return enqueue(d, date, slot, now, trial=bool(json.load(open(os.path.join(d, "lab.json"))).get("trial")))
 
 
-def enqueue(d, date, slot, now=False, batch=False):
+def enqueue(d, date, slot, now=False, trial=False):
     import news_reel as N
     d = os.path.abspath(d); out = os.path.join(d, "out"); a = json.load(open(os.path.join(d, "page", "reel.json"), encoding="utf-8")); res = json.load(open(os.path.join(d, "check", "check.json")))
     if [f for f in res["faults"] if not f.startswith("frame 0 is empty")]: raise SystemExit("not queued: its frame check failed")
-    r = ST.load(d); q = N.queue_out(out, None if now else f"{date}T{slot}", a["title"], auto=True,
-                                    files={"trial.json": json.dumps({"of": f"{date}T{slot}", "hook": (a.get("hooks") or [None])[0]})} if batch else None)
+    r = ST.load(d); q = N.queue_out(out, f"{date}T{slot}-h2" if trial else None if now else f"{date}T{slot}", a["title"], auto=True,
+                                    files={"trial.json": json.dumps({"of": f"{date}T{slot}", "hook": (a.get("hooks") or [None])[0]})} if trial else None)
     L = json.load(open(LEDGER, encoding="utf-8")) if os.path.exists(LEDGER) else []
-    L.append({"date": date, "slot": q, "title": a["title"], "music": a.get("music"), "T": res["info"]["secs"], "words": sum(len(s.split()) for s in r["say"]), "concept": a["concept"], "dir": d})
+    L.append({"date": date, "slot": q, "title": a["title"], "music": a.get("music"), "T": res["info"]["secs"], "words": sum(len(s.split()) for s in r["say"]), "concept": a["concept"], "dir": d,
+              **({"trial_of": f"{date}T{slot}"} if trial else {})})
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True); json.dump(L, open(LEDGER, "w", encoding="utf-8"), indent=1); say("queued", q, "|", a["concept"].get("device")); return q
 
 
@@ -685,8 +678,9 @@ def revise(d, note, date, slot, now=False, hold=False):
     review(d, pk, ledger(), sid); return finish(d, date, slot, now, hold)
 
 
-def film_faults(mp4):
-    """Every frame of the film: a dip toward black between scenes, and a frame that flashes (unlike both neighbours, which agree). -> [fault]"""
+def film_faults(mp4, events=()):
+    """Every frame of the film: a dip toward black between scenes, a frame that flashes (unlike both neighbours, which agree), and the
+    playbook's gates (5.1): brightness, the loop, frozen or violent stretches (impacts, "boom" events, are let through the violent test). -> [fault]"""
     import numpy as np
     r = subprocess.run([ST.FFMPEG, "-v", "error", "-i", mp4, "-vf", "scale=90:160,format=gray", "-f", "rawvideo", "-"], capture_output=True)
     Fr = np.frombuffer(r.stdout, np.uint8).reshape(-1, 160, 90).astype(np.float32); n = len(Fr)
@@ -702,8 +696,17 @@ def film_faults(mp4):
         i += 1
     bright = [k for k in range(n) if L[k] > .35 * 255 or (Fr[k] > 235).mean() > .08]          # (the owner's guide, 2026-12-11: stay dark in every frame)
     if bright: out.append(f"TOO BRIGHT at {bright[0] / 30:.2f}s ({len(bright)} frames): mean brightness 0.35 at most and 8% near-white pixels at most in every frame (no white stage, no white flash)")
-    loop = float(np.abs(Fr[-1, 44:] - Fr[0, 44:]).mean())          # (and the loop: the last frame returns to frame 0, below the caption band)
-    if loop > 14: out.append(f"THE LOOP DOES NOT CLOSE: the last frame differs from frame 0 by {loop:.0f} (at most 14): end on exactly the opening camera pose and object state")
+    loop = float(np.abs(Fr[-1, 44:] - Fr[0, 44:]).mean())          # (the loop, the playbook 5.3: the last frame IS frame 0, below the caption matte; at most 4 of 255)
+    if loop > 4: out.append(f"THE LOOP DOES NOT CLOSE: the last frame differs from frame 0 by {loop:.1f} (at most 4 of 255): end on exactly the opening camera pose and object state")
+    r = subprocess.run([ST.FFMPEG, "-v", "error", "-i", mp4, "-vf", "crop=iw:ih*0.65:0:ih*0.27,scale=27:28:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True)
+    P = np.frombuffer(r.stdout, np.uint8).reshape(-1, 28, 27).astype(np.float32)          # (motioncheck, the playbook 5.1 #7: the picture area, each frame z-scored)
+    Z = (P - P.mean((1, 2), keepdims=True)) / (P.std((1, 2), keepdims=True) + 1); M = np.abs(np.diff(Z, axis=0)).mean((1, 2))
+    win = [float(M[k:k + 15].mean()) for k in range(0, len(M) - 14, 15)]; hit = {int(float(e[0]) * 2) for e in events if len(e) > 1 and e[1] == "boom"}
+    frozen = [k / 2 for k, x in enumerate(win) if x < .0055 and k < len(win) - 3]          # (the last second and a half may hold on the loop frame)
+    if frozen: out.append(f"THE PICTURE FREEZES at {', '.join(f'{x:.1f}s' for x in frozen[:4])}: something must move in every half second (a part working, a slow push, a glide), never a held still")
+    wild = [k / 2 for k, x in enumerate(win) if x > .7 and not hit & {k - 1, k, k + 1}]
+    run_ = max((len(g) for g in "".join("1" if x > .15 and not hit & {k - 1, k, k + 1} else "0" for k, x in enumerate(win)).split("0")), default=0)
+    if wild or run_ > 6: out.append("THE PICTURE IS VIOLENT " + (f"at {wild[0]:.1f}s" if wild else f"for {run_ / 2:.1f}s on end") + ": calm the camera and the cuts (glides of 0.5 to 0.8 s, one eased move a shot)")
     fl = [k for k in range(1, n - 1) if D[k - 1] > 5 and D[k] > 5 and np.abs(Fr[k + 1] - Fr[k - 1]).mean() < .3 * min(D[k - 1], D[k])]
     if fl: out.append("A FRAME FLASHES at " + ", ".join(f"{k / 30:.2f}s" for k in fl[:5]) + ": one frame unlike both of its neighbours (a thing drawn for a single frame, a state that resets)")
     return out[:5]
@@ -715,11 +718,11 @@ def director_session(d):
     return ss[-1][:-6] if ss else None
 
 
-def make(date, slot, now=False, attempt=0, formula=None, hold=False):
+def make(date, slot, now=False, attempt=0, formula=None, hold=False, trial=False):
     fl = os.path.join(formula or "", "limits.json"); back = int((json.load(open(fl)) if formula and os.path.exists(fl) else {}).get("day") or 0)
     told = (datetime.date.fromisoformat(date) + datetime.timedelta(days=back)).isoformat()      # (the 9am story is about the chart before: revealed, and not today's live one)
-    pk = pack(told, reveal=slot == "2330" or back < 0); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
-    say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula); return finish(d, date, slot, now, hold)
+    pk = pack(told, reveal=slot == "2330" or back < 0); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + ("-trial" if trial else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
+    say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula, trial); return finish(d, date, slot, now, hold)
 
 
 TRIES = 3      # (the owner, 2026-12-06: cut plan usage; sonnet writes, two review rounds, three tries)
@@ -744,6 +747,19 @@ def day(date):
             say(f"{date}T{slot}:", e); rc = 1
             if str(e).startswith("LIMIT") or re.search(r"hit your|spend limit|usage limit|rate limit|weekly limit", str(e), re.I): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)
         except Exception as e: say(f"{date}T{slot}: failed:", repr(e)[:400]); rc = 1
+    for slot in ("0900", "1600", "2330"):              # (then each slot's ONE Trial Reel, a distinct reel: the owner, 2026-12-11; mains go first)
+        q, t = (os.path.join(ROOT, "queue", f"{date}T{slot}{x}") for x in ("", "-h2"))
+        fl = os.path.join(LAB, "formulas", FORMULAS.get(slot) or "-", "limits.json")
+        if (json.load(open(fl)) if os.path.exists(fl) else {}).get("trials") is False: continue
+        if not any(os.path.exists(os.path.join(q, f)) for f in (".auto", "posted.json")) or any(os.path.exists(os.path.join(t, f)) for f in (".auto", "posted.json")): continue
+        tf = os.path.join(ROOT, "state", f"lab-{date}-{slot}-trial.tries"); n = int(open(tf).read()) if os.path.exists(tf) else 0
+        if n >= 2: continue
+        open(tf, "w").write(str(n + 1))
+        try: make(date, slot, attempt=n + 7, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None, trial=True)
+        except SystemExit as e:
+            say(f"{date}T{slot} trial:", e); rc = 1
+            if str(e).startswith("LIMIT") or re.search(r"hit your|spend limit|usage limit|rate limit|weekly limit", str(e), re.I): open(tf, "w").write(str(n))
+        except Exception as e: say(f"{date}T{slot} trial: failed:", repr(e)[:400]); rc = 1
     try: compare()
     except Exception as e: say("compare failed:", repr(e)[:300])
     return rc
@@ -791,9 +807,8 @@ def compare(now=None):
         rec = {"main": {"hook": mh, "numbers": main}, "trials": [{"q": os.path.basename(q), "hook": h, "numbers": n} for q, h, n in rows], "winner": os.path.basename(w) if w else None}
         if w:
             wh, wn = next((h, n) for q, h, n in rows if q == w)
-            ask = ("Five openings of ONE Instagram reel went out the same day: the one predicted best on the main channel (followers and strangers), four others "
-                   "as Trial Reels (strangers only). Only the first sentence and the words on frame 0 differ; the rest of the video is the same. One Trial Reel beat "
-                   "the main post.\n\n" + json.dumps(rec, indent=1) + "\n\nThe numbers: views; reach; average watch time (ms); skip rate (% gone in 3 s); shares; saves. "
+            ask = ("Two different Instagram reels on the same subject went out the same day: one on the main channel (followers and strangers), one "
+                   "as a Trial Reel (strangers only). Each has its own script, look and opening. The Trial Reel beat the main post.\n\n" + json.dumps(rec, indent=1) + "\n\nThe numbers: views; reach; average watch time (ms); skip rate (% gone in 3 s); shares; saves. "
                    "One reel's numbers are noisy at this size: say how sure you are. In plain words, answer in exactly this form:\n"
                    "WHY: two or three sentences on what the winning opening did that the main one did not (what a stranger saw and heard in the first three seconds).\n"
                    "RULE: one imperative sentence a writer can follow when choosing the opening of a future reel (an idea, never a copy of these words).")
@@ -840,9 +855,9 @@ def demo():
     ok["say"] = ["word " * 30]; assert concept_faults(ok, SEED, ["A", "B"]) == []
     assert beat(100, [("a", 110), ("b", 130)]) == "b" and beat(100, [("a", 120)]) is None and beat(None, [("a", 9)]) is None and beat(10, [("a", 25)]) is None
     H = [{"say": f"opening {i} " + "word " * 5, "text": f"HOOK {i}", "caption": "x"} for i in range(5)]
-    assert hook_faults(dict(ok, say=["word"]), "R.hook_text") and hook_faults({"say": []}, "") == []
-    h = dict(ok, say=[H[0]["say"], "more"], hooks=H, props={"hook_text": "HOOK 0"}); assert hook_faults(h, "R.hook_text") == [], hook_faults(h, "R.hook_text")
-    assert len(hook_faults(dict(h, props={}), "")) == 2 and hook_faults(dict(h, hooks=H[:1] * 5), "R.hook_text")
+    assert hook_faults(dict(ok, say=["word"]), "") and hook_faults({"say": []}, "") == []
+    h = dict(ok, say=[H[0]["say"], "more"], hooks=H[:1]); assert hook_faults(h, "") == [], hook_faults(h, "")
+    assert hook_faults(dict(h, say=["other", "more"]), "") and hook_faults(dict(h, hooks=[dict(H[0], text="one two three four five six seven")]), "")
     bad = json.loads(json.dumps(ok)); bad["concept"].update(nouns=["balloon"], technique="3d-object", font="Montserrat", bg="#1a8f8f", voice="none"); bad["say"] = []
     F = concept_faults(bad, L3, ["A"]); assert sum(any(w in f for f in F) for w in ("made before", "technique", "typeface", "background", "last three reels were all")) == 5, F
     b = brief("2026-11-30", "0900", dict(pk, charts=pk["charts"]), SEED, ["A", "B"]); assert "NOT ALLOWED" in b and "balloon" in b and "sparks" in b
@@ -850,6 +865,12 @@ def demo():
     told = SEED + [{"date": "x", "slot": "x", "title": "Down 50%, up 50%, and still down 25%", "concept": {"story": "a 47% loss needs an 88% gain to get back"}}]
     assert any("told before" in f for f in concept_faults(dict(ok, concept=dict(ok["concept"], story="why a 47% loss needs an 88% gain to recover")), told, ["A", "B"]))
     assert not any("told before" in f for f in concept_faults(ok, told, ["A", "B"]))
+    assert same_as([0] * 9, [0] * 9) and not same_as([(1 << 7) - 1] + [0] * 8, [0] + [(1 << 11) - 1] * 8) and same_as([(1 << 6) - 1] + [0] * 8, [0] + [(1 << 11) - 1] * 8)
+    assert same_as([(1 << 20) - 1] + [0, 0, 0] + [(1 << 30) - 1] * 5, [0] * 9)          # (three of eight frames match: refused)
+    T = "| Scene | t0 | t1 | Words | Key anims | Moves | Components | 3D | Events | Part |\n|---|---|---|---|---|---|---|---|---|---|\n"
+    assert plan_faults(T + "| 01 | 0 | 3 | 9 | 4 | 5 | 12 | yes | 20 | x |") == [] and plan_faults("no table") and plan_faults(T + "| 02 | 0 | 3 | 9 | 1 | 1 | 12 | yes | 20 | naming the anvil |") == []
+    assert len(plan_faults(T + "| 01 | 0 | 3 | 9 | 2 | 5 | 6 | no | 2 | x |")) == 2          # (the scene's misses, and no 3D)
+    assert "TRIAL REEL" in trial_note("2026-12-11", "1600", [{"slot": "2026-12-11T1600", "title": "T", "concept": {"story": "s"}}])
     print("ok")
 
 
@@ -857,7 +878,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] == "demo": demo()
     elif a[0] == "day": sys.exit(day(a[1]))
-    elif a[0] == "make": print(make(a[1], a[2], now="--now" in a, formula=a[a.index("--formula") + 1] if "--formula" in a else None, hold="--hold" in a))
+    elif a[0] == "make": print(make(a[1], a[2], now="--now" in a, formula=a[a.index("--formula") + 1] if "--formula" in a else None, hold="--hold" in a, trial="--trial" in a))
     elif a[0] == "revise": print(revise(a[1], open(a[2], encoding="utf-8").read(), a[3], a[4], now="--now" in a, hold="--hold" in a))
     elif a[0] == "queue": print(enqueue(a[1], a[2], a[3], now="--now" in a))
     elif a[0] == "build": d = os.path.join(ROOT, "work", f"lab-{a[2]}-{a[1]}-now"); print(build(d, a[1], a[2], pack(a[1]), ledger()))          # (written and reviewed, not filmed: to look before finish)

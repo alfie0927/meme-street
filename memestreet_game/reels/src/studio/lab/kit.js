@@ -57,9 +57,11 @@ window.KIT = (() => {
     ws.forEach((w, i) => { ctx.textAlign = 'left'; ctx.lineWidth = size * .2; ctx.strokeStyle = o.stroke || '#000'; ctx.strokeText(w.text, x, 0); ctx.fillStyle = !w.said ? (o.dim || 'rgba(255,255,255,.45)') : w.hot ? (o.hot || '#ffd23f') : (o.color || '#fff'); ctx.fillText(w.text, x, 0); x += wd[i] + gap; }); ctx.restore();
   }
   // ---- the captions (the owner's guide, 2026-12-11, section 7): one small sentence-case line near the top (y about 0.17 of the
-  // height, ~44 px) on an opaque black band; words appear AS THEY ARE SPOKEN: already said grey, the newest white, the keyword
+  // height, ~44 px) on an opaque black band over a black matte (top 394 px, fading out by 518); words appear AS THEY ARE SPOKEN: already said grey, the newest white, the keyword
   // on a pale-blue pill. The band is sized for the whole group from its first word, so nothing jumps.
   function msCaptions(ctx, t, o = {}) {
+    if (o.matte !== false) { const g = ctx.createLinearGradient(0, 0, 0, 518); g.addColorStop(0, '#000'); g.addColorStop(394 / 518, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');      // (the playbook 4.6: an opaque
+      ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 518); ctx.restore(); }                                                                                      //  matte to y 0.205, clear by 0.27)
     const ws = words(t); if (!ws.length) return; const size = o.size || 44, F = `600 ${size}px Montserrat, sans-serif`, gap = size * .32, Y = o.y || 326, pad = size * .45, MAXW = 960;
     ctx.save(); ctx.font = F; ctx.textBaseline = 'middle'; const pw = size * .36, wd = ws.map(w => ctx.measureText(w.text).width + (w.hot ? pw * 2 : 0));
     let tot = wd.reduce((a, b) => a + b, 0) + gap * (ws.length - 1); const k = Math.min(1, (MAXW - pad * 2) / tot);

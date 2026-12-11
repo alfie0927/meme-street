@@ -15,7 +15,7 @@ import json, math, os, re, subprocess, sys
 FF = os.environ.get("FFMPEG", "ffmpeg")
 FREEZE = float(os.environ.get("CHECK_FREEZE", "0.8"))       # seconds with no motion that count as a still card
 STILL = float(os.environ.get("CHECK_STILL", "0.035"))       # mean luma change per frame (0-255, at 160 px wide) under which nothing moved
-LUFS = (-16.5, -12.5)                                       # (the reels are mixed at about -14.5)
+LUFS = (-15.0, -13.0)                                       # (the owner's playbook, 2026-12-11: -14 +/- 1 LUFS integrated, true peak -1.5 dBTP at most)
 
 
 def run(args, cwd=None):
@@ -101,9 +101,8 @@ def sound(mp4):
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", r); p = re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r); sil = re.findall(r"silence_start: ([\d.]+)", r)
     if not i: return ["no sound track could be measured"], [], {}
     lufs, peak = float(i[-1]), float(p[-1]) if p else 0.0; faults, warns = [], []
-    if not LUFS[0] - 3 <= lufs <= LUFS[1] + 2: faults.append(f"the sound is at {lufs} LUFS (it should be about -14.5)")
-    elif not LUFS[0] <= lufs <= LUFS[1]: warns.append(f"the sound is at {lufs} LUFS (about -14.5 is the mark)")
-    if peak > -0.3: faults.append(f"the sound clips (peak {peak} dB)")
+    if not LUFS[0] <= lufs <= LUFS[1]: faults.append(f"the sound is at {lufs} LUFS (the playbook: -14 +/- 1)")
+    if peak > -1.5: faults.append(f"the sound peaks at {peak} dBTP (the playbook: -1.5 at most)")
     for s in sil[:3]: faults.append(f"{float(s):.1f}s: a hole in the sound (silence for 1.5s or more)")
     return faults, warns, {"lufs": lufs, "peak": peak}
 

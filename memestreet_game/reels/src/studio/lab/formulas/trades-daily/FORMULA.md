@@ -36,7 +36,7 @@ real candlesticks (green and red bodies with wicks) or a clean price line, a pri
 along the bottom, faint gridlines, the price tag at the current point. The style can dress the frame around it (pixel art, a
 board game, a stage), never the chart itself into blocks or shapes nobody would read as a chart. The trade markers sit on it at
 their real day and price, with the trader's name. Smooth motion (KIT.md's scene-change rules), the guide's captions
-(`KIT.msCaptions`), narrated, one of the formula's tracks. Sound: GUIDE.md section 8 (an SFX on every visual event).
+(`KIT.msCaptions`), narrated, one of the formula's tracks. Sound: GUIDE 4.7 (an SFX on every visual event).
 
 **Title:** the winner or the story of the board first, under 60 characters. **Cover:** the chart with the markers and 2 to 4
 words that do not repeat the title. **Length:** 40 to 65 seconds. Posted ONCE, on the main channel: no Trial Reels.

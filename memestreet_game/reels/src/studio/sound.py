@@ -1,6 +1,12 @@
 """Step 6 of the studio: the sound. "Every footstep, every door, and the music under the voice."
 
   python3 sound.py <reel dir>          work/silent.mp4 (+ work/voice.wav when the reel has a narrator) -> out/reel.mp4
+  python3 sound.py demo                self-check of the cue rules (no audio)
+
+Since 2026-12-11 the owner's playbook (section 4.7) sets the numbers: music 24 dB under the voice while it speaks and 15 dB in
+the gaps; every effect at its own level under the voice's loud peaks (LEVEL); same-kind cues 0.12 s apart at least and three
+a second at most (the least important dropped); a riser into every impact ("boom"), peaking on it, and the music dropped to
+nothing for 0.6 s before it; the master at -14 LUFS with peaks under -1.5 dB.
 
 It runs where the music library and the voices are (the reel server). From reel.json it takes "music" (a track of the no-credit
 library), "events" [[t, kind(, gain)], ...] (what is HEARD when something is SEEN) and "music_db".
@@ -14,7 +20,26 @@ Nothing here can be judged by ear by the maker: check.py measures the result (lo
 import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); sys.path.insert(0, os.path.join(SRC, "explainer")); sys.path.insert(0, SRC)
 import numpy as np, soundfile as sf, sounds as SD
-SR = SD.SR; MUSIC_UNDER, DUCK, HIT_OVER, LUFS = 13.0, 7.0, 5.0, -14.5
+SR = SD.SR; MUSIC_UNDER, DUCK, HIT_OVER, LUFS = 15.0, 9.0, 5.0, -14.0
+LEVEL = {"boom": -5, "thud": -8, "crumble": -8, "whoosh": -9, "swish": -10, "buzz": -11, "rise": -12, "riser": -12, "drop": -12, "pop": -12,
+         "click": -13, "snap": -13, "coin": -14, "tick": -16}          # (the playbook's table, dB under the voice's 95th-percentile short-term peak)
+RANK = {"boom": 9, "thud": 8, "crumble": 7, "buzz": 7, "whoosh": 6, "swish": 6, "rise": 6, "riser": 6, "drop": 6, "pop": 4, "coin": 4, "click": 3, "snap": 3, "tick": 2}
+
+
+def cues(events):
+    """The playbook's cue rules -> the events to play: a riser into each impact (unless one is already there), same-kind cues
+    0.12 s apart at least, at most three starting in any one second (the least important go)."""
+    ev = sorted([list(e) for e in events if e[1] not in SD.MUTED], key=lambda e: float(e[0]))
+    for e in [e for e in ev if e[1] == "boom"]:
+        if not any(x[1] in ("rise", "riser") and 0 <= float(e[0]) - float(x[0]) < 1.2 for x in ev): ev.append([float(e[0]), "riser", 1.0, "into"])
+    ev.sort(key=lambda e: float(e[0])); keep, last = [], {}
+    for e in ev:
+        if float(e[0]) - last.get(e[1], -9) < .12: continue
+        last[e[1]] = float(e[0]); keep.append(e)
+    while True:
+        over = next((i for i in range(len(keep)) if sum(0 <= float(x[0]) - float(keep[i][0]) < 1 for x in keep) > 3), None)
+        if over is None: return keep
+        win = [x for x in keep if 0 <= float(x[0]) - float(keep[over][0]) < 1]; keep.remove(min(win, key=lambda x: RANK.get(x[1], 1)))
 rms = lambda x: float(np.sqrt((np.asarray(x, np.float64) ** 2).mean()) + 1e-9)
 
 
@@ -80,26 +105,36 @@ def mix(d):
         up, dn = np.exp(-1 / (.06 * SR)), np.exp(-1 / (.4 * SR)); g = np.empty(n); a = 0.0          # (down fast as he starts, back up slowly after)
         for i in range(n): a = on[i] + (a - on[i]) * (up if on[i] > a else dn); g[i] = a
         m *= (10 ** (-DUCK * g / 20))[:, None]
+        vref = float(np.percentile([np.abs(v[i:i + int(.4 * SR)]).max() for i in range(0, max(1, n - int(.4 * SR)), int(.1 * SR)) if np.abs(v[i:i + int(.4 * SR)]).max() > 1e-4] or [.3], 95))
     else: m *= .25 * 10 ** (float(r.get("music_db", -6.0)) / 20) / rms(m)
     hits = np.zeros((n + SR, 2), np.float32); bed = rms(m) * 2.2; used = {}          # (about the music's peaks)
     evf = os.path.join(work, "events.json")             # (a page engine writes what is heard itself: ride.js's window.__events)
-    for ev in r.get("events") or (json.load(open(evf)) if os.path.exists(evf) else []):
-        if ev[1] in SD.MUTED: continue                  # (the owner hates the whoosh and the ding, 2026-12-05)
+    E = cues(r.get("events") or (json.load(open(evf)) if os.path.exists(evf) else []))
+    for ev in E:
+        if ev[1] != "boom": continue                    # (the playbook: the music drops to nothing for 0.6 s before each impact, 50 ms fades)
+        b0, b1 = int((float(ev[0]) - .6) * SR), int(float(ev[0]) * SR); f = int(.05 * SR)
+        if b0 > f and b1 + f < n: g = np.ones(n); g[b0:b1] = 0; g[b0 - f:b0] = np.linspace(1, 0, f); g[b1:b1 + f] = np.linspace(0, 1, f); m *= g[:, None]
+    for ev in E:
         t, kind = float(ev[0]) + 1 / 30, ev[1]; used[kind] = used.get(kind, -1) + 1; rx = real(kind, used[kind])
-        x, sync = rx if rx else (synth(kind), 0.0); a = int((t - sync) * SR)                    # (a recording lands with its own hit point on the frame, not its first sample)
+        x, sync = rx if rx else (synth(kind), len(synth(kind)) / SR if kind in ("rise", "riser") else 0.0); a = int((t - sync) * SR)          # (a recording lands with its own hit point on the frame; a swell peaks on it)
         if a < 0: x, a = x[-a:], 0
         if a >= n: continue
-        x = x[: len(hits) - a]; peak = bed * 10 ** (HIT_OVER / 20) * (float(ev[2]) if len(ev) > 2 else 1.0)
-        if v is not None: peak = min(peak, float(np.percentile(np.abs(v), 99.5)) * .7)
+        x = x[: len(hits) - a]; gain = float(ev[2]) if len(ev) > 2 else 1.0
+        peak = vref * 10 ** (LEVEL.get(kind, -12) / 20) * gain if v is not None else bed * 10 ** (HIT_OVER / 20) * gain
         hits[a:a + len(x)] += (x * (peak / (np.abs(x).max() + 1e-9)))[:, None]
     y = m + hits[:n] + (v[:, None] if v is not None else 0); pre = os.path.join(work, "mix.wav"); sf.write(pre, y, SR)
     heard = re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run([M.FFMPEG, "-hide_banner", "-nostats", "-i", pre, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)
     gain = LUFS - float(heard[-1]) if heard else 0; mp4 = os.path.join(out, "reel.mp4")
-    subprocess.run([M.FFMPEG, "-v", "error", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.70:attack=1:release=40:level=false",
+    subprocess.run([M.FFMPEG, "-v", "error", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-c:v", "copy", "-af", f"volume={gain:.2f}dB,alimiter=limit=0.75:attack=1:release=40:level=false",
                     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{T:.3f}", mp4], check=True)
     os.remove(pre); print(mp4, tr["title"], f"gain {gain:+.1f} dB", "voice" if v is not None else "no voice", len(r.get("events") or (json.load(open(evf)) if os.path.exists(evf) else [])), "hits"); return mp4
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2: raise SystemExit(__doc__)
-    mix(sys.argv[1])
+    if sys.argv[1] == "demo":
+        E = cues([[1.0, "pop"], [1.05, "pop"], [1.1, "tick"], [1.2, "click"], [1.3, "whoosh"], [1.4, "tick"], [3.0, "boom"]])
+        assert [e[1] for e in E if e[0] < 2] == ["pop", "click", "whoosh"], E          # (the twin pop goes; four in a second -> the two ticks go)
+        assert any(e[1] == "riser" and e[0] == 3.0 for e in E) and len(cues([[2.5, "rise"], [3.0, "boom"]])) == 2
+        print("ok")
+    else: mix(sys.argv[1])

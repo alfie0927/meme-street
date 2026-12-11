@@ -53,7 +53,7 @@ BETWEEN = .28                                  # the pause between two breaths
 # a young American narrator like the owner's third model reel; Kokoro reads if ElevenLabs fails or EXPLAINER_TTS=kokoro.
 TTS = os.environ.get("EXPLAINER_TTS", "chatterbox")      # (the owner, 2026-12-11: "use the guide ... for voices": Chatterbox, cloned from one narrator clip; Kokoro if it fails; ElevenLabs only when EXPLAINER_TTS=eleven)
 CB_PY = os.environ.get("CBOX_PY", "/opt/chatterbox-venv/bin/python"); CB_REF = os.environ.get("CBOX_REF") or os.path.join(ROOT, "assets", "voice", "ref.wav")
-CB_WER = .2                                    # (the guide: a take the transcriber mishears by more than this is taken again, once)
+CB_TRIES = 4                                   # (the playbook, 4.8: a take that fails take_faults() is taken again with a new seed, up to 4 tries, the best kept)
 EL_VOICE = os.environ.get("EXPLAINER_EL_VOICE", "TX3LPaxmHKxFdv7VOQHJ")     # (Liam: "Energetic, Social Media Creator")
 EL_MODEL = os.environ.get("EXPLAINER_EL_MODEL", "eleven_multilingual_v2")
 EL_SET = {"stability": .45, "similarity_boost": .8, "style": .3, "use_speaker_boost": True, "speed": float(os.environ.get("EXPLAINER_EL_SPEED", "1.1"))}
@@ -450,8 +450,8 @@ def flow(a, sr, wt, own):
         return rest(" ".join(said), " ".join(w[0] for w in wt[k + 1:k + 4]), len(said), last=k + 1 < len(wt) and wt[k + 1][0] == CLOSE.split()[0] and " ".join(w[0] for w in wt[k + 1:k + 4]) == " ".join(CLOSE.split()[:3]), comma=kind[j] == "comma")
     new = [want(j) for j in range(len(Q))]
     parts, edits, pos = [], [], 0              # edits: (from, to) of the old audio taken out; silence put in is (at, at - its length)
-    def soft(x):                               # (5 ms in and out at every splice: a cut in a quiet stretch is not at a zero crossing, and it clicked, 2026-12-01)
-        x = x.copy(); k = min(len(x) // 2, int(.005 * sr))
+    def soft(x):                               # (10 ms in and out at every splice, the playbook 4.8: a cut in a quiet stretch is not at a zero crossing, and it clicked, 2026-12-01)
+        x = x.copy(); k = min(len(x) // 2, int(.01 * sr))
         if k > 1: r = np.linspace(0, 1, k, dtype=x.dtype); x[:k] *= r; x[-k:] *= r[::-1]
         return x
     for q, n in zip(Q, new):
@@ -512,12 +512,30 @@ def wer(said, heard):
     return 1 - difflib.SequenceMatcher(None, a, b).ratio() if a else 0.0
 
 
+def take_faults(said, heard, dur):
+    """The playbook's take check (4.8 step 6) -> how many ways a take fails (0 = good): word errors over max(1, 8% of the words)
+    (a near-spelling with similarity 0.6 or more is not an error), first word later than 0.5 s, over 0.7 s after the last word,
+    a gap between words over 0.6 s, a pace outside 1.6 to 5.2 words a second (4 words or more)."""
+    norm = lambda t: re.findall(r"[a-z']+", say_numbers(t).lower().replace("-", " "))
+    a, b = norm(said), norm(" ".join(w for w, _, _ in heard)); m = difflib.SequenceMatcher(None, a, b, autojunk=False); err = 0
+    for op, i0, i1, j0, j1 in m.get_opcodes():
+        if op == "equal": continue
+        x, y = a[i0:i1], b[j0:j1]
+        err += max(len(x), len(y)) - (sum(difflib.SequenceMatcher(None, p, q).ratio() >= .6 for p, q in zip(x, y)) if len(x) == len(y) else 0)
+    F = err - max(1, int(.08 * len(a)))
+    F = max(F, 0) + (not heard or heard[0][1] > .5) + (bool(heard) and dur - heard[-1][2] > .7)
+    F += any(q[1] - p[2] > .6 for p, q in zip(heard, heard[1:]))
+    if len(a) >= 4 and heard: sp = len(a) / max(heard[-1][2] - heard[0][1], .1); F += not 1.6 <= sp <= 5.2
+    return F
+
+
 def cbox(texts, work, seed=0):
     """Chatterbox reads each text (src/explainer/cbox.py in its own Python, cached by text) -> [(samples, sr)]."""
     import soundfile as sf
     job = {"ref": CB_REF, "cache": os.path.join(ROOT, "state", "voice_cache"), "items": [{"text": t, "out": os.path.join(work, f"cb{seed}-{k}.wav"), "seed": seed} for k, t in enumerate(texts)]}
     jf = os.path.join(work, "cbox.json"); json.dump(job, open(jf, "w"))
-    r = subprocess.run([CB_PY, os.path.join(HERE, "cbox.py"), jf], capture_output=True, text=True, timeout=7200)
+    lock = ["flock", "/tmp/chatterbox.lock"] if shutil.which("flock") else []          # (the playbook, 1.4: one Chatterbox a machine; two ran the server out of memory)
+    r = subprocess.run(lock + [CB_PY, os.path.join(HERE, "cbox.py"), jf], capture_output=True, text=True, timeout=7200)
     if r.returncode: raise RuntimeError(r.stderr[-300:])
     return [sf.read(it["out"], dtype="float32") for it in job["items"]]
 
@@ -551,12 +569,15 @@ def voice(spec, work, story=None):
         if a is None: a, sr = K.create(" ".join(out[i] for i in idx), voice=VOICE, speed=SPEED, lang="en-us")
         a = trim(np.asarray(a, np.float32), sr)
         tmp = os.path.join(work, "breath.wav"); sf.write(tmp, a, sr); heard = asr(tmp); os.remove(tmp)
-        if cb and wer(" ".join(S[i] for i in idx), " ".join(w for w, _, _ in heard)) > CB_WER:          # (the guide: retake a take the transcriber mishears)
+        said = " ".join(S[i] for i in idx); bad = take_faults(said, heard, len(a) / sr) if cb else 0
+        for tr in range(1, CB_TRIES if bad else 0):          # (the playbook: retake with a new seed, up to 4 tries, keep the best)
             try:
-                a2, sr2 = cbox([say_numbers(" ".join(out[i] for i in idx))], work, seed=bi + 1)[0]; a2 = trim(np.asarray(a2, np.float32), sr2)
-                sf.write(tmp, a2, sr2); h2 = asr(tmp); os.remove(tmp)
-                if wer(" ".join(S[i] for i in idx), " ".join(w for w, _, _ in h2)) < wer(" ".join(S[i] for i in idx), " ".join(w for w, _, _ in heard)): a, sr, heard = a2, sr2, h2
-            except Exception as e: say("the retake failed:", str(e)[-120:])
+                a2, sr2 = cbox([say_numbers(" ".join(out[i] for i in idx))], work, seed=100 * tr + bi)[0]; a2 = trim(np.asarray(a2, np.float32), sr2)
+                sf.write(tmp, a2, sr2); h2 = asr(tmp); os.remove(tmp); b2 = take_faults(said, h2, len(a2) / sr2)
+                if b2 < bad: a, sr, heard, bad = a2, sr2, h2, b2
+                if not bad: break
+            except Exception as e: say("the retake failed:", str(e)[-120:]); break
+        if bad: say(f"WARNING: breath {bi + 1}'s best take still fails the take check ({bad}): reword it")
         if not heard: raise SystemExit("not made: the voice could not be timed (the transcriber gave no words)")
         wt = align(estimate([(0, 0.0, len(a) / sr, " ".join(S[i] for i in idx))]), heard)
         b, spans, rests, f = flow(a, sr, wt, [i for i in idx for _ in S[i].split()]); H = []
@@ -1101,6 +1122,11 @@ DEMO_STORY = {"day": "Today's", "stock": {"ticker": "GPRO", "name": "GoPro", "st
 def demo():
     assert say_numbers("53,726 dollars in 1.5 years") == "fifty-three thousand seven hundred twenty-six dollars in one point five years" and n2w(1250000) == "one million two hundred fifty thousand"
     assert wer("It lost 46 percent.", "it lost forty six percent") == 0 and wer("a b c d", "x y z w") == 1
+    hw = lambda t, step=.35: [(w, .1 + k * step, .1 + k * step + .3) for k, w in enumerate(t.split())]
+    assert take_faults("It lost 46 percent today.", hw("it lost forty six percent today"), 2.4) == 0
+    assert take_faults("It lost 46 percent today.", hw("it lust forty six percent today"), 2.4) == 0          # (a near-spelling is not an error)
+    assert take_faults("It lost all of it on the first day.", hw("it won some of them on a last way"), 3.4) > 0
+    assert take_faults("It lost 46 percent today.", hw("it lost forty six percent today", 1.0), 7) > 0          # (gaps over 0.6 s)
     global CAP_WORDS, CAP_MIN; keep = (CAP_WORDS, CAP_MIN); CAP_WORDS, CAP_MIN = 3, .5      # (the caption checks below were written for these)
     js = open(os.path.join(HERE, "story3d.js"), encoding="utf-8").read(); flat = open(os.path.join(HERE, "story.js"), encoding="utf-8").read()
     for k in KINDS: assert re.search(rf"\n  (async )?{k}\(it\) ", js), k                # (the writer's lists and the renderer's agree)

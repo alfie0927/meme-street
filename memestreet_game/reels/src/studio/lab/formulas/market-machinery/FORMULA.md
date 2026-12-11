@@ -32,7 +32,7 @@ It ends on the game: on Meme Street you can watch this happen on a real chart wi
 Every reel looks unlike every earlier one: another device, technique, colour world, typeface (the bans in the brief apply).
 Premium and calm: objects built like product shots, soft studio light, the camera gliding and pushing in to magnify the
 inside of the machine. What stays: smooth motion (the scene-change rules in KIT.md), the guide's captions
-(`KIT.msCaptions`), narrated, the real price line when a chart is shown, and the loop ending (GUIDE.md). No host. Sound: GUIDE.md section 8 (an SFX on every visual event, a quiet music bed from the formula's tracks).
+(`KIT.msCaptions`), narrated, the real price line when a chart is shown, and the loop ending (GUIDE.md). No host. Sound: GUIDE 4.7 (an SFX on every visual event, a quiet music bed from the formula's tracks).
 
 **Title:** the subject first, then the hook, under 60 characters ("Gamma squeeze: why shorts end up buying"). **Cover:** one
 striking object and 2 to 4 words that do not repeat the title.

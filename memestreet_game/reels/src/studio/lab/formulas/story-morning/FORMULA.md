@@ -47,7 +47,7 @@ Use time words that carry the viewer along ("by March", "three weeks later", "th
 
 ## The script
 
-1. **The opening (0 to 3 s):** the hook (see "hooks" in KIT.md: five different openings, each true), spoken over a scene that
+1. **The opening (0 to 3 s):** the hook (see "hooks" in KIT.md: one opening, true), spoken over a scene that
    is already moving. The best openings start inside the conflict ("In March, Target's own customers stopped coming in.").
 2. **The reveal** within 8 seconds: "Yesterday's mystery chart on Meme Street was <name>", and what the company does.
 3. **The plot, scene by scene:** who, what they wanted, what stood in the way, in date order, and why each beat moved the price.
@@ -72,10 +72,10 @@ words that do not repeat the title.
 - **Numbers:** big monospace counters that roll, gauges, 3D bars rising, a value under each cell.
 - **No host.** (the owner, 2026-11-30: "i dont like the guy being there... get rid of him".) A simple figure only where a person
   carries the moment of the story; the objects and scenes ARE the picture: they fill the frame down to the captions at about y 1480.
-- **Captions:** the guide's (GUIDE.md section 7), drawn with `KIT.msCaptions(ctx, t)` on top of everything, in the band at y 260 to 400 where nothing else sits.
+- **Captions:** the guide's (GUIDE 4.6), drawn with `KIT.msCaptions(ctx, t)` on top of everything, in the band at y 260 to 400 where nothing else sits.
 - **Camera:** slow, smooth, continuous: push-ins, gentle orbits, a slide from one object to the next. Never a shake.
 - **Rhythm:** a new picture or a new step every 2 to 3 seconds; something in the picture changes with every line.
-- **Sound:** GUIDE.md section 8: an SFX on every visual event, a quiet music bed from the formula's tracks.
+- **Sound:** GUIDE 4.7: an SFX on every visual event, a quiet music bed from the formula's tracks.
 
 ## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic ... they want to understand more complex things. that's what will get views and get people coming back")
 

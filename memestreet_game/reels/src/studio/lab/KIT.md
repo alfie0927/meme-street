@@ -36,7 +36,8 @@ The page is not played. A robot asks it for one frame at a time, in any order, f
 | `KIT.texture(w, h, (ctx, w, h) => {...})` | a canvas texture for three.js (redrawn when the fonts arrive) |
 | `KIT.fonts('Anton', ...)` | a promise: those fonts are loaded |
 | `KIT.text(ctx, string, x, y, size, fill, {max, stroke, thick, rot, scale, alpha, align, font, weight})` | bold outlined words, shrunk to `max` px wide (980) |
-| `KIT.captions(ctx, t, {y, size, font, color, hot, dim})` | a narrated reel's captions: the words of now, each lighting as it is said. A narrated reel MUST show them (or draw its own from `KIT.words(t)` -> `[{text, said, hot}]`) |
+| `KIT.msCaptions(ctx, t)` | a narrated reel's captions, the playbook's style (GUIDE 4.6): one small sentence-case line at y 326 on a black band over a black top matte, words appearing as they are said, the keyword on a pale-blue pill. A narrated reel MUST call it, last, every frame |
+| `KIT.words(t)` | `[{text, said, hot}]`: the words of now (to time things to the voice) |
 | `KIT.sound(t, kind, gain?)` | call at SET-UP, once per sound: "at second t this is heard". See Sound |
 | `KIT.cover()` | true while the thumbnail is being drawn |
 | `KIT.SAFE` | `{top: 250, bottom: 1480, left: 60, right: 1020}` |
@@ -86,7 +87,8 @@ The robot checks every one of these:
 - Words: 1 to 5 at a time, at least 64 px tall (90+ for the hook), high contrast, an outline or a plate behind them when the
   picture is busy. A word is on screen at least 0.6 s. NOTHING OVERLAPS, ever: words never sit on other words, on the
   subject's face or on a number; keep one band for words and stay out of it with everything else. The caption band
-  (KIT.msCaptions) owns y 270..385 whenever a caption shows: start titles and labels at y 400 or lower, or the check fails it.
+  (KIT.msCaptions) owns y 270..385 whenever a caption shows, and it draws a black matte over the top of the frame (opaque to y 394, clear by
+  518): start titles, labels and the subject's top at y 520 or lower, or the check fails it (GUIDE 4.6).
 - 3D: light it (a key light with soft shadows + sky fill), give the floor and the background colour or pattern (no black void
   unless the reel is about the dark), build objects from enough parts that a stranger names them at a glance. About 300 meshes
   at most and one 2048 shadow map: the film robot has no graphics card.
@@ -112,14 +114,9 @@ changes with every sentence. Numbers are written as figures in the text ($318,65
  "say": [] for a silent reel, or the narrator's sentences,
  "T": seconds (silent reels only), "music": a track from the brief's list, "cover_t": the second whose picture is the cover,
  "caption": the post's text, 2 to 4 short lines (the hook; what it was; the dates),
- "hooks": (narrated reels) FIVE openings, each {"say": the first sentence, "text": the words on frame 0 (6 words at most),
-          "caption": the caption's first line}. hooks[0] is this reel's own (say[0] word for word, props.hook_text = its text) AND the one
-          you predict will perform best: it is posted on the main channel; give each hook a "why" (one line: why it
-          should stop a stranger). The other four are posted as Trial Reels with only the opening changed (the owner, 2026-12-05: "post each reel 5 times,
-          each one having a different hook"). Make each from a different idea: a contrast with what the viewer believes, the
-          viewer's own loss, someone with a stake and a clock, a question left open, a dare. Same topic, all true, all lead into
-          say[1]. The page draws the frame-0 words from R.hook_text, and ONLY during the first sentence (until R.cuts[1]): from
-          then on the picture must not depend on the hook, because each opening is filmed to R.cuts[1] and joined there.
+ "hooks": (narrated reels) [{"say": the first sentence (say[0] word for word), "text": the words on frame 0 (6 words at most),
+          "caption": the caption's first line, "why": one line on why it stops a stranger}]: ONE opening, the reel's own. The slot's
+          Trial Reel is a separate reel made later from its own brief (the owner, 2026-12-11; GUIDE 6.7: never a variant).
  "props": {anything else the page wants in R}}
 ```
 `scene.js` (and `index.html` if you need HTML or CSS of your own; keep its script tags).
