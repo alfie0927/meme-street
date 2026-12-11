@@ -13,4 +13,5 @@ mkdir -p logs queue queue-originals
 exec 8>queue/.auto.lock; flock 8                     # (one reel at a time)
 [ -n "$(find state/reel_ledger.json -mmin -1440 2>/dev/null)" ] || python3 src/learn.py >> logs/learn.log 2>&1 || true   # (once a day: Instagram's numbers per reel; never stops a reel)
 [ -n "$(find state/demand.json -mmin -8640 2>/dev/null)" ] || python3 src/studio/demand.py >> logs/demand.log 2>&1 || true   # (once a week: the most watched market Shorts, the brief's proven topics)
+find work -mindepth 2 -type f -mtime +2 \( -name "*.png" -o -name "*.jpg" -o -name "*.wav" -o -name "*.mp4" -o -name "*.mp3" -o -name "*.webm" \) -delete 2>/dev/null || true   # (2026-12-11: the disk filled up; a posted reel's frames and sounds are not needed after two days)
 python3 src/studio/lab.py day "$(date -u +%F)" >> logs/lab.log 2>&1
