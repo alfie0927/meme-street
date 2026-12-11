@@ -61,8 +61,7 @@ words that do not repeat the title.
 
 ## The look
 
-- **Stage:** near-black (#0b0b0d to #121216) with a faint vignette; whole sections may switch to a clean white stage (#f4f4f6)
-  for contrast. The background is never busy.
+- **Stage:** pure black with a faint vignette (GUIDE.md: stay dark; never a white stage). The background is never busy.
 - **Objects:** premium 3D, like a product shot: real proportions, bevelled edges, soft studio light (a key light, a rim light,
   a faint floor reflection), believable materials (brushed metal, glass, matte plastic, paper). One subject at a time, centred,
   filling the middle of the frame.

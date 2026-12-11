@@ -361,9 +361,10 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "## What a good one does\n"
             "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
             "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
-            "- It ends by sending them to play: \"memestreet.net\" on screen, large, for the last 2 seconds or more, with \"LINK IN BIO\" under it, and the voice's last line says today's chart is live, link in bio (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04).\n"
-            "- Polish: lighting, depth, colour, small secondary motion, sounds on every event. It should look made by a studio, not a template.\n\n"
-            "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files). Then write `reel.json` and `scene.js` "
+            "- It ends by sending them to play: the voice says today's chart is live, link in bio, with \"memestreet.net\" and \"LINK IN BIO\" in the caption band for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
+            "- Polish: lighting, depth, colour, small secondary motion, a soft tick, click or thud on the events that matter. It should look made by a studio, not a template.\n\n"
+            "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files), then GUIDE.md (the owner's reel-making method: beat sheet, density, clarity, the loop; its overrides at the top win). "
+            "Write the beat sheet and the scene plan with its density table into `plan.md` before any code. Then write `reel.json` and `scene.js` "
             "(and edit `index.html` only if you need HTML or CSS of your own). You cannot run anything: when you stop, the robot films stills and shows them to you, with its checks.\n")
 
 
@@ -382,7 +383,7 @@ def tracks():
 
 def setup(d, date, slot, pk, L, attempt=0, formula=None):
     page = os.path.join(d, "page"); shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(page, "vendor"))
-    shutil.copytree(os.path.join(LAB, "fonts"), os.path.join(page, "fonts")); shutil.copy(os.path.join(LAB, "kit.js"), page); shutil.copy(os.path.join(LAB, "KIT.md"), page)
+    shutil.copytree(os.path.join(LAB, "fonts"), os.path.join(page, "fonts")); shutil.copy(os.path.join(LAB, "kit.js"), page); shutil.copy(os.path.join(LAB, "KIT.md"), page); shutil.copy(os.path.join(LAB, "GUIDE.md"), page)
     shutil.copy(os.path.join(SRC, "oneshot", "vendor", "three.min.js"), os.path.join(page, "vendor")); shutil.copy(os.path.join(HERE, "engines", "hf", "lib", "gsap.min.js"), os.path.join(page, "vendor"))
     faces = "\n".join(f"@font-face{{font-family:'{f}';src:url('fonts/{f}.ttf');font-weight:{RANGES.get(f, 'normal')}}}" for f in FONTS)
     open(os.path.join(page, "index.html"), "w", encoding="utf-8").write(
@@ -672,6 +673,10 @@ def film_faults(mp4):
             if j - i >= 2: out.append(f"THE PICTURE DIPS TOWARD BLACK at {i / 30:.2f}s to {j / 30:.2f}s: cross-fade straight from one scene to the next, never through black")
             i = j
         i += 1
+    bright = [k for k in range(n) if L[k] > .35 * 255 or (Fr[k] > 235).mean() > .08]          # (the owner's guide, 2026-12-11: stay dark in every frame)
+    if bright: out.append(f"TOO BRIGHT at {bright[0] / 30:.2f}s ({len(bright)} frames): mean brightness 0.35 at most and 8% near-white pixels at most in every frame (no white stage, no white flash)")
+    loop = float(np.abs(Fr[-1, 44:] - Fr[0, 44:]).mean())          # (and the loop: the last frame returns to frame 0, below the caption band)
+    if loop > 14: out.append(f"THE LOOP DOES NOT CLOSE: the last frame differs from frame 0 by {loop:.0f} (at most 14): end on exactly the opening camera pose and object state")
     fl = [k for k in range(1, n - 1) if D[k - 1] > 5 and D[k] > 5 and np.abs(Fr[k + 1] - Fr[k - 1]).mean() < .3 * min(D[k - 1], D[k])]
     if fl: out.append("A FRAME FLASHES at " + ", ".join(f"{k / 30:.2f}s" for k in fl[:5]) + ": one frame unlike both of its neighbours (a thing drawn for a single frame, a state that resets)")
     return out[:5]
