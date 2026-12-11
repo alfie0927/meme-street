@@ -33,7 +33,7 @@ import asyncio, colorsys, datetime, json, os, random, re, shutil, subprocess, sy
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.dirname(HERE); ROOT = os.path.dirname(SRC); EXPL = os.path.join(SRC, "explainer"); LAB = os.path.join(HERE, "lab")
 sys.path.insert(0, HERE); sys.path.insert(0, EXPL); sys.path.insert(0, SRC)
 import studio as ST
-BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "sonnet"); LOOKS = int(os.environ.get("LAB_LOOKS", "2"))
+BASE = 100000; LEDGER = os.path.join(ROOT, "state", "lab_ledger.json"); MODEL = os.environ.get("LAB_MODEL", "sonnet"); LOOKS = int(os.environ.get("LAB_LOOKS", "3"))
 FORMULAS = {"0900": "story-morning", "1600": "market-machinery", "2330": "trades-daily"}      # (2026-12-06, the owner: "the daily reel should show all peoples trades and where they traded and who won"; the story moves to 9am, about the day before)
 #      # (before: 0900 under-the-hood, 2330 story-daily)      # (2026-12-05, the owner: the 16:00 promotes the game, "unique each time"; the daily "should go through the whole story with several stops")
 #      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
