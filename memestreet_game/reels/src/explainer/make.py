@@ -535,7 +535,7 @@ def cbox(texts, work, seed=0):
     job = {"ref": CB_REF, "cache": os.path.join(ROOT, "state", "voice_cache"), "items": [{"text": t, "out": os.path.join(work, f"cb{seed}-{k}.wav"), "seed": seed} for k, t in enumerate(texts)]}
     jf = os.path.join(work, "cbox.json"); json.dump(job, open(jf, "w"))
     lock = ["flock", "/tmp/chatterbox.lock"] if shutil.which("flock") else []          # (the playbook, 1.4: one Chatterbox a machine; two ran the server out of memory)
-    r = subprocess.run(lock + [CB_PY, os.path.join(HERE, "cbox.py"), jf], capture_output=True, text=True, timeout=7200)
+    r = subprocess.run(lock + [CB_PY, os.path.join(HERE, "cbox.py"), jf], capture_output=True, text=True, timeout=1800)   # (2026-12-11: a 2-hour hang on three breaths; a take is minutes)
     if r.returncode: raise RuntimeError(r.stderr[-300:])
     return [sf.read(it["out"], dtype="float32") for it in job["items"]]
 

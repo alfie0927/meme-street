@@ -15,6 +15,7 @@ def key(text, ref, seed):
 
 
 def main(jobs):
+    import time; T0 = time.time()
     J = json.load(open(jobs, encoding="utf-8")); os.makedirs(J["cache"], exist_ok=True)
     todo = [it for it in J["items"] if not os.path.exists(os.path.join(J["cache"], key(it["text"], J["ref"], it.get("seed", 0))))]
     if todo:
@@ -22,10 +23,13 @@ def main(jobs):
         from chatterbox.tts import ChatterboxTTS
         torch.set_num_threads(os.cpu_count() or 2)
         m = ChatterboxTTS.from_pretrained(device="cpu")
+        import time
+        print(f"model loaded in {time.time() - T0:.0f}s", file=sys.stderr, flush=True)
         for it in todo:
-            torch.manual_seed(int(it.get("seed", 0)))
+            t1 = time.time(); torch.manual_seed(int(it.get("seed", 0)))
             wav = m.generate(it["text"], audio_prompt_path=J["ref"], exaggeration=EXAG, cfg_weight=CFG)
             torchaudio.save(os.path.join(J["cache"], key(it["text"], J["ref"], it.get("seed", 0))), wav, m.sr)
+            print(f"{len(it['text'].split())} words in {time.time() - t1:.0f}s", file=sys.stderr, flush=True)
     import shutil
     for it in J["items"]: shutil.copy(os.path.join(J["cache"], key(it["text"], J["ref"], it.get("seed", 0))), it["out"])
 
