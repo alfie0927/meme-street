@@ -3,7 +3,7 @@
 **2026-11-19: the site is the Daily only (see context.md). Items 4 to 13 below are retired with the pages they were for; do not rebuild them. Live backlog:**
 
 A. **Owner: Search Console and Bing Webmaster Tools** for memestreet.net (item 1 below) is still the first unlock.
-B. **Daily Chart queries** ("daily stock chart game", "stock wordle", "guess the stock chart"): the home page owns them. Needs a keyword map rebuild (Monthly, due 2026-12-07) and a look at Ticker League / Financhle / Read the Tape pages.
+B. (keyword map rebuilt 2026-12-13, see keyword-map.csv; next rebuild 2027-01-12) **Daily Chart queries** ("daily stock chart game", "stock wordle", "guess the stock chart"): the home page owns them. Needs a keyword map rebuild (Monthly, due 2026-12-07) and a look at Ticker League / Financhle / Read the Tape pages.
 C. **Share pages**: `?vs=` challenge links have their own og:title only; an og:image of the result would help social clicks (needs `game/pages.py`, allowed).
 D. **Routine prompt is stale**: it still describes a learn-to-trade game with signup and a 1,000 MB start. Owner to rewrite the inputs (product, conversion = a played Daily / returning player, competitors).
 
@@ -29,3 +29,5 @@ Ordered by expected signups per hour of work. Each item: query → page → chan
     Serve it through `page_as("/", ...)` in `game/pages.py` (title like "Meme Street: a free stock market game with play money"). Needs a check that tests/test_guest.py and the home tests still pass. Next daily run.~~ done 2026-11-09.
 12. **More tools near the calculator:** ~~risk/reward ratio calculator~~ done 2026-11-10 (`/tools/risk-reward-calculator`); ~~stop-loss calculator~~ done 2026-11-11 (`/tools/stop-loss-calculator`); ~~drawdown-recovery calculator~~ done 2026-11-13 (`/tools/drawdown-recovery-calculator`, formula and table from the *Drawdown maths* lesson). ~~expectancy calculator~~ done 2026-11-15 (`/tools/expectancy-calculator`, formula from the *Win rate, payoff and expectancy* lesson). ~~compound growth / rule of 72 calculator~~ done 2026-11-17 (`/tools/compound-growth-calculator`, rule of 72 from *The basics first* lesson). ~~trading fees / break-even calculator~~ done 2026-11-18 (`/tools/trading-fees-calculator`, round-trip cost and break-even move from the *Slippage, gaps through stops, and fees* lesson). Next tool only if a lesson has a sourced formula for it.
 13. ~~`/about` course size~~ done 2026-11-12: now "100+ free lessons in 20 tracks".
+
+14. **Alternative pages** ("ticker league alternative", "financhle alternative", "read the tape alternative"): the site is one page, so no URL exists. Needs an owner decision to allow a second indexable page; facts must be fetched from each site first (see seo/competitors/daily-chart-games-2026-12-13.md).
