@@ -703,6 +703,9 @@ def film_faults(mp4, events=()):
     Z = (P - P.mean((1, 2), keepdims=True)) / (P.std((1, 2), keepdims=True) + 1); M = np.abs(np.diff(Z, axis=0)).mean((1, 2))
     win = [float(M[k:k + 15].mean()) for k in range(0, len(M) - 14, 15)]; hit = {int(float(e[0]) * 2) for e in events if len(e) > 1 and e[1] == "boom"}
     frozen = [k / 2 for k, x in enumerate(win) if x < .0055 and k < len(win) - 3]          # (the last second and a half may hold on the loop frame)
+    # (the owner, 2026-12-14, on a 4pm stopped for a still opening: "it looks fine". A still stretch in the first 3 s is a note, not a block)
+    if [x for x in frozen if x < 3]: say(f"note: the opening is still at {', '.join(f'{x:.1f}s' for x in frozen if x < 3)} (not blocking)")
+    frozen = [x for x in frozen if x >= 3]
     if frozen: out.append(f"THE PICTURE FREEZES at {', '.join(f'{x:.1f}s' for x in frozen[:4])}: something must move in every half second (a part working, a slow push, a glide), never a held still")
     wild = [k / 2 for k, x in enumerate(win) if x > .7 and not hit & {k - 1, k, k + 1}]
     run_ = max((len(g) for g in "".join("1" if x > .15 and not hit & {k - 1, k, k + 1} else "0" for k, x in enumerate(win)).split("0")), default=0)
