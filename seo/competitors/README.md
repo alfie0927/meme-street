@@ -1,0 +1,2 @@
+# Competitor snapshots
+2026-12-14: tickerleague.com/sitemap.xml lists only /lander. financhle.com has a sitemap index (static, companies, etfs, crypto, articles; lastmod 2026-12-14); its static list includes /daily-financhle plus data pages (index weights, insider trades, options flow). readthetape.com did not answer from the sandbox. Older snapshots (*.txt) belong to the retired learn-to-trade positioning.
