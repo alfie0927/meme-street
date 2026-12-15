@@ -483,7 +483,8 @@ def look(d, pk):
     try: a, r = compose(d, pk)
     except Exception as e: return rep, [f"reel.json could not be read: {str(e)[:200]}"]
     if not os.path.exists(os.path.join(page, "scene.js")): return rep, ["there is no scene.js"]
-    F += concept_faults(a, [e for e in ledger() if e.get("dir") != d], tracks(), formula=bool(json.load(open(os.path.join(d, "lab.json"))).get("formula")))
+    day = json.load(open(os.path.join(d, "lab.json"))).get("date") or "9999"          # (a reel finished days late is compared with the reels before it, not after: 2026-12-15)
+    F += concept_faults(a, [e for e in ledger() if e.get("dir") != d and str(e.get("date") or "") <= day], tracks(), formula=bool(json.load(open(os.path.join(d, "lab.json"))).get("formula")))
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
     F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []) + [str(h.get(x) or "") for h in a.get("hooks") or [] if isinstance(h, dict) for x in ("say", "text", "caption")], code, pk)
     F += hook_faults(a, code)
