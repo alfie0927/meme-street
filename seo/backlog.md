@@ -3,9 +3,11 @@
 **2026-11-19: the site is the Daily only (see context.md). Items 4 to 13 below are retired with the pages they were for; do not rebuild them. Live backlog:**
 
 A. **Owner: Search Console and Bing Webmaster Tools** for memestreet.net (item 1 below) is still the first unlock.
-B. **Daily Chart queries** ("daily stock chart game", "stock wordle", "guess the stock chart"): the home page owns them. Needs a keyword map rebuild (Monthly, due 2026-12-07) and a look at Ticker League / Financhle / Read the Tape pages.
+B. (keyword map rebuilt 2026-12-19, Daily-only; see seo/keyword-map.csv) **Daily Chart queries** ("daily stock chart game", "stock wordle", "guess the stock chart"): the home page owns them. Needs a keyword map rebuild (Monthly, due 2026-12-07) and a look at Ticker League / Financhle / Read the Tape pages.
 C. **Share pages**: `?vs=` challenge links have their own og:title only; an og:image of the result would help social clicks (needs `game/pages.py`, allowed).
 D. **Routine prompt is stale**: it still describes a learn-to-trade game with signup and a 1,000 MB start. Owner to rewrite the inputs (product, conversion = a played Daily / returning player, competitors).
+
+E. **Idea, needs the owner's call:** Read the Tape publishes a recap page per day (readthetape.cc/recap/YYYY-MM-DD), a pattern that can catch "daily stock chart answers" searches. A Daily recap page would need a new route and revealing past answers; `game/pages.py` is on the ship list, but the owner decides whether past charts may be public (the archive is an account feature).
 
 Ordered by expected signups per hour of work. Each item: query → page → change.
 
