@@ -24,13 +24,13 @@ GAME_TITLE = "Meme Street: The Daily Trading Game"   # (the owner's words, 2026-
 GAME_TEXT = ("One real stock chart a day, the same for everyone. Two minutes to buy, sell or short as it prints, then its "
              "name is revealed. No account needed: keep a streak, share your result, beat your friends. Like Wordle, for stocks.")
 # What the page shows before its script runs (a crawler, a slow phone): the same words the game opens with.
-GAME_SHOWN = ('<main id="main"><div class="hero"><h1 class="tag">One real stock.<br>Two minutes.<br>Guess it. Beat it.</h1>'
+GAME_SHOWN = ('<main id="main"><div class="hd"><h1>One real stock.<br>Two minutes.<br>Guess it. Beat it.</h1>'
               '<p>A new chart from a real US stock every day, the same for everyone. Candles print one a second for two '
               'minutes. Buy, sell or short, then find out the stock, your rank and how everyone did. No account needed.</p>'
               '<noscript><p>Turn on JavaScript to play.</p></noscript></div></main>')
 KEEP = {"/", "/daily", "/embed/daily", "/play", "/yt", "/ig", "/admin", "/privacy", "/terms", "/robots.txt", "/sitemap.xml",
         "/manifest.json", "/favicon.ico", "/llms.txt", "/ws", "/gateway/health"}   # (what memestreet.net still serves)
-BRAND_FILES = {"jetbrains-mono.woff2", "memestreet_logo_peaks.png", "memestreet_header_peaks.png", "favicon.ico", "icon-48.png", "icon-192.png",
+BRAND_FILES = {"archivo.woff2", "jetbrains-mono.woff2", "memestreet_logo_peaks.png", "memestreet_header_peaks.png", "favicon.ico", "icon-48.png", "icon-192.png",
                "icon-512.png", "apple-touch-icon.png"}   # (the small icons: browser tabs, phones and search results)
 DAILY_TEXT = ("A daily stock market game, no account needed: one new chart a day, the same for everyone. Two minutes to buy, sell and "
               "short as the candles print, then see how your return ranks against every other player. Like Wordle, "
@@ -63,7 +63,7 @@ VS = re.compile(r"([\w. -]{0,16})~(-?[0-9]{1,7})~([0-9]{1,6})")   # a challenge 
 INDEXNOW_KEY = "9174e4823a4a87abdea3109b5df145c4"   # (not a secret: Bing reads it back from /<key>.txt to see that tools/indexnow.py speaks for this site)
 MANIFEST = json.dumps({   # (an installable web app: roadmap U1; ?ref=app shows an installed copy's visits in the visit log)
     "name": "Meme Street Daily", "short_name": "Meme Street", "description": GAME_TEXT if DAILY_ONLY else HOME_TEXT,
-    "start_url": "/?ref=app", "scope": "/", "display": "standalone", "background_color": "#0b1117", "theme_color": "#0b1117", "categories": ["games", "education", "finance"],
+    "start_url": "/?ref=app", "scope": "/", "display": "standalone", "background_color": "#151c4a", "theme_color": "#151c4a", "categories": ["games", "education", "finance"],
     "icons": [{"src": f"/brand/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]})
 
 

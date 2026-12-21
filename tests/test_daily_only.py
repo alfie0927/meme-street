@@ -231,6 +231,25 @@ class StreakTests(unittest.TestCase):
         self.assertIn("error", e.daily_past(p, first["number"] + 1))          # (today's stock is never in the archive)
         self.assertIn("error", e.daily_past(p, "x"))
 
+    def test_the_front_page_shows_past_stocks_and_never_todays(self):
+        e = self.e
+        v = V(7)
+        first = e.daily_view(v)
+        self.assertEqual(first["tape"], [])
+        self.assertNotIn("yesterday", first)                                # (nothing before the first day)
+        gone = e._dchart()["chart"]["real"]["ticker"]
+        play(e, V(8))
+        e.now += daily.DAY_SECONDS
+        now = e.daily_view(v)
+        today = e._dchart()["chart"]
+        self.assertEqual([x["ticker"] for x in now["tape"]], [gone])
+        self.assertEqual(now["yesterday"]["real"]["ticker"], gone)
+        self.assertEqual(now["yesterday"]["day"], now["day"] - 1)
+        self.assertNotEqual(now["yesterday"]["candles"], today["candles"])
+        self.assertNotIn(today["real"]["name"], json.dumps(now))
+        e.daily_start(v)
+        self.assertNotIn("yesterday", e.daily_view(v))                      # (not sent again once today's game is on)
+
     def test_the_admin_numbers_for_the_dashboard(self):
         e = self.e
         a, v = join(e, "member"), V(5)

@@ -714,6 +714,10 @@ class DailyMixin:
                "next": (d["day"] + 1) * DAY_SECONDS, "remind": bool(getattr(p, "remind", False)), "real": bool(d["chart"].get("real")),
                "people": sum(1 for x in board if not x.get("house")), "house": sum(1 for x in board if x.get("house")),
                "tomorrow": self._daily_tomorrow(d)}
+        old = [a for a in d.get("arch", []) if a["day"] < d["day"]]        # (the tape and the front page's chart, 2026-12-21: past days only)
+        out["tape"] = [{"number": a["number"], "ticker": a["real"]["ticker"], "name": a["real"]["name"], "hold": a["hold"]} for a in old[:14]]
+        if old and play is None:
+            out["yesterday"] = self._daily_replayed(old[0])
         if play is not None:
             out["game"] = self._daily_state(play)
         if not out["visitor"] and not out["guest"]:                         # (the account panel: who is signed in)
@@ -828,14 +832,18 @@ class DailyMixin:
         except (TypeError, ValueError):
             return {"error": "No such day"}
         a = next((a for a in d.get("arch", []) if a["number"] == number and a["day"] < d["day"]), None)
-        bank, r = real_bank(), (a or {}).get("real", {})
+        return (a and self._daily_replayed(a)) or {"error": "That day's chart is not in the archive"}
+
+    def _daily_replayed(self, a):
+        """An archive entry's whole chart and its reveal, or None when the bank no longer holds it."""
+        bank, r = real_bank(), a["real"]
         i = next((i for i, x in enumerate(bank) if x["t"] == r.get("ticker") and x["d"][1] == r.get("start")
                   and x.get("tf", "1 day") == r.get("tf", "1 day")), None)   # (by stock and dates: a rebuilt bank keeps played charts)
-        if a is None or i is None:
-            return {"error": "That day's chart is not in the archive"}
+        if i is None:
+            return None
         ch = rebased(bank[i], i)
         ch["real"]["events"] = r.get("events", [])                              # (the one the day showed)
-        return {"number": number, "day": a["day"], "candles": ch["candles"], "history": HISTORY, "live": LIVE, "cash": START_CASH,
+        return {"number": a["number"], "day": a["day"], "candles": ch["candles"], "history": HISTORY, "live": LIVE, "cash": START_CASH,
                 "real": {k: v for k, v in ch["real"].items() if k != "i"}}
 
     def daily_poll(self, p, since=0):
