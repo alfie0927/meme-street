@@ -84,7 +84,7 @@ class GameTests(unittest.TestCase):
         chart = e.daily_game["chart"]
         self.assertEqual(e.daily_view(q)["day"], a["day"])
         self.assertIs(e.daily_game["chart"], chart)
-        e.now += 3600
+        e.now = (a["day"] + 1) * daily.DAY_SECONDS - 1                          # (the day's last second: an hour on failed after 23:00 UTC)
         e.daily_view(q)
         self.assertIs(e.daily_game["chart"], chart)                                 # (made once a day)
 

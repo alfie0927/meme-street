@@ -1,5 +1,7 @@
 # Posting by hand on other platforms
 
+> **Out of date since 18 November 2026 (the made-up market, MB and paid memberships are retired). Do not send these texts: use `growth/launch.md`.**
+
 For the owner, 11 Nov 2026. You post these yourself, from your own accounts. Instagram keeps its eight reels a day; this
 adds the same videos elsewhere. Once a platform's keys are in the server's `config.env`, the server can post there for
 you instead (`growth/cross_posting.md`). TikTok has no automatic route, so it stays by hand.

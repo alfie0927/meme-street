@@ -1759,8 +1759,8 @@ class DailyEvent(BaseModel):
 @app.post("/api/daily/start", dependencies=[Depends(daily_on)])
 async def daily_start(request: Request, b: DailyStart | None = None, x_token: str = Header(""), x_visitor: str = Header("")):
     if not x_token:                                    # visitors: some games a day from one address, so a new browser id is no free retry
-        ip, now = client_ip(request), time.time()      # (20 since 2026-11-18: the Daily is the site, and a school or a phone network shares one address)
-        if limits.count(("daily-visit", ip), 86400, now) >= int(engine.settings.get("daily_visits_per_ip", 20)):
+        ip, now = client_ip(request), time.time()      # (200 since 2026-12-21: a school or a phone network shares one address, and player 21 was turned away)
+        if limits.count(("daily-visit", ip), 86400, now) >= int(engine.settings.get("daily_visits_per_ip", 200)):
             return {"error": "Create a free account to play today's chart", "need_account": True}
         limits.add(("daily-visit", ip), now)
     return await daily_player(x_token, x_visitor, "daily_start", engine.daily_start, (b.ref if b else "")[:40], interval=1.0)

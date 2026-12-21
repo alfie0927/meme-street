@@ -116,7 +116,7 @@ function invites(){const got=Object.fromEntries(A.refs);
 // ---- the pages: each opens with the sentence it is there to tell
 const PAGES={
  overview(){const t=A.today,H=A.habit,c=A.chart||{},s0=H.series,f0=s0.findIndex(r=>r.players),s=f0<0?s0.slice(-14):s0.slice(Math.min(f0,s0.length-14)),y=s[s.length-2]||{},n=s[s.length-1]||{},a7=avg7(s,'players');
-  const started=t.started??(t.people+t.visitors),fin=t.finished+t.visitors_finished,ev=t.ev||{};
+  const started=t.started??(t.people+t.visitors),ev=t.ev||{},fin=ev.finish??t.finished+t.visitors_finished;
   const rows=s.map((r,i)=>({label:date(r.day),ret:r.players-r.new,new:r.new,avg:a7[i],tip:`<span><b>${date(r.day)}</b></span><span><b>${r.players}</b> played</span><span><b>${r.players-r.new}</b> returning</span><span><b>${r.new}</b> new</span><span>7-day average <b>${a7[i].toFixed(0)}</b></span>`}));
   return `<div class="g" style="margin-top:0"><section><h1>${count(n.players||0,'player')} so far today</h1><p class="lead">${y.players??0} on the whole of yesterday. <b>${H.wau}</b> this week, <b>${H.mau}</b> this month.</p>
    ${plot(columns(rows,[{k:'ret',c:'var(--you)'},{k:'new',c:'var(--two)'}],{H:440,line:'avg',label:'Players a day, returning and new, with the 7-day average'}),K('var(--you)','Returning')+K('var(--two)','New')+K('var(--txt)','7-day average',1))}<p class="note">Members and visitors. House traders are left out.</p></section>

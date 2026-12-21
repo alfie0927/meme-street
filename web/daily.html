@@ -188,6 +188,7 @@ const event=kind=>{api('/api/daily/event',{kind})};
 const VS=(()=>{try{const m=new RegExp('^([\\p{L}\\p{N}_. -]{0,16})~(-?\\d{1,7})~(\\d{1,6})$','u').exec(new URLSearchParams(location.search).get('vs')||'');
  return m?{name:m[1].trim(),ret:Number(m[2])/10000,number:Number(m[3])}:null}catch(e){return null}})();
 const vsFor=d=>VS&&d&&VS.number===d.number?VS:null;
+const vsOld=d=>VS&&d&&VS.number<d.number?VS:null;   // (a link opened on a later day: the dare stands, on today's stock)
 const vsName=v=>v.name?esc(v.name):'Your friend';
 
 let D=null,G=null,size=lsGet('ms_daily_size',1)||1,poll=null,tick=null,endAt=0,busy=false,drawn='',P=null,RUN={},shownRet=0,installEv=null;
@@ -217,7 +218,7 @@ async function pull(){
  if(!r||r.error||r.slow)return;merge(r);
  if(r.done){stop();finale()}}
 function merge(r){G=Object.assign(G||{},r,{candles:(G&&G.candles||[]).slice(0,r.from).concat(r.candles)});if(!r.done)endAt=performance.now()+r.left*1000}
-async function finale(){const b=G&&G.bust;await overlay([b?'Bust':"Time's up"],b?900:750);
+async function finale(){const b=G&&G.bust;event('finish');await overlay([b?'Bust':"Time's up"],b?900:750);
  if(b){const t=G.trades[G.trades.length-1];bust(t?t[2]:G.price)}load()}
 async function trade(side){
  if(P){ptrade(side);return}
@@ -378,8 +379,8 @@ const remindTxt=()=>D.remind?'Turn off the daily email':'Email me when the next 
 function draw(){
  const m=$('main');document.body.classList.toggle('trading',!!((P&&!P.done)||(D&&D.status==='running'&&G&&!G.done)));if(!D||P)return;
  const st=D.stats,status=D.status==='running'&&G&&G.done?'done':D.status;
- if(status==='new'){if(drawn==='new')return;drawn='new';const v=vsFor(D),y=D.yesterday,w=D.past&&D.past[0]&&D.past[0].top&&D.past[0].top[0],h=y&&y.candles[y.candles.length-1][3]/y.candles[y.history-1][3]-1;
-  m.innerHTML=`<div class="deskg"><div class="hd"><h1>${v?`${vsName(v)} made ${pc(v.ret)} today. Beat it.`:"Trade today's mystery stock."}</h1><p>A real US stock, name hidden, one candle a second for two minutes. Buy it or short it, then find out what it was.</p></div>
+ if(status==='new'){if(drawn==='new')return;drawn='new';const v=vsFor(D),o=vsOld(D),y=D.yesterday,w=D.past&&D.past[0]&&D.past[0].top&&D.past[0].top[0],h=y&&y.candles[y.candles.length-1][3]/y.candles[y.history-1][3]-1;
+  m.innerHTML=`<div class="deskg"><div class="hd"><h1>${v?`${vsName(v)} made ${pc(v.ret)} today. Beat it.`:o?`${vsName(o)} made ${pc(o.ret)} on #${o.number}. Beat it on today's stock.`:"Trade today's mystery stock."}</h1><p>A real US stock, name hidden, one candle a second for two minutes. Buy it or short it, then find out what it was.</p></div>
   <aside class="slip"><h2><span>Daily #${D.number}</span><span>${shortDay(D.day)}</span></h2>${ln('Stock','<i class="rd" role="img" aria-label="Hidden until the end"></i>')}${ln('Your cash','$'+num(D.cash,0))}${ln('Time','2:00')}${ln('Played today',players()?people(players()):'Be the first')}${st.streak?ln('Your streak',days(st.streak)+(st.needs_freeze?', a freeze keeps it':'')):''}
    <button class="go" id="play">Play today's stock</button><p class="nb">One go a day, same stock for everyone. <button class="lnk" id="how">How to play</button></p></aside>
   ${y?`<div class="sc">${screen_({cs:y.candles,total:Math.round(y.candles.length/.72),history:y.history,real:y.real,blank:'Today',print:1,label:`Yesterday's stock, ${y.real.name}, and an empty space for today's`,head:`<b>${esc(y.real.name)}</b>yesterday's stock <span class="${cls(h)}">${pc(h)}</span>`},()=>scrH(430,Math.max(180,Math.min(280,innerHeight-640))))}
@@ -398,7 +399,7 @@ function draw(){
    +`<button class="go" id="share">Share your result</button><button class="alt" id="pic">Make a story picture</button>${INSTALLED?'':'<button class="alt" id="install">Add to your home screen</button>'}${D.visitor?'':`<button class="alt" id="remind">${remindTxt()}</button>`}
    <div class="stub">${ln('Next stock in',`<span class="cd">${hms(D.next-Date.now()/1000)}</span>`)}${t?ln('Its candles',`${esc(TFW[t]||t)} each`):''}</div>`)
    +`<div class="more"><section><h2>How everyone did</h2>${hist(G.dist||[],G.ret,better,G.hold)}</section>${board()}${D.visitor?pitch():''}</div>`;
-  paintAll(m);scrollTo(0,0);if(fresh){countTo($('bigret'),G.ret,pc,1200);if(D.visitor)event('signup_open')}}}
+  paintAll(m);scrollTo(0,0);if(fresh){countTo($('bigret'),G.ret,pc,1200)}}}
 // what it was, the slip with your result on it, and the chart it happened on: today's game and an archive replay alike
 function result(g,cash,fresh,head,rest){const rv=g.real,k=rv&&rv.k||1,beat=g.ret>g.hold+1e-9;
  return `<div class="deskg done"><div class="hd">${rv?`<h1>It was <span class="was${fresh?' cover':''}">${esc(rv.name)}</span></h1><p class="meta"><b>${esc(rv.ticker)}</b>, ${esc(fmtDate(rv.start))} to ${esc(fmtDate(rv.end))}, from ${px(rv.first)} to ${px(rv.last)}. ${rv.tf?`Each candle was ${esc(TFW[rv.tf]||rv.tf)}, so you traded ${esc(span(rv.start,rv.end))} in two minutes. `:''}${rv.events&&rv.events.length?`${rv.on?`On this day in ${esc(rv.on)}`:'Also in that stretch'}: ${esc(rv.events.join(', and '))}.`:''}</p>`:'<h1>Your result</h1>'}</div>
@@ -550,7 +551,7 @@ async function archivePop(){
  pop(`<h2>Past days</h2><p class="mut" style="margin:0 0 10px">Replay any of them. Just practice, not ranked.</p>${r.days.length?`<table class="t"><thead><tr><th>Stock</th><th class="r">You made</th><th></th></tr></thead><tbody>${r.days.map(x=>`<tr><td><span class="mut n">#${x.number}</span> ${esc(x.name)}<br><small class="mut">${esc(fmtDate(x.start))}</small></td><td class="r ${x.mine==null?'':cls(x.mine)}">${x.mine==null?'':pc(x.mine)}</td><td class="r"><button class="alt" data-replay="${x.number}" aria-label="Replay ${esc(x.name)}">Replay</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Past days show up here from tomorrow.</p>'}`,'Past days')}
 // the page counts a visit only when a person is there (2026-12-04: robots that run the page were counted as visits):
 // not an automated browser, and a tap, key or scroll, or three seconds on screen
-function seen(day){if(navigator.webdriver||seen.on===day||lsGet('ms_view',null)===day)return;seen.on=day;let done=0,t=0;const ev=['pointerdown','keydown','scroll','touchstart'],go=()=>{if(done)return;done=1;clearTimeout(t);ev.forEach(e=>removeEventListener(e,go,true));lsSet('ms_view',day);event('view')};ev.forEach(e=>addEventListener(e,go,{capture:true,passive:true}));const wait=()=>{clearTimeout(t);if(document.visibilityState==='visible')t=setTimeout(go,3000)};document.addEventListener('visibilitychange',wait);wait()}
+function seen(day){if(navigator.webdriver||seen.on===day||lsGet('ms_view',null)===day)return;seen.on=day;let done=0,t=0;const ev=['pointerdown','keydown','scroll','touchstart'],go=()=>{if(done)return;done=1;clearTimeout(t);ev.forEach(e=>removeEventListener(e,go,true));lsSet('ms_view',day);event('view');if(vsFor(D)||vsOld(D))setTimeout(event,900,'challenge')};ev.forEach(e=>addEventListener(e,go,{capture:true,passive:true}));const wait=()=>{clearTimeout(t);if(document.visibilityState==='visible')t=setTimeout(go,3000)};document.addEventListener('visibilitychange',wait);wait()}
 function installHelp(){
  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
  const steps=ios?['Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b>. Meme Street opens like an app from now on.']

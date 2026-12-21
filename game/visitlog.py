@@ -1,7 +1,7 @@
 """Counting visits from the web server's visit log (deploy/Caddyfile `log`, growth plan 2026-11-10). Used by the admin
 page (`/api/admin/visits`) and by tools/visits.py.
 
-A visit is an address that loaded the game page and ran its script (the page asks for /api/auth_mode) on a day. Its
+A visit is an address that loaded the game page and ran its script (the page asks for /api/daily; the old site's for /api/auth_mode) on a day. Its
 source is the ?ref= of its first page that day, else the site it came from (the Referer), else "direct". The log keeps
 addresses cut short, so people on one small network count once."""
 import collections
@@ -9,10 +9,12 @@ import datetime
 import glob
 import gzip
 import json
+import re
 import urllib.parse
 
 LOG = "/var/log/caddy/memestreet-access.log"
 NOT_PAGES = ("/api/", "/js/", "/brand/", "/ws", "/reels/", "/favicon")
+BOT = re.compile(r"bot|crawl|spider|headless|lighthouse|python|curl", re.I)   # (crawlers run the page's script too, 2026-12-21)
 SHORT = {"/play": "reel", "/yt": "yt"}   # (the short addresses forward to /daily?ref=...: the visit is tagged on its first page)
 
 
@@ -45,16 +47,18 @@ def count(lines):
         who = r.get("client_ip") or r.get("remote_ip") or "?"
         path, _, query = str(r.get("uri", "")).partition("?")
         heads = r.get("headers") or {}
-        v = days[day].setdefault(who, {"src": None, "seen": False, "starts": 0, "signups": 0, "ig": False})
+        v = days[day].setdefault(who, {"src": None, "seen": False, "starts": 0, "signups": 0, "ig": False, "bot": False})
         if any("Instagram" in ua for ua in heads.get("User-Agent", [])):
             v["ig"] = True
+        if any(BOT.search(ua) for ua in heads.get("User-Agent", [])):
+            v["bot"] = True
         method = r.get("method")
         if v["src"] is None and method == "GET" and not path.startswith(NOT_PAGES):
             ref = SHORT.get(path) or (urllib.parse.parse_qs(query).get("ref") or [""])[0].strip().lower()[:40]
             host = urllib.parse.urlparse((heads.get("Referer") or [""])[0]).hostname or ""
             v["src"] = ref or (host if host and not host.endswith("memestreet.net") else "direct")
-        if path == "/api/auth_mode":
-            v["seen"] = True
+        if path in ("/api/daily", "/api/auth_mode"):
+            v["seen"] = v["seen"] or not v["bot"]
         elif method == "POST" and path == "/api/daily/start":
             v["starts"] += 1
         elif method == "POST" and path == "/api/register":

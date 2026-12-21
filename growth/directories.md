@@ -1,5 +1,7 @@
 # Daily-game directories and listings: texts to send
 
+> **Out of date since 18 November 2026 (the made-up market, MB and paid memberships are retired). Do not send these texts: use `growth/launch.md`.**
+
 For the growth plan, Part 4 (week 3 for the daily-game directories, week 4 for the listings). You send them;
 free listings only, never a paid "featured" spot. Before sending, check each site's submission page and rules on
 the day; they change.

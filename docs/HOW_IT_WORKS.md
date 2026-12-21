@@ -2582,6 +2582,14 @@ LUFS or peaks over -1.5 dB. `make.py` voice: `take_faults()` (4.8 step 6) with u
 Chatterbox at a time (flock /tmp/chatterbox.lock); 10 ms splice fades. Not built: the per-frame text-over-object box check
 (the stills review covers it).
 
+### 2026-12-21: the Daily, counting real players and letting more in
+
+From the same study. `daily_visits_per_ip` is 200 (it was 20: player 21 on a school or phone network was told to make an account). The page sends `finish` when a
+game is watched to its end, and the admin overview's "Finished" uses it (before, everyone whose clock ran out counted as finished). `signup_open` now counts only a tap,
+not every visitor's result; `challenge` counts a challenge link opened; the reel pipeline's own ids are left out of these counts. A challenge link opened on a later day
+keeps its dare ("Sam made +6.2% on #50. Beat it on today's stock."). `game/visitlog.py` counts a visit when the page asks for `/api/daily` (it waited for
+`/api/auth_mode`, which the Daily rarely calls, so the admin page showed 0) and leaves crawlers out. The texts to send are in `growth/launch.md`.
+
 ### 2026-12-21: reels, the swarm study and what it changed
 
 The owner: "make sure the reel pipeline is fixed, and reels start going out. then also make the reels way better ... do a mass study on EVERYTHING"; "keep looping

@@ -255,13 +255,15 @@ class StreakTests(unittest.TestCase):
         a, v = join(e, "member"), V(5)
         e.daily_event(v, "share")
         e.daily_event(v, "nonsense")
+        e.daily_event(v, "finish")
+        e.daily_event(SimpleNamespace(token="v:reelbot0123456789ab", name="You", visitor=True), "finish")
         e.daily_start(v, ref="ig_bio")
         e.daily_start(a, ref="Bad Ref!")
         e.daily_start(SimpleNamespace(token="v:reelbot0123456789ab", name="You", visitor=True))   # (the reel pipeline: never a person)
         e.now += daily.LIVE + 1
         out = e.daily_admin()
         t = out["today"]
-        self.assertEqual((t["people"], t["visitors"], t["refs"], t["ev"]), (1, 1, {"ig_bio": 1}, {"share": 1}))
+        self.assertEqual((t["people"], t["visitors"], t["refs"], t["ev"]), (1, 1, {"ig_bio": 1}, {"share": 1, "finish": 1}))
         self.assertEqual(t["new"], 2)
         self.assertEqual((out["members"]["players"], out["visitors"]["players"]), (1, 1))
         e.now += daily.DAY_SECONDS

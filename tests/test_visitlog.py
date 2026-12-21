@@ -28,12 +28,14 @@ class VisitLogTest(unittest.TestCase):
                  + visit("3.3.3.0", "/daily", referer="https://www.youtube.com/")             # a YouTube page's link
                  + visit("4.4.4.0", "/", ua="Mozilla/5.0 Instagram 300.0")                     # Instagram's own browser
                  + visit("5.5.5.0", "/")                                                       # direct
+                 + [hit("7.7.7.0", "/", ua="Googlebot/2.1"), hit("7.7.7.0", "/api/daily", ua="Googlebot/2.1")]   # a crawler: not a visit
+                 + [hit("8.8.8.0", "/?ref=dir_dles"), hit("8.8.8.0", "/api/daily")]                   # the Daily's page: a visit
                  + [hit("6.6.6.0", "/yt")])                                                    # never ran the page: not a visit
         days = visitlog.count(lines)
         self.assertEqual(days["2026-11-13"]["1.1.1.0"]["src"], "reel")
         self.assertEqual(days["2026-11-13"]["2.2.2.0"]["src"], "yt")
         d = visitlog.dashboard(days, "2026-11-13", n=2)[0]
-        self.assertEqual((d["visitors"], d["instagram"], d["youtube"]), (5, 2, 2))
+        self.assertEqual((d["visitors"], d["instagram"], d["youtube"]), (6, 2, 2))
         self.assertEqual(d["did"]["youtube"], {"starts": 1, "signups": 1})
         self.assertEqual(d["did"]["instagram"], {"starts": 0, "signups": 0})
 

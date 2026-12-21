@@ -77,7 +77,7 @@ SQUARES = 8                  # the result grid: one square per 15 seconds of the
 EPOCH_DAY = (datetime.date(2026, 10, 24) - datetime.date(1970, 1, 1)).days    # Daily #1
 FREEZES, FREEZE_EVERY = 2, 7  # a member holds at most two streak freezes and earns one every seven games
 HIST_KEEP, ARCH_KEEP = 400, 400   # days of history a player keeps, past charts the archive keeps
-EVENTS = ("view", "share", "picture", "challenge", "signup_open", "archive_play", "help")   # ("view": the page opened, once a day a browser, 2026-11-25)   # what the page reports (daily_event)
+EVENTS = ("view", "share", "picture", "challenge", "signup_open", "archive_play", "help", "finish")   # ("view": the page opened, once a day a browser, 2026-11-25)   # what the page reports (daily_event)
 REAL_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "content", "daily_real.json")
 _bank = {}
 
@@ -789,9 +789,9 @@ class DailyMixin:
         return {"tf": d["next_tf"][1]}
 
     def daily_event(self, p, kind):
-        """The page reports a share, a story picture, a challenge link, the sign-up box opened, an archive replay or the
-        help: counted for the day (the admin page's Sharing tab), nothing about who."""
-        if kind not in EVENTS:
+        """The page reports a share, a story picture, a challenge link, the sign-up box opened, an archive replay, the
+        help or a game watched to its end ("finish", 2026-12-21): counted for the day (the admin page's Sharing tab), nothing about who."""
+        if kind not in EVENTS or self._daily_robot(getattr(p, "token", "")):
             return {"ok": False}
         ev = self._dchart()["ev"]
         ev[kind] = ev.get(kind, 0) + 1

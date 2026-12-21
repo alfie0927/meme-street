@@ -1,5 +1,7 @@
 # Schools and students: the lesson plan and where to send it
 
+> **Out of date since 18 November 2026 (the made-up market, MB and paid memberships are retired). Do not send these texts: use `growth/launch.md`.**
+
 For the roadmap's reach track (`docs/ROADMAP.md`, RC7). You send these from your own accounts. I have not
 seen each site's upload form, so check the fields and the rules on the day.
 
