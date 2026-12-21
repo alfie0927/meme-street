@@ -98,6 +98,7 @@ def mix(d):
     vf = os.path.join(work, "voice.wav"); v = None
     if r.get("say") and os.path.exists(vf):
         x = np.frombuffer(subprocess.run([M.FFMPEG, "-v", "error", "-i", vf, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32)
+        if len(x) > n + SR // 10: raise SystemExit(f"not made: the voice is {len(x) / SR:.1f} s and the film {T:.1f} s: the end of the voice would be cut")
         v = np.zeros(n, np.float32); v[: min(n, len(x))] = x[:n]
         talk = np.abs(v) > 10 ** (-38 / 20); ref = rms(v[talk]) if talk.any() else rms(v)                    # the voice's level while he speaks
         m *= ref * 10 ** (-MUSIC_UNDER / 20) / rms(m)

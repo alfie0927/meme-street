@@ -9,6 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"; set -a; . ./config.env; set +a
 export PATH="$HOME/.local/bin:$PATH"                 # (Claude Code, the writer, on the owner's plan)
+export EXPLAINER_TTS=kokoro                          # (2026-12-21: Chatterbox timed out 45 times of 45 here, 30 minutes each: 3.8 GB is too small for it. Every posted reel was Kokoro anyway)
 mkdir -p logs queue queue-originals
 exec 8>queue/.auto.lock; flock 8                     # (one reel at a time)
 [ -n "$(find state/reel_ledger.json -mmin -1440 2>/dev/null)" ] || python3 src/learn.py >> logs/learn.log 2>&1 || true   # (once a day: Instagram's numbers per reel; never stops a reel)

@@ -450,3 +450,15 @@ without review. A complaint puts it back to watched. Status: every format watche
   number, the baseline, four to six everyday vignettes small to absurd, "But there's a catch.", the downside with numbers, the
   good news, a verdict question and a last line that lands on the first picture; the power stays in a badge at the top. Second
   person, plain words, no statistics about people or companies.
+
+## 2026-12-21: the swarm study, and what it changed
+
+The owner: "make sure the reel pipeline is fixed, and reels start going out. then also make the reels way better ... do a mass study on EVERYTHING"; "keep looping
+and swarming until you hit the goal of 1000 players". Nine agents (reports: D:/reel-tmp/swarm on the owner's PC). Measured: 26 of 33 slots stayed empty 11 to 21 Dec;
+six posted reels were cut short of their own voice; no reel under 64% hold ever passed 700 views (0 of 133); 28,352 Instagram views brought 3 people who pressed Play.
+- **Only broken reels are blocked** (`hard()`, `SOFT` in lab.py). Rules of taste go to the director as notes. The scene-density and "half in 3D" gate is deleted.
+- **After any edit the voice is recorded again** (`revoice()`), and the mix refuses a film shorter than its voice.
+- **Kokoro reads every reel** (Chatterbox timed out 45 of 45 times on this server).
+- **The writer sees Instagram's numbers** (`worked()` read the wrong level of the file until now); a trial teaches a lesson only at twice the views.
+- **New formulas:** 09:00 one act by the company, literal scenes, 105 to 135 words; 16:00 the same deal told with everyday things, then with the market's names; 23:30 opens
+  on a guess and hides the result until the last quarter, and ends "A new mystery chart goes live at midnight" (it used to call the chart it had just revealed "live now").

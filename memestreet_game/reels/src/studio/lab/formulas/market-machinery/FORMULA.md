@@ -1,99 +1,108 @@
 # Formula: how the market really works, 16:00 (the owner, 2026-12-06: "the 4pm reel should cover some truly interesting and complex structures in the market, making sure it's easy to understand")
 
-One reel a day that takes ONE piece of the market's hidden machinery (the level below) and makes a stranger understand it
-completely in about a minute. The viewer should leave knowing something their friends do not, and feeling clever, never lost.
-It ends on the game: on Meme Street you can watch this happen on a real chart with $100,000 of practice money.
+One reel a day takes ONE piece of the market's hidden machinery and makes a stranger able to REPEAT it to a friend. Advanced
+subject, everyday telling. It ends on the game: today's real chart, $100,000 of practice money.
 
-## Easy to understand (as important as the depth)
+## 1. The rule that decides everything: THE SAME DEAL
 
-- **One mechanism, one reel.** Pick the single idea; leave out everything that is not needed to understand it.
-- **Start from what the viewer has lived:** a queue at a shop, a ticket tout, an auction, a car's brakes, a bank run, a
-  supermarket restocking a shelf. The everyday picture comes first; the market's version is mapped onto it, part by part.
-- **Every term is explained the moment it is said**, in plain words and in the picture: "a market maker, the firm that is
-  always ready to buy or sell". Never two new terms in one line. At most four named terms in the whole reel.
-- **One step per picture.** Each line changes the picture and shows exactly what the line says: who acts, with what money,
-  in what order. Arrows, flows and counters make cause and effect visible.
-- **The test:** a curious 14-year-old who has never traded follows every line. If a line needs a second listen, rewrite it.
+Do not compare the market to an object. Tell a small everyday DEAL between people that is the same deal: the same people doing
+the same things, in the same order, with the same sums. Then swap the names.
 
-## The script (an explainer, about 3 words a second)
+- "Your friend lends you his phone for a year. You sell it today, and buy it back cheaper before he wants it." That IS a short sale.
+- "You give your mum $1,000. She lends it to the neighbours, they pay her back with extra, she gives you a few cents." That IS a bank.
+- NOT the same deal: a ski jump for a gamma squeeze (the skier goes down while the price goes up), a metronome for a market
+  maker, a slot machine for an option. The viewer has to learn the picture AND the market, and keeps neither.
 
-1. **The paradox (0 to 6 s).** Two true facts that do not seem to fit, about the market: "A stock can jump 40% in a day
-   without one piece of good news."
-2. **The question (one line).** "So who is buying?"
-3. **The flat answer (one line) that sounds wrong.** "The people who bet against it."
-4. **The everyday picture** the viewer has lived, that works the same way.
-5. **The mechanism, step by step**, each step one picture, magnified, with small labels on the parts.
-6. **The payoff:** the mechanism meets the paradox; the loop from the opening closes.
-7. **One or two "and that's why"** the viewer will recognise next time they see a chart.
-8. **The ask, word for word:** "Today's mystery chart is live now. Link in bio", with "memestreet.net" and "LINK IN BIO" on screen.
+Write this table in plan.md before any script. Every row must be filled, and every row must be the same move:
 
-## The look: NEW every time
+| step | who, everyday | does what, with what sum | who, market | does what, with what sum |
+|---|---|---|---|---|
 
-Every reel looks unlike every earlier one: another device, technique, colour world, typeface (the bans in the brief apply).
-Premium and calm: objects built like product shots, soft studio light, the camera gliding and pushing in to magnify the
-inside of the machine. What stays: smooth motion (the scene-change rules in KIT.md), the guide's captions
-(`KIT.msCaptions`), narrated, the real price line when a chart is shown, and the loop ending (GUIDE.md). No host. Sound: GUIDE 4.7 (an SFX on every visual event, a quiet music bed from the formula's tracks).
+Tests: read the market column aloud with the everyday names; it must still be true. Up is up: when the price rises, whatever
+stands for it rises. If a row has no twin, pick another deal, or show the market's own people directly (a buyer, a seller, a
+broker, a pile of money): a plain picture of the real thing beats a clever comparison.
 
-**Title:** the subject first, then the hook, under 60 characters ("Gamma squeeze: why shorts end up buying"). **Cover:** one
-striking object and 2 to 4 words that do not repeat the title.
+## 2. The sentence they take away
 
-## THE LEVEL: advanced, never basic (the owner, 2026-12-04: "the reels are way too basic. people know what a short is, and they know why when a stock goes down 50% it takes way more to get back. they want to understand more complex things. that's what will get views and get people coming back")
+Before the script, write in plan.md: `REPEAT: ` and the one sentence a viewer tells a friend tonight. 14 words at most, no market
+word in it, and it must surprise. ("When a stock doubles on its first day, the company gets none of it.") Every line of the
+script exists to make that sentence true. Cut any line that does not. It is on screen, large, for 2 seconds at the payoff.
 
-The viewer already knows the basics: what a stock, a share, a short, a candle, a chart, a dividend, a bull and a bear market are;
-that a 50% loss needs a 100% gain; that percent moves compound; that prices are set by buyers and sellers. NEVER explain those,
-not even as the main idea of a reel. They are at most a half-sentence on the way to the real subject.
+## 3. The script: 95 to 145 words, 36 to 54 seconds, 12 to 14 short lines
 
-The subject is a piece of the market's MACHINERY that most retail traders have heard of but could not explain, followed step by
-step with the real mechanics (who does what, in what order, with what money, and why the price moves). The viewer should leave
-knowing something their friends do not. Examples of the level (pick one, or anything as deep; never a topic in the earlier stories):
-- a gamma squeeze: why market makers who sold call options must buy the stock as it rises, and how that feeds itself
-- payment for order flow: who really fills a "free" trade, and where the money comes from
-- the opening and closing auctions: why a stock gaps at 9:30, and why so much volume trades in the last second
-- how an ETF stays at its fair price: authorised participants, creation and redemption baskets
-- index rebalancing: why a stock jumps the day it is added to the S&P 500, and who front-runs it
-- delta hedging and pinning: why prices cluster at round strikes on options expiry day
-- short interest, borrow fees and the squeeze: days to cover, recalls, why shorts are forced to buy
-- dark pools and hidden liquidity: why the order book you see is not the whole market
-- VWAP and TWAP execution: how a fund buys a billion dollars of stock without moving the price, and how others spot it
-- implied volatility crush: why a stock can beat earnings and the options still lose
-- circuit breakers and limit up / limit down halts: what really happens in the pause
-- the earnings "whisper" number and guidance: why beating the forecast is not enough
-- stock buybacks: how they move the price and the earnings per share
-- margin calls and forced selling: how a fall turns into a cascade
-- market makers and the spread: how they earn, and why they widen it in panic
-- futures, fair value and the overnight move: why the market "opens" before it opens
-Facts must be plainly true of how these work; no invented statistics, no figures you cannot compute from data.json. When a
-real chart in data.json shows the mechanism (a gap, a squeeze, an earnings drop), use it as the proof.
+1. **0 to 4 s, it happens to somebody.** The first line of the deal, with a thing and a sum: "You sell your bike for $5. An hour
+   later, the buyer sells it for $10." No market word, no greeting, no "picture this", no "did you know".
+2. **4 to 7 s, the itch.** One line that makes the deal unfair, odd or dangerous. "Who got the extra $5? Not you."
+3. **7 to 9 s, the bridge.** "That is what happens on a stock's first day." From here the same picture carries the market's names.
+4. **9 to 30 s, the moves.** Who acts, what they give, what they get, one move a line. Join lines with "so" or "but", never "and
+   then" (if only "and then" fits, the step is missing or not needed). Three to five moves. The FORCED move, the one somebody has
+   no choice about, comes last and lands hardest.
+5. **30 to 38 s, the payoff.** REPEAT, said and shown. Then the NAME of the thing, once: "It's called the IPO pop." The name comes
+   after the idea, never before it: a viewer who does not know the word swipes when they hear it first.
+6. **38 to 44 s, use it.** "Next time you see X, ask Y." One line.
+7. **The ask, word for word:** "Today's mystery chart is live now. Link in bio." with "memestreet.net" and "LINK IN BIO" on screen.
+8. **The loop:** a few words that run into line 1 (GUIDE 3.4).
 
-The script still follows the formula: the paradox a viewer cannot explain, the question, the flat answer that sounds wrong,
-then the mechanism step by step, each step one magnified picture. Depth is in the steps, not in jargon: name each term once and
-show what it means in the picture.
+Limits:
+- **Two market words in the whole reel** beyond share, stock, price, buyer, seller, broker, fund, bank. Each is explained by the
+  picture before it is said. Never strike, delta, implied volatility, authorised participant, liquidity, hedge: say what it does.
+- **At most two people or firms doing things at once**, and the same colour for each from first frame to last.
+- **One worked sum, small.** Use whole numbers from 1 to 12, or 100: they can be added in the head, and the robot refuses other
+  typed figures. A real stock's figure comes only from data.json. Do not add a second example, a history or an exception.
+- Do not claim more than is true: "some brokers can", "usually", "can". Never say a revealed chart moved BECAUSE of this mechanism.
+- No line about today's chart in the middle of the explanation. The only link to the game is the ask.
 
-## THE PLAYBOOK (the owner, 2026-12-04: "use this information for the content and the hooks etc for all reels")
+## 4. The picture
 
-**The topic: proven demand, never taste.** The brief carries PROVEN DEMAND: the most watched market Shorts with their views.
-Pick a topic whose demand is proven there (crashes and what really happened in them, dark pools, squeezes, high-frequency
-trading, why a stock falls on good news...), at the advanced level. Take the topic and its framing, never a title, script or
-picture. Question and mystery framings beat superlative facts: "What happens if...", "Why does...", "...hidden under...",
-"The X that...".
+- **One set, one continuous action.** People and things on a table, a street, a shop counter. Money and goods physically change
+  hands. The words say what the hands are doing at that second.
+- **Everyone's pile is always in view.** Beside each person, what they hold now ($5, 1 share, owes 1 share). When a line moves
+  money, the pile moves on that word. This is what lets a viewer check the logic without the sound.
+- **The swap is seen.** At the bridge the same people, places and piles stay where they are and change dress: bike to share
+  certificate, neighbour to fund, front lawn to trading floor. Never cut to a new world.
+- **Fill the frame.** The set runs edge to edge down to y 1920. The caption's black matte covers the top 20%, so the set needs a dark
+  ceiling, night sky or awning up there that the matte melts into. The people and the deal fill y 520 to 1480. No panel of empty
+  colour under the action.
+- **Every line changes the picture.** Muted, twelve stills side by side must tell the deal in order. If two neighbours look alike,
+  that line has no picture yet. A headline that changes while the object stands still does not count.
+- Labels name the parts as they are used, 1 to 3 words. No slogans over the picture except the hook and REPEAT.
+- Look: NEW every time (material, colour, typeface, technique; the bans in the brief apply to the LOOK). The deal comes first: never
+  bend the deal to use a spark, an object or a joke.
+- No host. Smooth motion and scene changes (KIT.md), `KIT.msCaptions`, sound (GUIDE 4.7): the coin, the stamp, the door.
 
-**The script (audit every line against these before you finish; the review asks you to):**
-1. Open a loop in the first 2 seconds and close it LATE: a question or a surprising true fact the viewer cannot resolve yet,
-   answered near the end, so leaving early means never finding out.
-2. Real numbers, not vague words: "in 36 minutes, $1 trillion" beats "very fast, a lot". Each number goes on screen as it is
-   said, highlighted (the yellow marker).
-3. Each line sells the next: end lines on tension ("...but that is not the strange part"), contrast ("It looked like a crash.
-   It was a single order.") or a promise. Never end a line with everything resolved, until the end.
-4. One idea per beat: one sentence, one visual change, 2 to 4 seconds. Two facts are two beats.
-5. Concrete over abstract: compare to things people know (a queue at a shop, a car's brakes, a house deposit).
-6. Earn the ending: close the opening loop, then ONE next step: today's chart, link in bio (said, and "memestreet.net" with "LINK IN BIO" on screen: a caption link cannot be tapped,
-   the bio's can). Not a list of asks.
+**Title** under 60 characters, plain words and the surprise, not the term: "Why a stock's first-day jump makes the company nothing".
+**Hook text** 2 to 5 words about the deal: "SOLD FOR $5. RESOLD FOR $10." **Cover** the two people and the pile, 2 to 4 words not in the title.
+**Caption** line 1 is REPEAT; line 2 names the term, so people who search for it find it.
 
-**Title and cover:** the title puts the subject first, then the hook, under 60 characters ("Dark pools: the market you can't
-see"). The cover shows one striking object and 2 to 4 words that do NOT repeat the title.
+## 5. The level (the owner, 2026-12-04: "the reels are way too basic. people know what a short is ... they want to understand more complex things")
 
-**Length:** 45 to 70 seconds. Dense, not long: every beat earns its place.
+The viewer knows stock, share, short, chart, dividend, that a 50% loss needs a 100% gain. Never make a reel about those. The
+subject is machinery most traders have heard of and could not explain. The depth is in WHO IS FORCED TO DO WHAT, never in the words.
 
-**Glitches the robot looks for** (on top of the scene-change rules): titles overlapping during transitions; a number counter
-flashing wrong in-between values (it rolls straight from one real value to the next, every frame a sensible number); flat,
-ugly colour bands in gradients (add a little noise or use the stage's own lighting).
+## 6. The subjects: take the first one below whose story is not in the brief's list of told stories
+
+1. The first-day jump: a stock doubles and the company gets none of it. (a bike sold, and resold within the hour)
+2. Lent shares: in some accounts your broker can lend your shares to someone betting against you. (a garage lending out your parked car)
+3. More owed than exist: one share can be lent, sold and lent again. (one library book, lent on twice, all due back today)
+4. The fake order: the biggest order on the screen can be bait, gone before it fills. (a paid queue outside a club)
+5. The list: a stock can jump because a list changed, not the company. (everyone needs the same missing sticker by closing time)
+6. The fund's price: nobody sets it; people racing for the gap do. (a six-pack that costs less than six cans)
+7. The missing buy button: a purchase takes a day or more to finish, and the broker leaves a deposit until it does. (a shop's tab)
+8. The free trade: somebody else can pay your broker to handle your order. (the hotel porter paid by the restaurant he recommends)
+9. The one-cent sale: in a panic the only bid left can be a placeholder. (an auction where the only hand up is the joke bid)
+10. The forced sale: your broker can sell your shares without asking, and that pushes the next person over. (a pawnshop on a sliding price)
+11. Below zero: owning oil you cannot store is worth less than nothing. (paying a man to take the piano)
+12. The takeover gap: an offer at $10, a price of $9: the missing dollar is the doubt. (selling a friend's $10 IOU for $9)
+13. The hidden buyer: the biggest buyer has to hide, or the price runs away. (buying a whole street, house by house, quietly)
+14. The new slices: a company can shrink your part of it while you do nothing. (the pizza cut again after you paid)
+15. Good news, lower price: the price had already paid for better news than came. (a present guessed too early)
+16. Cheap money: borrow where it costs nothing, park it where it pays, until everyone must pay back at once. (a 0% card in a savings account)
+17. The rent: you can be right that a stock will fall and still lose, because borrowed shares cost rent. (a tool hired by the day)
+18. The unlock: on one known date the first owners may all sell. (the shop where staff may sell theirs only from noon)
+19. The old promise: when new loans pay more, old ones lose value. (a voucher paying $3 beside a new one paying $5)
+20. The tall vote: one famous index counts the price of a share, not the size of the company. (votes counted by height)
+
+## 7. Before you finish: read only the "say" lines, as someone who has never bought a share
+
+Answer in plan.md, from the lines alone: Who are the people? Who was forced, and into what? What do I tell a friend? If the third
+answer is not REPEAT in your own words, rewrite. Then count: market words (2 at most), lines with no picture change (0), sums (1).

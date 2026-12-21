@@ -726,7 +726,8 @@ def fake_times(spec):
     """Timings without a voice (the preview): TALK words a second and the pauses. -> (segs, word times, T)."""
     t, segs, wt = 0.0, [], []
     for p in phrases(spec):
-        w = p["text"].split(); d = len(w) / TALK; segs.append((p["i"], t, t + d, p["text"]))
+        w = p["text"].split(); d = max(1, len(re.findall(r"[a-z']+", say_numbers(spoken(p["text"])).lower().replace("-", " ")))) / TALK;          # ("$133,466" is ten spoken words, not one)
+        segs.append((p["i"], t, t + d, p["text"]))
         wt += [[x, t + d * k / len(w), t + d * (k + 1) / len(w), p["i"]] for k, x in enumerate(w)]; t += d + p["gap"]
     return segs, wt, t + 1.0
 

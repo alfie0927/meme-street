@@ -90,6 +90,7 @@ def use(d):
     try: f = json.load(open(os.path.join(d, "lab.json"))).get("limits") or {}
     except (OSError, ValueError): f = {}
     LIM["secs"] = tuple(f.get("secs") or SECS); LIM["words"] = tuple(f.get("words") or WORDS); LIM["music"] = f.get("music"); LIM["vary"] = f.get("vary")
+    for k in ("ask", "pill", "literal", "twin"): LIM[k] = f.get(k)          # (the last spoken line; the cover's pill; a true story, or a deal told twice: neither has a "device" that must be new)
     LIM["trials"] = f.get("trials", True); LIM["day"] = int(f.get("day") or 0)      # ("trials": false posts it on the grid at once; "day": -1 tells the story of the day before)      # (a formula's own track: its reels share one sound; "vary": its look changes every reel, as the lab's own does)
 
 
@@ -193,7 +194,7 @@ def concept_faults(a, L, tracks, formula=False):
     same = [e for e in L if story_overlap(c["story"], (e.get("concept") or {}).get("story") or e.get("title")) >= .45]
     if same: F.append("this story was told before: \"" + str((same[-1].get("concept") or {}).get("story") or same[-1].get("title")) + "\". Explain a DIFFERENT idea, not the same one from a new angle")
     hit = sorted({f"{n} (like the earlier reels' {clash(n, B['nouns'])})" for n in c["nouns"] if clash(n, B["nouns"])})
-    if hit: F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
+    if hit and not (LIM.get("literal") or LIM.get("twin")): F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
     if c["technique"] in B["technique"] and not fx: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
     if c["hook_form"] in B["hook_form"] and not fx: F.append("this hook form opened one of the last three reels: open another way")
     if c["font"] in B["font"] and not fx: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
@@ -301,13 +302,14 @@ def worked(L):
     """What Instagram measured on the lab's own reels, best hold first."""
     try: led = json.load(open(os.path.join(ROOT, "state", "reel_ledger.json"), encoding="utf-8"))
     except Exception: return ""
+    led = led.get("rows", led) if isinstance(led, dict) else led          # (the rows sit under "rows": until 2026-12-21 this section was always empty)
     by = {str(r.get("slot")): r for r in (led.values() if isinstance(led, dict) else led) if isinstance(r, dict)}; rows = []
-    for e in L:
+    for e in {str(e.get("slot")): e for e in L if not e.get("trial_of")}.values():
         r = by.get(str(e.get("slot")))
-        if r and r.get("hold") is not None: rows.append((r["hold"], f"- hold {r['hold']}%, watched {r.get('watched_pct')}%, views {r.get('views')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')}, voice {(e.get('concept') or {}).get('voice')}, opened \"{(e.get('concept') or {}).get('hook_text')}\""))
+        if r and r.get("hold") is not None: rows.append((r["hold"], f"- hold {r['hold']}%, watched {r.get('watch_s')} s of {e.get('T')}, views {r.get('views')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')}, voice {(e.get('concept') or {}).get('voice')}, opened \"{(e.get('concept') or {}).get('hook_text')}\""))
     rows.sort(key=lambda x: -x[0])
-    return ("WHAT INSTAGRAM MEASURED ON THE EARLIER LAB REELS (hold = % still watching after 3 seconds; the account's median is about 58). Learn from the first frames of the best; "
-            "their devices stay forbidden:\n" + "\n".join(r for _, r in rows[:12])) if rows else ""
+    return ("WHAT INSTAGRAM MEASURED ON THE EARLIER LAB REELS (hold = % still watching after 3 seconds; the account's median is 52; no reel under 64% has ever passed 700 views, and those that did were watched 12 s or more). Learn from the first frames of the best; "
+            "their devices stay forbidden:\n" + "\n".join(r for _, r in rows[:8]) + ("\nThe worst (do not repeat what they did):\n" + "\n".join(r for _, r in rows[-6:]) if len(rows) > 13 else "")) if rows else ""
 
 
 def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
@@ -328,7 +330,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "## The story must be new too\nEvery story the earlier reels told (never tell one of these again, and never the same IDEA from another angle: "
             "'down 50% then up 50% leaves you down 25%' and 'a 47% loss needs an 88% gain' are ONE idea, the maths of recovering a loss):\n" + (told or "- (none yet)") + "\n\n"
             "NOT ALLOWED this time (the robot checks):\n"
-            f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n" +
+            + ("" if LIM.get("literal") or LIM.get("twin") else f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n") +
             (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula or LIM.get("vary") else "") +
             (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
             (f"- music: one of the formula's tracks, {LIM['music'] if isinstance(LIM['music'], str) else ', '.join(LIM['music'])} (real instruments; never a comedy or cartoon track).\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
@@ -338,7 +340,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
              "the look and the caption style; never its character, its world, its words or its claims.\n" if formula and not LIM.get("vary") else "") +
             "\nDifferent means a stranger shown this reel and any earlier one would say two different people made them: another idea, another look, another rhythm, another sound.\n\n"
             "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
-            f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n"
+            + ("" if LIM.get("literal") or LIM.get("twin") else f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n") +
             "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") + (lessons() + "\n\n" if lessons() else "") + (dm + "\n\n" if dm else "") +
             "## The facts (data.json; the page gets the same as R.data)\n"
             "- `game`: the only claims you may make about Meme Street.\n- `today`: today's chart. Only its 60 days before the game. Never its name, never what it does next.\n"
@@ -347,11 +349,12 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "A company is described only by what it plainly is.\n\n"
             "## What a good one does\n"
             "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
+            "- The first sentence is a rule, a dare or a guess that needs no market knowledge, or one act you can see; never results, a headline or a date. What it names HAPPENS on screen while it is said, large, from frame 0 (things fall, fill, run, get hit): an object that only sways under a title is a fail. One number or one path runs through the whole reel, and its outcome waits for the last quarter. (Both reels that passed 1,000 views did this; none of the still ones did.)\n"
             "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
-            "- It ends by sending them to play: the voice says today's chart is live, link in bio, with \"memestreet.net\" and \"LINK IN BIO\" in the caption band for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
+            "- It ends by sending them to play: the last spoken line is \"" + (LIM.get("ask") or ASK) + "\", with \"memestreet.net\" and \"LINK IN BIO\" in the caption band for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
             "- Polish: lighting, depth, colour, small secondary motion, an SFX on every visual event (GUIDE 4.7). It should look made by a studio, not a template.\n\n"
             "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files), then GUIDE.md (the owner's reel-making method: beat sheet, density, clarity, the loop; its overrides at the top win). "
-            "Write the beat sheet and the scene plan with its density table into `plan.md` before any code. Then write `reel.json` and `scene.js` "
+            "Write the beat sheet and the scene plan with its scene table into `plan.md` before any code. Then write `reel.json` and `scene.js` "
             "(and edit `index.html` only if you need HTML or CSS of your own). You cannot run anything: when you stop, the robot films stills and shows them to you, with its checks.\n")
 
 
@@ -414,7 +417,7 @@ def timeline(d, fake=True):
 # ---------------------------------------------------------------- the look
 def pill(src, dst, number, k=1.0):
     """The cover's pill (the owner, 2026-11-29: "the thumbnail for the 9am and 4pm reels should reference the daily chart in them")."""
-    t = f"DAILY CHART #{number}  ·  LIVE NOW"
+    t = f"DAILY CHART #{number}  ·  {LIM.get('pill') or 'LIVE NOW'}"
     subprocess.run([ST.FFMPEG, "-v", "error", "-y", "-i", os.path.abspath(src), "-vf", f"drawtext=fontfile=ArchivoBlack.ttf:text='{t}':fontsize={round(46 * k)}:fontcolor=0x111111:box=1:boxcolor=0xffd23f:boxborderw={round(22 * k)}:x=(w-text_w)/2:y={round(300 * k)}",
                     "-q:v", "2", os.path.abspath(dst)], check=True, cwd=os.path.join(LAB, "fonts"))
 
@@ -452,31 +455,6 @@ def polish_faults(m):
     return F
 
 
-def plan_faults(text):
-    """The playbook's plancheck (4.1, gate #1) on plan.md's scene table (header row "| Scene | t0 | t1 | Words | Key anims | Moves |
-    Components | 3D | Events | ..."). A beat marked "naming" in its last column needs only one key animation. -> [fault]"""
-    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if l.strip().startswith("|")]
-    h = next((i for i, r in enumerate(rows) if r and r[0].lower() == "scene"), None)
-    if h is None: return ["plan.md has no scene table (template 10.1: | Scene | t0 | t1 | Words | Key anims | Moves | Components | 3D | Events | Part / shot / camera |)"]
-    F, n3, n = [], 0, 0
-    for r in rows[h + 1:]:
-        if len(r) < 9 or set("".join(r)) <= set("-: "): continue
-        try: t0, t1, w, k, m, c, ev = (float(r[i]) for i in (1, 2, 3, 4, 5, 6, 8))
-        except ValueError: F.append(f"plan.md scene {r[0]}: the numbers cannot be read"); continue
-        d = max(t1 - t0, .1); n += 1; n3 += r[7].lower().startswith("y"); why = []
-        if "naming" in (r[9].lower() if len(r) > 9 else ""):
-            if k < 1: why.append("a naming beat still needs 1 key animation")
-        else:
-            if k < 3 or k * .75 < d - 1e-6: why.append(f"key anims {k:g} (3 or more, 1 per 0.75 s)")
-            if m < 4 or m * .6 < d - 1e-6: why.append(f"moves {m:g} (4 or more, 1 per 0.6 s)")
-        if c < 12: why.append(f"components {c:g} (12 or more)")
-        if w and (k + m + ev) / w < 2: why.append(f"actions per word {(k + m + ev) / w:.1f} (2 or more)")
-        if why: F.append(f"plan.md scene {r[0]} misses the density rule (4.1): " + "; ".join(why))
-    if not n: F.append("plan.md's scene table has no rows")
-    elif n3 / n < .5: F.append(f"only {n3} of {n} scenes are real 3D (4.1: half or more)")
-    return F[:6]
-
-
 # (the owner, 2026-12-21: "make sure the reel pipeline is fixed, and reels start going out". Most slots from 12 to 21 Dec stayed empty, most of
 # them finished reels thrown away for a rule of taste. A SOFT fault still goes to the director in every round; it never empties a slot. Broken things still do.)
 SOFT = re.compile(r"are real 3D|density rule|^there is no plan\.md|^TOO BRIGHT|^THE LOOP DOES NOT CLOSE|^THE PICTURE FREEZES|^THE PICTURE IS VIOLENT|the typeface .* was the main one|^the background is |^the technique |"
@@ -490,6 +468,9 @@ def hard(F):
     return [f for f in F if not SOFT.search(f)]
 
 
+ASK = "Today's mystery chart is live now. Link in bio."
+
+
 def look(d, pk):
     """Film the stills, run the probe and the checks. -> (report, faults). Everything the director is shown lands in page/look/."""
     d = os.path.abspath(d); use(d); page = os.path.join(d, "page"); out = os.path.join(page, "look"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out); F = []; rep = {"errors": []}
@@ -501,10 +482,9 @@ def look(d, pk):
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
     F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []) + [str(h.get(x) or "") for h in a.get("hooks") or [] if isinstance(h, dict) for x in ("say", "text", "caption")], code, pk)
     F += hook_faults(a, code)
-    pf = os.path.join(page, "plan.md"); F += plan_faults(open(pf, encoding="utf-8").read()) if os.path.exists(pf) else ["there is no plan.md (template 10.1, written before the code)"]
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
     if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
-    if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append("the last spoken line says today's chart is live, link in bio")
+    if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append(f"the last spoken line is \"{LIM.get('ask') or ASK}\"")
     if a.get("say") and not re.search(r"msCaptions\s*\(", code): F.append("a narrated reel shows its captions with KIT.msCaptions(ctx, t), drawn last every frame (the playbook's caption style, GUIDE 4.6)")
     for bad, why in ((r"Math\.random\s*\(", "Math.random (use KIT.hash)"), (r"requestAnimationFrame", "requestAnimationFrame"), (r"\bDate\.now|new Date\(", "the clock"), (r"https?://", "a network address")):
         if re.search(bad, code): F.append(f"the page uses {why}: a frame is a pure function of t, drawn from the files here")
@@ -573,9 +553,12 @@ def review(d, pk, L, sid):
                "\"done\" is true only if there were no faults AND you changed nothing this round (you will be shown new pictures after any change).")
         txt, sid = claude(ask, page, resume=sid); m = re.findall(r"\{[^{}]*\"done\"[^{}]*\}", txt); done = bool(m) and '"done": true' in re.sub(r"\s+", " ", m[-1]).replace('"done":true', '"done": true')
         say(f"review {k + 1}:", "done" if done else "changed", "|", txt.strip()[-240:].replace("\n", " "))
-        if done and not F: break
+        if done and not hard(F): break
     else:
         rep, F = look(d, pk); F = hard(F)
+        for _ in range(2):          # (a repair is 1 to 3 minutes, a new try 30)
+            if not F: break
+            txt, sid = claude("The robot filmed it again. Fix ONLY these, touch nothing else:\n" + "\n".join("- " + f for f in F) + f"\nLook at {LOOK_AT}.", page, resume=sid); rep, F = look(d, pk); F = hard(F); say("repair:", len(F), "faults left")
         if F: raise SystemExit("not made: after its reviews the reel still has faults: " + "; ".join(F)[:600])
     # the checker: a viewer who saw none of the work
     led = "\n".join(f"- {(e.get('concept') or {}).get('device')} ({(e.get('concept') or {}).get('technique')})" for e in L[-40:]); a = json.load(open(os.path.join(page, "reel.json"), encoding="utf-8"))
@@ -609,17 +592,16 @@ def finish(d, date, slot, now=False, hold=False):
         timeline(d, fake=False); V = voice_faults(d)
         if V: say("the voice:", "; ".join(V), "| voiced again"); timeline(d, fake=False); V = voice_faults(d)
         if V: raise SystemExit("not made: the voice stops inside sentences: " + "; ".join(V))
-        rep, F = look_real(d, pk)          # (the real voice moved every cut: the probe and the page run once more on the true times)
+        rep, F = look_real(d, pk); F = hard(F)          # (the real voice moved every cut: the probe and the page run once more on the true times)
         sid = director_session(d) if F else None
         if F and sid:                      # (2026-12-06: the Target story died twice here on one 0.2 s gap; the director gets one fix, as for the film's glitches)
             say("with the real voice:", "; ".join(F)[:300], "| sent back")
             claude("With the real voice every cut moved, and the page now has these faults on the true times. Fix each by editing the files, then say what you changed:\n" + "\n".join("- " + f for f in F), os.path.join(d, "page"), resume=sid)
-            rep, F = look_real(d, pk)
-        F = hard(F)
+            F = revoice(d, pk)
         if F: raise SystemExit("not made: with the real voice the reel has faults: " + "; ".join(F)[:500])
     ST.render(d); r = ST.load(d); ev = os.path.join(d, "work", "events.json")
     if not os.path.exists(ev): raise SystemExit("not made: the page named no sounds")
-    evs = json.load(open(ev)); G = film_faults(os.path.join(d, "work", "silent.mp4"), evs)
+    evs = json.load(open(ev)); G = hard(film_faults(os.path.join(d, "work", "silent.mp4"), evs))          # (a soft fault cost a call and a re-render, 12 to 32 minutes, and broke 4 reels of 32)
     if G:
         sid = director_session(d)
         if not sid and hard(G): raise SystemExit("not made: the film has glitches: " + "; ".join(G))
@@ -627,6 +609,8 @@ def finish(d, date, slot, now=False, hold=False):
         say("the film:", "; ".join(G), "| sent back"); claude("The robot watched every frame of the finished film and saw these glitches. Fix each by editing the files, then say what you changed:\n" + "\n".join("- " + g for g in G), os.path.join(d, "page"), resume=sid)
         rep, F = look(d, pk); F = hard(F)
         if F: raise SystemExit("not made: the fix for the film's glitches left faults: " + "; ".join(F)[:500])
+        if r["say"]: F = revoice(d, pk)
+        if F: raise SystemExit("not made: the fix for the film's glitches left faults in the real voice's times: " + "; ".join(F)[:500])
         ST.render(d); G = film_faults(os.path.join(d, "work", "silent.mp4"), json.load(open(ev))); G = hard(G)
         if G: raise SystemExit("not made: the film still has glitches: " + "; ".join(G))
     SN.mix(d); res = C.check(os.path.join(out, "reel.mp4"), os.path.join(d, "check"), LIM["secs"][0] - 2, LIM["secs"][1] + 4)
@@ -635,7 +619,7 @@ def finish(d, date, slot, now=False, hold=False):
     D = dup_faults(os.path.join(out, "reel.mp4"))
     if D: raise SystemExit("not queued: " + "; ".join(D))
     pill(os.path.join(d, "work", "cover.jpg"), os.path.join(out, "cover.jpg"), pk["today"]["daily_number"])
-    live = "Today's mystery chart is live." if LIM.get("day") else f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live."      # (a story of the day before: that number is not today's)
+    live = "A new mystery chart goes live at midnight UTC." if LIM.get("ask") else "Today's mystery chart is live." if LIM.get("day") else f"Today's mystery chart (Daily #{pk['today']['daily_number']}) is live."      # (a story of the day before: that number is not today's)
     B = ST.BIBLE; open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write("\n".join([str(a["caption"]).strip(), "", f"{live} Play it free: tap the link in our bio (memestreet.net)", B["disclaimer"], B["tags"]]) + "\n")
     json.dump({"by": "lab", "note": "the owner, 2026-11-29: every 9am and 4pm reel unique, smooth, anything", "check": {k: res[k] for k in ("faults", "warns")},
                "hook": (a.get("hooks") or [None])[0]}, open(os.path.join(out, "approved.json"), "w"))
@@ -674,13 +658,20 @@ def voice_faults(d):
     return F
 
 
+def revoice(d, pk):
+    """After ANY edit to a narrated reel: the voice recorded again from the script as it stands, and the look on its times. (2026-12-21: a film
+    fix left the guessed times in work/timeline.json, so six posted reels ran up to 15 s short of their own voice, and "too long" could never be
+    repaired because the shortened script was never recorded.) -> [fault that stops the reel]"""
+    compose(d, pk); timeline(d, fake=False); V = voice_faults(d); _, F = look_real(d, pk); return hard(V + F)
+
+
 def look_real(d, pk):
     """The look again on the timeline the real voice wrote (work/timeline.json as it stands)."""
     R = json.load(open(os.path.join(d, "work", "timeline.json"), encoding="utf-8")); out = os.path.join(d, "page", "look_voice"); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     rep = asyncio.run(_look(R, os.path.join(d, "page", "index.html"), out)); F = ["page error: " + e for e in rep["errors"][:4]]
     F += [f"JERKY: {j['what']} {j['how']} {j['times']} times in a second ({j['t0']}s to {j['t1']}s)" for j in (rep.get("motion") or {}).get("jerky", [])[:4]]
     F += polish_faults(rep.get("motion") or {})
-    if not LIM["secs"][0] <= float(R["T"]) <= LIM["secs"][1] + 4: F.append(f"the reel is {R['T']}s with the real voice")
+    if not LIM["secs"][0] <= float(R["T"]) <= LIM["secs"][1] + 4: F.append(f"the reel is {R['T']}s with the real voice: cut the say lines to about {int(sum(len(str(x).split()) for x in (json.load(open(os.path.join(d, 'reel.json'), encoding='utf-8')).get('say') or [])) * LIM['secs'][1] / float(R['T']))} words in all")
     shutil.rmtree(out, ignore_errors=True); return rep, F
 
 
@@ -786,13 +777,13 @@ def day(date):
 
 
 LESSONS = os.path.join(ROOT, "state", "hook_lessons.md")
-WIN = 1.25          # (a trial must reach 25% more views than the main post to count as beating it: one reel's numbers are noisy)
+WIN = 2.0          # (a trial must reach twice the views, both seen 60 times or more, than the main post to count as beating it: one reel's numbers are noisy)
 
 
 def beat(main, trials):
     """(main's views, [(name, views)]) -> the trial that beat the main post by WIN or more, or None."""
     got = [(v, n) for n, v in trials if isinstance(v, (int, float))]
-    if not isinstance(main, (int, float)) or not got: return None
+    if not isinstance(main, (int, float)) or main < 60 or not got: return None
     v, n = max(got)
     return n if v >= WIN * max(main, 1) and v - main >= 20 else None
 
@@ -855,10 +846,11 @@ def lessons(n=12):
 def board():
     try: led = json.load(open(os.path.join(ROOT, "state", "reel_ledger.json"), encoding="utf-8"))
     except Exception: led = {}
+    led = led.get("rows", led) if isinstance(led, dict) else led
     by = {str(r.get("slot")): r for r in (led.values() if isinstance(led, dict) else led) if isinstance(r, dict)}
     for e in ledger():
         c = e.get("concept") or {}; r = by.get(str(e.get("slot"))) or {}
-        print(f"{e['date']} {str(e.get('slot'))[-5:]:>5} | hold {str(r.get('hold', '-')):>5} watched {str(r.get('watched_pct', '-')):>4} views {str(r.get('views', '-')):>5} | {c.get('technique', ''):13} voice {c.get('voice', ''):8} | {c.get('device')}")
+        print(f"{e['date']} {str(e.get('slot'))[-5:]:>5} | hold {str(r.get('hold', '-')):>5} watched {str(r.get('watch_s', '-')):>5}s views {str(r.get('views', '-')):>5} | {c.get('technique', ''):13} voice {c.get('voice', ''):8} | {c.get('device')}")
 
 
 def demo():
@@ -874,7 +866,7 @@ def demo():
     ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w", "story": "a kite climbs on the wind the way a price climbs on buyers"}}
     F = concept_faults(ok, SEED, ["A", "B"]); assert any('"say" holds' in f for f in F) and len(F) == 1, F
     ok["say"] = ["word " * 30]; assert concept_faults(ok, SEED, ["A", "B"]) == []
-    assert beat(100, [("a", 110), ("b", 130)]) == "b" and beat(100, [("a", 120)]) is None and beat(None, [("a", 9)]) is None and beat(10, [("a", 25)]) is None
+    assert beat(100, [("a", 110), ("b", 230)]) == "b" and beat(100, [("a", 190)]) is None and beat(None, [("a", 9)]) is None and beat(10, [("a", 25)]) is None
     H = [{"say": f"opening {i} " + "word " * 5, "text": f"HOOK {i}", "caption": "x"} for i in range(5)]
     assert hook_faults(dict(ok, say=["word"]), "") and hook_faults({"say": []}, "") == []
     h = dict(ok, say=[H[0]["say"], "more"], hooks=H[:1]); assert hook_faults(h, "") == [], hook_faults(h, "")
@@ -889,8 +881,6 @@ def demo():
     assert same_as([0] * 9, [0] * 9) and not same_as([(1 << 7) - 1] + [0] * 8, [0] + [(1 << 11) - 1] * 8) and same_as([(1 << 6) - 1] + [0] * 8, [0] + [(1 << 11) - 1] * 8)
     assert same_as([(1 << 20) - 1] + [0, 0, 0] + [(1 << 30) - 1] * 5, [0] * 9)          # (three of eight frames match: refused)
     T = "| Scene | t0 | t1 | Words | Key anims | Moves | Components | 3D | Events | Part |\n|---|---|---|---|---|---|---|---|---|---|\n"
-    assert plan_faults(T + "| 01 | 0 | 3 | 9 | 4 | 5 | 12 | yes | 20 | x |") == [] and plan_faults("no table") and plan_faults(T + "| 02 | 0 | 3 | 9 | 1 | 1 | 12 | yes | 20 | naming the anvil |") == []
-    assert len(plan_faults(T + "| 01 | 0 | 3 | 9 | 2 | 5 | 6 | no | 2 | x |")) == 2          # (the scene's misses, and no 3D)
     assert "TRIAL REEL" in trial_note("2026-12-11", "1600", [{"slot": "2026-12-11T1600", "title": "T", "concept": {"story": "s"}}])
     print("ok")
 

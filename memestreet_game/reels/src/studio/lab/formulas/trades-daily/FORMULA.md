@@ -21,12 +21,13 @@ real count of traders on the board, never a bigger one.
 
 ## The script
 
-1. **Frame 0 to 3 s:** "Today's mystery chart on Meme Street" with the chart and its trade markers, the name hidden ("???"), and a
-   hook from the board: the most surprising true thing (the winner's return against the crowd's, where most of them bought).
+1. **Frame 0 to 3 s:** the price line is already drawing and the traders' marks are landing on it, large. Ask ONE guess the board answers, in words that
+   need no market knowledge ("One of these 66 traders finishes last. Which one?"). No return, no ranking and no finished line before the last
+   quarter: the outcome is what the viewer waits for. (The 6 Dec reel that held 76% opened on a guess; those that opened on the result held 46%.)
 2. **The reveal** within the first 8 seconds: the company, in a few words.
 3. **The crowd, the best, the worst** (above), each with what the price did there and why when it matters.
 4. **The board:** the top names and returns.
-5. The ask: "A new mystery chart goes live at midnight. Can you beat them? Link in bio", with "memestreet.net" and "LINK IN BIO"
+5. The ask: "Can you beat them?", then word for word, last: "A new mystery chart goes live at midnight. Link in bio.", with "memestreet.net" and "LINK IN BIO"
    on screen.
 
 ## The look (the owner, 2026-12-06: "it should have better music (and no whewwww and stupid sound effects i hate), and the chart should look a bit more realistic (i like the 8bit pixel style but it's hard to tell it's actually a chart)")
