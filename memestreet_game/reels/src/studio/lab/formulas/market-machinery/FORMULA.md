@@ -32,15 +32,18 @@ script exists to make that sentence true. Cut any line that does not. It is on s
 
 1. **0 to 4 s, it happens to somebody.** The first line of the deal, with a thing and a sum: "You sell your bike for $5. An hour
    later, the buyer sells it for $10." No market word, no greeting, no "picture this", no "did you know".
-2. **4 to 7 s, the itch.** One line that makes the deal unfair, odd or dangerous. "Who got the extra $5? Not you."
-3. **7 to 9 s, the bridge.** "That is what happens on a stock's first day." From here the same picture carries the market's names.
-4. **9 to 30 s, the moves.** Who acts, what they give, what they get, one move a line. Join lines with "so" or "but", never "and
+2. **4 to 9 s, the guess.** Ask the viewer to guess who wins or pays ("Guess who keeps the extra $5."), let the thing in question move from one
+   person to the next while they think, then answer it ("Not you. The one in the middle."). The guess is on frame 0 in words from the start.
+3. **9 to 12 s, the bridge.** "That is what happens on a stock's first day." From here the same picture carries the market's names.
+4. **12 to 30 s, the moves.** Who acts, what they give, what they get, one move a line. Join lines with "so" or "but", never "and
    then" (if only "and then" fits, the step is missing or not needed). Three to five moves. The FORCED move, the one somebody has
    no choice about, comes last and lands hardest.
 5. **30 to 38 s, the payoff.** REPEAT, said and shown. Then the NAME of the thing, once: "It's called the IPO pop." The name comes
    after the idea, never before it: a viewer who does not know the word swipes when they hear it first.
 6. **38 to 44 s, use it.** "Next time you see X, ask Y." One line.
-7. **The ask, word for word:** "Today's mystery chart is live now. Link in bio." with "memestreet.net" and "LINK IN BIO" on screen.
+7. **The ask is one more guess, over the real thing:** "This is today's mystery stock. Up or down next? Play it free, link in bio." On screen: a card with
+   `R.data.today.history_60_days` drawing itself, a "?" where day 61 would be, UP and DOWN buttons, then "memestreet.net" and "LINK IN BIO".
+   (22 Dec 2026: 8,008 people reached in two weeks, 13 profile visits, 0 link taps: a bare "link in bio" moves nobody.)
 8. **The loop:** a few words that run into line 1 (GUIDE 3.4).
 
 Limits:
@@ -54,12 +57,12 @@ Limits:
 
 ## 4. The picture
 
-- **One set, one continuous action.** People and things on a table, a street, a shop counter. Money and goods physically change
+- **One continuous action, filmed in shots.** People and things on a table, a street, a shop counter; close on the two who trade, wide when all matter. Money and goods physically change
   hands. The words say what the hands are doing at that second.
 - **Everyone's pile is always in view.** Beside each person, what they hold now ($5, 1 share, owes 1 share). When a line moves
   money, the pile moves on that word. This is what lets a viewer check the logic without the sound.
 - **The swap is seen.** At the bridge the same people, places and piles stay where they are and change dress: bike to share
-  certificate, neighbour to fund, front lawn to trading floor. Never cut to a new world.
+  certificate, neighbour to fund; the background behind them changes colour and place (street to trading floor) in one cross-fade.
 - **Fill the frame.** The set runs edge to edge down to y 1920. The caption's black matte covers the top 20%, so the set needs a dark
   ceiling, night sky or awning up there that the matte melts into. The people and the deal fill y 520 to 1480. No panel of empty
   colour under the action.
@@ -71,7 +74,7 @@ Limits:
 - No host. Smooth motion and scene changes (KIT.md), `KIT.msCaptions`, sound (GUIDE 4.7): the coin, the stamp, the door.
 
 **Title** under 60 characters, plain words and the surprise, not the term: "Why a stock's first-day jump makes the company nothing".
-**Hook text** 2 to 5 words about the deal: "SOLD FOR $5. RESOLD FOR $10." **Cover** the two people and the pile, 2 to 4 words not in the title.
+**Hook text** 2 to 5 words that ask, never the outcome: "WHO KEEPS THE EXTRA $5?" **Cover** the two people and the pile, 2 to 4 words not in the title.
 **Caption** line 1 is REPEAT; line 2 names the term, so people who search for it find it.
 
 ## 5. The level (the owner, 2026-12-04: "the reels are way too basic. people know what a short is ... they want to understand more complex things")

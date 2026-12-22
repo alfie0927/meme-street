@@ -2600,6 +2600,9 @@ six posted reels were cut short of their own voice; no reel under 64% hold ever 
 - **22 Dec: "today's chart" in the 09:00 reel is today's** (`with_live()`): its cover number and closing 60 candles came from the day before.
 - **22 Dec: a candle is not always a day.** `pack()` gives each chart `one_candle_is`, `candles` and true `trading_days` (`span()`); it said 120 trading days for every chart, and
   two reels called 240 trading days "120 days". `unit_faults()` tells the director when a day count looks wrong (a note, not a block).
+- **22 Dec: who the reels reach** (Instagram's own account numbers): the right people (men 18 to 34, the US first), almost all strangers (5 followers of 8,008 reached in two weeks),
+  and nobody goes further: 13 profile visits, 0 link taps. So the 09:00 and 16:00 reels now end on a guess over today's real 60 candles ("Up or down next?", `ASK`), the words on frame 0 ask
+  instead of giving the outcome, the camera works in shots, and people have faces that react (the brief, and the 16:00 formula). First film made this way: 22 Dec 16:00, the IPO pop.
 - **Only broken reels are blocked** (`hard()`, `SOFT` in lab.py). Rules of taste go to the director as notes. The scene-density and "half in 3D" gate is deleted.
 - **After any edit the voice is recorded again** (`revoice()`), and the mix refuses a film shorter than its voice.
 - **Kokoro reads every reel** (Chatterbox timed out 45 of 45 times on this server).

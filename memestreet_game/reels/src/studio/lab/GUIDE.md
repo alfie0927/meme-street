@@ -14,7 +14,7 @@ The playbook wins on everything (look, script, captions, sound, voice, checks) e
    "Verified" is the robot's number check against it).
 2. **One opening, one Trial Reel.** Write one `hooks` entry (the reel's own opening). For 09:00 and 16:00 the robot later
    makes the slot's Trial Reel as a SEPARATE reel from its own brief (6.7: never a variant). 23:30 posts once.
-3. **Where it sends the viewer.** The last spoken line, word for word, is the one in the brief (09:00 and 16:00: "Today's mystery chart is live now. Link in bio."; 23:30, which has just given today's answer away: "A new mystery chart goes live at midnight. Link in bio."), with
+3. **Where it sends the viewer.** The last spoken line, word for word, is the one in the brief (09:00 and 16:00: "This is today's mystery stock. Up or down next? Play it free, link in bio."; 23:30, which has just given today's answer away: "A new mystery chart goes live at midnight. Link in bio."), with
    "memestreet.net" in the caption band (never an end card); then the loop line and the loop shot close the reel (3.4).
    This is the one end line the playbook's "no outro" rule allows.
 4. **What the pipeline does, not you.** Sections 1 (accounts, APIs, render stack), 6 (publishing: the queue posts to

@@ -72,7 +72,7 @@ weren't looking at the plants. Somebody else was."). The result of the $100,000 
 1. A question with two honest answers ("Would you have bought it that morning?").
 2. One plain line saying what the game is: "That was yesterday's mystery chart on Meme Street: a real stock, name hidden, two minutes
    to trade."
-3. Word for word, last: "Today's mystery chart is live now. Link in bio." Nothing is spoken after it. "memestreet.net" and
+3. Word for word, last: "This is today's mystery stock. Up or down next? Play it free, link in bio." Nothing is spoken after it. "memestreet.net" and
    "LINK IN BIO" are on screen for these last 2 seconds or more, while the camera glides back to the opening shot (the loop).
 
 **Title:** the company first, then the gap, under 60 characters. **Frame-0 words:** 2 to 5, the act and the odd result, never the
@@ -115,4 +115,4 @@ General Motors took the work away from five of its own car plants. By lunchtime,
 had just earned far more than Wall Street expected. / But a stock is priced on future profit, and her plan would save about $6 billion a year. / Traders weren't looking at the
 plants. / Somebody else was. / The next day, the White House threatened to cut all of GM's subsidies. / The stock fell. / Then, in May, trade fights with China and Mexico hit it
 again. / $100,000 in GM still ended at $110,009. / Would you have bought it that morning? / That was yesterday's mystery chart on Meme Street: a real stock, name hidden, two
-minutes to trade. / Today's mystery chart is live now. Link in bio.
+minutes to trade. / This is today's mystery stock. Up or down next? Play it free, link in bio.

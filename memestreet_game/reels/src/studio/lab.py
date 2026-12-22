@@ -365,8 +365,12 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "## What a good one does\n"
             "- Frame 0: one striking picture a stranger recognises, already moving, with 2 to 6 huge words that say what this is. The first 3 seconds decide everything.\n"
             "- The first sentence is a rule, a dare or a guess that needs no market knowledge, or one act you can see; never results, a headline or a date. What it names HAPPENS on screen while it is said, large, from frame 0 (things fall, fill, run, get hit): an object that only sways under a title is a fail. One number or one path runs through the whole reel, and its outcome waits for the last quarter. (Both reels that passed 1,000 views did this; none of the still ones did.)\n"
+            "- The words on frame 0 ASK; they never tell the outcome. \"WHO KEEPS THE EXTRA $5?\" keeps a stranger; \"SOLD FOR $5. RESOLD FOR $10.\" has already ended the reel.\n"
+            "- Shots, not one set: the camera goes close on whoever acts (two people fill the width), wide when all matter, and a new framing at least every second sentence. A reel seen in one framing from start to end is a fail.\n"
+            "- People have faces: eyes, a mouth and brows that change when they win, lose or are cheated. A blank head is a fail.\n"
+            "- Every line of a headline sits inside its plate with clear space above and below.\n"
             "- One idea, shown, not explained. The picture changes all the time; the viewer always has something to wait for (a number rising, a thing about to break, an answer).\n"
-            "- It ends by sending them to play: the last spoken line is \"" + (LIM.get("ask") or ASK) + "\", with \"memestreet.net\" and \"LINK IN BIO\" in the caption band for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
+            "- It ends by sending them to play: the last spoken line is \"" + (LIM.get("ask") or ASK) + "\", with \"memestreet.net\" and \"LINK IN BIO\" on screen" + ("" if LIM.get("ask") else ", over a card where `today.history_60_days` draws itself with a \"?\" where the next day would be and two buttons, UP and DOWN,") + " for the last 2 seconds or more (a caption link cannot be tapped on Instagram; the bio's can: the owner, 2026-12-04); then one short line loops back into the hook over the opening shot (GUIDE.md).\n"
             "- Polish: lighting, depth, colour, small secondary motion, an SFX on every visual event (GUIDE 4.7). It should look made by a studio, not a template.\n\n"
             "## What to write\nRead KIT.md first (the contract, the kit, the smoothness rule, the frame, the sound, the files), then GUIDE.md (the owner's reel-making method: beat sheet, density, clarity, the loop; its overrides at the top win). "
             "Write the beat sheet and the scene plan with its scene table into `plan.md` before any code. Then write `reel.json` and `scene.js` "
@@ -483,7 +487,7 @@ def hard(F):
     return [f for f in F if not SOFT.search(f)]
 
 
-ASK = "Today's mystery chart is live now. Link in bio."
+ASK = "This is today's mystery stock. Up or down next? Play it free, link in bio."
 
 
 def look(d, pk):
