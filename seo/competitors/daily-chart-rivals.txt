@@ -1,0 +1,4 @@
+# Snapshot 2026-12-18 (sitemaps fetched live)
+tickerleague.com/sitemap.xml: 1 URL (/lander)
+financhle.com: index of 5 sitemaps. companies 16089 URLs, etfs 860, crypto 409, articles (earnings write-ups, prediction-market and options explainers), static pages incl. /daily-financhle, /spy-prediction, /unusual-options, /options-flow, /gex-chart, /dark-pool, /daily-market-bubbles, /pro, /api
+readthetape.com: sitemap unreachable (no response)
