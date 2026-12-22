@@ -762,7 +762,21 @@ def make(date, slot, now=False, attempt=0, formula=None, hold=False, trial=False
     say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula, trial); return finish(d, date, slot, now, hold)
 
 
-TRIES = 3      # (the owner, 2026-12-06: cut plan usage; sonnet writes, two review rounds, three tries)
+TRIES = 5      # (the owner, 2026-12-06: cut plan usage, three tries; 2026-12-22: "make sure reels go out on time", so two more, used only when three have failed with time left)
+STUCK = 6000   # seconds one try may take (a normal one takes 25 to 40 minutes)
+
+
+def limited(f, *a, **k):
+    """f(...), stopped after STUCK seconds with every process it started, so one hung step cannot hold the lock and empty the later slots."""
+    import signal
+    if not hasattr(signal, "SIGALRM"): return f(*a, **k)
+    def stop(*_):
+        import make as M
+        for p in subprocess.run(["pgrep", "-P", str(os.getpid())], capture_output=True, text=True).stdout.split(): M.kill_tree(int(p))
+        raise RuntimeError(f"stuck: stopped after {STUCK} s")
+    signal.signal(signal.SIGALRM, stop); signal.alarm(STUCK)
+    try: return f(*a, **k)
+    finally: signal.alarm(0)
 
 
 def day(date):
@@ -779,7 +793,7 @@ def day(date):
         tf = os.path.join(ROOT, "state", f"lab-{date}-{slot}.tries"); n = int(open(tf).read()) if os.path.exists(tf) else 0
         if n >= TRIES: say(f"{date}T{slot}: {TRIES} tries failed, the slot stays empty (the owner, 2026-12-06: only the three formulas post)"); continue
         os.makedirs(os.path.dirname(tf), exist_ok=True); open(tf, "w").write(str(n + 1))
-        try: make(date, slot, attempt=n, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None)
+        try: limited(make, date, slot, attempt=n, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None)
         except SystemExit as e:
             say(f"{date}T{slot}:", e); rc = 1
             if str(e).startswith("LIMIT") or re.search(r"hit your|spend limit|usage limit|rate limit|weekly limit", str(e), re.I): open(tf, "w").write(str(n))          # (the plan's limit is not the reel's fault: the try is given back)
@@ -792,7 +806,7 @@ def day(date):
         tf = os.path.join(ROOT, "state", f"lab-{date}-{slot}-trial.tries"); n = int(open(tf).read()) if os.path.exists(tf) else 0
         if n >= 2: continue
         open(tf, "w").write(str(n + 1))
-        try: make(date, slot, attempt=n + 7, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None, trial=True)
+        try: limited(make, date, slot, attempt=n + 7, formula=os.path.join(LAB, "formulas", FORMULAS[slot]) if FORMULAS.get(slot) else None, trial=True)
         except SystemExit as e:
             say(f"{date}T{slot} trial:", e); rc = 1
             if str(e).startswith("LIMIT") or re.search(r"hit your|spend limit|usage limit|rate limit|weekly limit", str(e), re.I): open(tf, "w").write(str(n))
@@ -915,6 +929,13 @@ def demo():
     assert same_as([(1 << 20) - 1] + [0, 0, 0] + [(1 << 30) - 1] * 5, [0] * 9)          # (three of eight frames match: refused)
     T = "| Scene | t0 | t1 | Words | Key anims | Moves | Components | 3D | Events | Part |\n|---|---|---|---|---|---|---|---|---|---|\n"
     assert "TRIAL REEL" in trial_note("2026-12-11", "1600", [{"slot": "2026-12-11T1600", "title": "T", "concept": {"story": "s"}}])
+    global STUCK
+    import time; was, STUCK = STUCK, 1
+    if os.name == "posix":
+        t = time.time()
+        try: limited(subprocess.run, ["sh", "-c", "sleep 30 & wait"]); assert False
+        except RuntimeError as e: assert "stuck" in str(e) and time.time() - t < 10
+    STUCK = was
     print("ok")
 
 

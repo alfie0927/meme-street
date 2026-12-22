@@ -2569,6 +2569,8 @@ The first "In this town" story the writer made itself (23 Nov 13:00, written 22 
 
 *Reels in the website's typeface, 2026-12-22 (the owner: "the font in the reels should be the same as in the website"): every word in a reel is Archivo, from a copy of `brand/archivo.woff2` in `reels/src/studio/lab/fonts/`. `kit.js` turns any other family a page asks for into Archivo; weight (100 to 900) and width (condensed, expanded) are free. The other eleven typefaces are gone.*
 
+*Reels on time, 2026-12-22 (the owner: "make sure reels go out on time"). Making and posting run on the reel server, so nobody's PC has to be on. Three holes were closed: (1) an Instagram error lost the slot for good (four reels since 26 Nov): `post_instagram.publish()` now asks whether the video is out and tries again if it is not, and `queue_post.sh` starts a reel over on the next 5-minute run, 6 times in all, as long as the publish step was never reached; (2) a slot gets 5 tries, not 3 (`TRIES` in lab.py; the last two are used only when three failed); (3) a try that hangs is stopped after 100 minutes with everything it started (`limited()`), so it cannot hold the lock. Deploys keep only the five newest bundles on the server.*
+
 **2026-12-11, the owner's full playbook; one distinct Trial Reel.** The owner sent the detailed playbook ("use this from now on
 to make reels") and it replaced the short guide inside `src/studio/lab/GUIDE.md` (header: what stays Meme Street's). What it
 changed in code: `lab.py` gained the playbook's gates: plancheck on plan.md's scene table (`plan_faults`, 4.1), the loop at

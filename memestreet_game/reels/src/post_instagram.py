@@ -12,6 +12,7 @@ Usage:
   python3 src/post_instagram.py out/<date>             publish
   python3 src/post_instagram.py out/<date> --dry-run   show what would be posted
   python3 src/post_instagram.py --check                test the connection, post nothing
+  python3 src/post_instagram.py demo                   self-check of the retries, no network
 """
 import glob, json, os, shutil, sys, time, urllib.parse, urllib.request, urllib.error
 
@@ -29,6 +30,8 @@ def http(method, url, params=None, data=None, headers=None):
         return json.loads(urllib.request.urlopen(req, timeout=300).read() or b"{}")
     except urllib.error.HTTPError as e:
         raise SystemExit(f"{method} {url.split('?')[0]} -> HTTP {e.code}: {e.read()[:600].decode(errors='ignore')}")
+    except OSError as e:                                   # (no connection, a timeout)
+        raise SystemExit(f"{method} {url.split('?')[0]} -> {type(e).__name__}: {str(e)[:200]}")
 
 def token():
     """Current token: the auto-refreshed one in state/ if present, else the one in config.env."""
@@ -80,6 +83,26 @@ def check():
     if MODE == "instagram" and not (os.environ.get("PUBLIC_VIDEO_DIR") and os.environ.get("PUBLIC_VIDEO_URL")):  # only instagram mode needs hosting
         print("WARNING: PUBLIC_VIDEO_DIR / PUBLIC_VIDEO_URL are not set; instagram mode needs them")
 
+def publish(uid, cid, tok, waits=(60, 60, 120, 240, 300)):
+    """Publish a finished container. -> its media id, or None when it is out but Instagram does not say as what.
+    (2026-12-22: four reels since 26 Nov were lost to one "HTTP 500, retry your request later". Such a 500 may still have
+    published, so the container is asked first: PUBLISHED is done, FINISHED is tried again. One container can only go out once.)"""
+    t0 = time.time()
+    for w in (*waits, None):
+        try: return http("POST", f"{HOST}/{V}/{uid}/media_publish", {"creation_id": cid, "access_token": tok}).get("id")
+        except SystemExit as e: err = e; print("publish refused:", str(e).replace(tok, "XXX")[:300], flush=True)
+        if w is None: raise err
+        time.sleep(w)
+        try: st = http("GET", f"{HOST}/{V}/{cid}", {"fields": "status_code", "access_token": tok}).get("status_code")
+        except SystemExit: continue
+        print("the container is", st, flush=True)
+        if st == "PUBLISHED":
+            try: m = http("GET", f"{HOST}/{V}/{uid}/media", {"fields": "id,timestamp", "limit": 3, "access_token": tok}).get("data") or []
+            except SystemExit: m = []
+            since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t0 - 60))
+            return next((x["id"] for x in m if x.get("timestamp", "")[:19] >= since), None)
+        if st != "FINISHED": raise err
+
 def main(folder, dry=False):
     mp4, cap, flag = (os.path.join(folder, f) for f in ("reel.mp4", "caption.txt", "posted.json"))
     if os.path.exists(flag): print("already posted:", open(flag).read()); return
@@ -125,12 +148,33 @@ def main(folder, dry=False):
         time.sleep(10)
     else:
         raise SystemExit("timed out waiting for Instagram to process the video")
-    r = http("POST", f"{HOST}/{V}/{uid}/media_publish", {"creation_id": cid, "access_token": tok})
-    json.dump({"media_id": r.get("id"), "posted_at": time.strftime("%F %T UTC", time.gmtime()), **({"trial": trial} if trial else {})}, open(flag, "w"))
-    print("published reel, media id", r.get("id"))
+    open(os.path.join(folder, "publishing"), "w").close()   # (from here it may be out: queue_post.sh never starts such a one again by itself)
+    mid = publish(uid, cid, tok)
+    json.dump({"media_id": mid, "posted_at": time.strftime("%F %T UTC", time.gmtime()), **({"trial": trial} if trial else {})}, open(flag, "w"))
+    print("published reel, media id", mid)
+
+def demo():
+    global http
+    def run(answers):
+        calls = []
+        def fake(method, url, params=None, **k):
+            calls.append(url.rsplit("/", 1)[1]); a = answers.pop(0)
+            if a == 500: raise SystemExit("HTTP 500")
+            return a
+        globals()["http"] = fake
+        try: return publish("u", "c", "tok", waits=(0, 0)), calls
+        except SystemExit: return "lost", calls
+    real, now = http, time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime())
+    assert run([{"id": "1"}]) == ("1", ["media_publish"])
+    assert run([500, {"status_code": "FINISHED"}, {"id": "2"}])[0] == "2"
+    assert run([500, {"status_code": "PUBLISHED"}, {"data": [{"id": "3", "timestamp": now}]}]) == ("3", ["media_publish", "c", "media"])      # (out already: never sent twice)
+    assert run([500, {"status_code": "PUBLISHED"}, {"data": [{"id": "9", "timestamp": "2026-01-01T00:00:00+0000"}]}])[0] is None      # (an older reel is not taken for it)
+    assert run([500, {"status_code": "ERROR"}])[0] == "lost" and run([500, 500, 500, 500, 500])[0] == "lost"
+    http = real; print("ok")
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if "--check" in sys.argv: check()
+    elif args == ["demo"]: demo()
     elif args: main(args[0], "--dry-run" in sys.argv)
     else: raise SystemExit(__doc__)
