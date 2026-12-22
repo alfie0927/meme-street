@@ -9,7 +9,7 @@ The page is not played. A robot asks it for one frame at a time, in any order, f
    no `Date`, no `Math.random` (use `KIT.hash(n)`, a fixed 0..1 for any number n), nothing remembered from the frame before,
    no `requestAnimationFrame`, no CSS animations or transitions. With GSAP: build one PAUSED timeline at set-up and call
    `tl.seek(t)` inside `render`. The robot draws second 9.4 twice with other frames between and compares the two pictures.
-2. `window.ready` is a promise that resolves when the page can draw (fonts loaded: `window.ready = KIT.fonts('Anton', 'Montserrat').then(() => { render(0); return true; })`).
+2. `window.ready` is a promise that resolves when the page can draw (fonts loaded: `window.ready = KIT.fonts().then(() => { render(0); return true; })`).
 3. `KIT.R` (= `window.__R`) is the reel's data:
    - `R.T` the length in seconds. A silent reel sets it itself (`"T"` in reel.json, 14 to 30). A narrated reel gets it from the voice.
    - `R.data` the facts (the same as data.json here). Everything in reel.json `"props"` is copied into `R` too.
@@ -34,18 +34,18 @@ The page is not played. A robot asks it for one frame at a time, in any order, f
 | `KIT.canvas()` | a 1080 x 1920 2D canvas over everything; returns its context |
 | `KIT.three({fov, bg, shadows})` | `{renderer, scene, camera, draw()}`: a WebGL layer under the 2D canvas |
 | `KIT.texture(w, h, (ctx, w, h) => {...})` | a canvas texture for three.js (redrawn when the fonts arrive) |
-| `KIT.fonts('Anton', ...)` | a promise: those fonts are loaded |
-| `KIT.text(ctx, string, x, y, size, fill, {max, stroke, thick, rot, scale, alpha, align, font, weight})` | bold outlined words, shrunk to `max` px wide (980) |
+| `KIT.fonts()` | a promise: the typeface is loaded |
+| `KIT.text(ctx, string, x, y, size, fill, {max, stroke, thick, rot, scale, alpha, align, weight})` | bold outlined words, shrunk to `max` px wide (980) |
 | `KIT.msCaptions(ctx, t)` | a narrated reel's captions (the owner, 2026-12-22): 1 to 3 words at a time, 92 px, white with a dark outline, the word being said in yellow, centred at y 1390. No band and no matte: the picture shows behind them. A narrated reel MUST call it, last, every frame |
 | `KIT.words(t)` | `[{text, said, hot}]`: the words of now (to time things to the voice) |
 | `KIT.sound(t, kind, gain?)` | call at SET-UP, once per sound: "at second t this is heard". See Sound |
 | `KIT.cover()` | true while the thumbnail is being drawn |
 | `KIT.SAFE` | `{top: 250, bottom: 1320, left: 60, right: 1020}` (below 1320 the captions, then the app's buttons) |
 
-Fonts in `fonts/` (all free to use): Montserrat (100-900, the plain one), Anton (tall poster), BebasNeue (condensed caps),
-ArchivoBlack (heavy grotesque), SpaceGrotesk (300-700, techy), PressStart2P (8-bit pixels), VT323 (terminal), JetBrainsMono
-(100-800, code), PermanentMarker (marker pen), Caveat (400-700, handwriting), Bangers (comic), PlayfairDisplay (400-900, elegant serif).
-Pick the one or two that ARE the style; a reel set in the same face as the last one looks like the last one.
+The typeface is Archivo, the website's own, for EVERY word in every reel (the owner, 2026-12-22). There is no other: the kit turns
+any family you name into Archivo. Make it look different by weight (100 to 900) and width: `800 condensed 60px Archivo` for prices and long
+lines, `800 expanded 90px Archivo` for a big name or cover word, plain `900 80px Archivo` for the rest. `KIT.text` takes the width in its weight:
+`{weight: '800 condensed'}`.
 
 ## SMOOTH, never jerky (the owner's hard rule; the robot measures it)
 
@@ -107,7 +107,7 @@ changes with every sentence. Numbers are written as figures in the text ($318,65
  "concept": {"device": the central picture in 3 to 8 words, "nouns": [its 1 to 3 key things, single words],
              "technique": one from the brief's list (or a new slug of your own), "voice": "none" | "narrator",
              "hook_form": one from the brief's list (or your own), "hook_text": the words on frame 0,
-             "bg": "#rrggbb" the main background colour, "font": the main typeface, "charts": [company names used, or "today"],
+             "bg": "#rrggbb" the main background colour, "charts": [company names used, or "today"],
              "why_new": one sentence: what no earlier reel had,
              "story": one sentence: the IDEA the reel explains (e.g. "a price is just the last trade, where a buyer and a seller met");
                       a story told before is refused, even from a new angle},

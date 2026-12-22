@@ -463,3 +463,4 @@ six posted reels were cut short of their own voice; no reel under 64% hold ever 
 - **New formulas:** 09:00 one act by the company, literal scenes, 105 to 135 words; 16:00 the same deal told with everyday things, then with the market's names; 23:30 opens
   on a guess and hides the result until the last quarter, and ends "A new mystery chart goes live at midnight" (it used to call the chart it had just revealed "live now").
 - 2026-12-22, the owner, asked about the playbook's small captions and black band on the 09:00, 16:00 and 23:30 reels: "yes, switch to big low captions with no black band".
+- 2026-12-22, the owner: "the font in the reels should be the same as in the website". Every word in every reel is set in Archivo (weights and widths may vary, the family never); `lab/kit.js` turns any other family into it.

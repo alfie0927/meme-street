@@ -3,6 +3,9 @@
 // a three.js stage); (2) the list of sounds the page asks for; (3) the SMOOTHNESS PROBE: it watches where every 3D object, every
 // drawn shape, every word and every HTML element is on each frame, with no help from the page, and reports anything that
 // reverses direction or stutters many times a second (the owner, 2026-11-29: "the animation is so jerky... it shouldn't be like that").
+// ---- one typeface (the owner, 2026-12-22: "the font in the reels should be the same as in the website"): whatever family a page asks a canvas for, it gets Archivo
+{ const p = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(p, 'font');
+  Object.defineProperty(p, 'font', {...d, set(v) { d.set.call(this, String(v).replace(/(\d(?:px|pt|r?em)(?:\/[\w.%]+)?)\s.*$/, '$1 Archivo, sans-serif')); }}); }
 window.KIT = (() => {
   const R = window.__R || {}, W = 1080, H = 1920, Q = window.__Q || 1, T = R.T || 30;
   const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
@@ -40,11 +43,11 @@ window.KIT = (() => {
   }
   function texture(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; redraw.push(() => { fn(c.getContext('2d'), w, h); t.needsUpdate = true; }); fn(c.getContext('2d'), w, h); return t; }
   const redraw = [];      // (textures with words are drawn again once the fonts are in)
-  const fonts = (...names) => Promise.all(names.map(f => document.fonts.load(`700 40px "${f}"`).then(() => document.fonts.load(`400 40px "${f}"`)))).then(() => { redraw.forEach(f => f()); return true; });
+  const fonts = () => document.fonts.load('700 40px Archivo').then(() => { redraw.forEach(f => f()); return true; });
 
   // ---- words on a 2D canvas: bold, outlined, never wider than `max`
   function text(ctx, s, x, y, size, fill = '#fff', o = {}) {
-    const font = z => `${o.weight || 900} ${z}px ${o.font || 'Montserrat, sans-serif'}`; ctx.save(); ctx.font = font(size); const w = ctx.measureText(s).width, max = o.max || 980; if (w > max) size *= max / w;
+    const font = z => `${o.weight || 900} ${z}px Archivo`; ctx.save(); ctx.font = font(size); const w = ctx.measureText(s).width, max = o.max || 980; if (w > max) size *= max / w;
     ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); if (o.scale != null) ctx.scale(o.scale, o.scale); ctx.globalAlpha *= o.alpha == null ? 1 : o.alpha;
     ctx.font = font(size); ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     if (o.stroke !== false) { ctx.lineWidth = size * (o.thick || .19); ctx.strokeStyle = o.stroke || '#000'; ctx.strokeText(s, 0, 0); } ctx.fillStyle = fill; ctx.fillText(s, 0, 0); ctx.restore(); return size;
@@ -52,7 +55,7 @@ window.KIT = (() => {
   // ---- a narrated reel's captions (R.caps: the voice's own word times): the words of now, each lighting up as it is said
   function words(t) { const c = (R.caps || []).find(c => t >= c.t0 && t < c.t1); return c ? c.words.map(w => ({text: w.text, said: t >= w.t0 - .06, hot: w.hot})) : []; }
   function captions(ctx, t, o = {}) {
-    const ws = words(t); if (!ws.length) return; const size = o.size || 74, font = `900 ${size}px ${o.font || 'Montserrat, sans-serif'}`; ctx.save(); ctx.font = font; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const ws = words(t); if (!ws.length) return; const size = o.size || 74, font = `900 ${size}px Archivo`; ctx.save(); ctx.font = font; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const gap = size * .28, wd = ws.map(w => ctx.measureText(w.text).width), total = wd.reduce((a, b) => a + b, 0) + gap * (ws.length - 1), k = Math.min(1, 940 / total); ctx.translate(540, o.y || 1400); ctx.scale(k, k); let x = -total / 2;
     ws.forEach((w, i) => { ctx.textAlign = 'left'; ctx.lineWidth = size * .2; ctx.strokeStyle = o.stroke || '#000'; ctx.strokeText(w.text, x, 0); ctx.fillStyle = !w.said ? (o.dim || 'rgba(255,255,255,.45)') : w.hot ? (o.hot || '#ffd23f') : (o.color || '#fff'); ctx.fillText(w.text, x, 0); x += wd[i] + gap; }); ctx.restore();
   }
@@ -70,7 +73,7 @@ window.KIT = (() => {
   }
   function msCaptions(ctx, t, o = {}) {
     GROUPS = GROUPS || capGroups(); const g = GROUPS.find(g => t >= g[0].t0 && t < g[g.length - 1].t1); if (!g) return;
-    let size = o.size || 92; const Y = o.y || 1390, F = z => `900 ${z}px ${o.font || 'Montserrat, sans-serif'}`, sum = a => a.reduce((x, y) => x + y, 0);
+    let size = o.size || 92; const Y = o.y || 1390, F = z => `900 ${z}px Archivo`, sum = a => a.reduce((x, y) => x + y, 0);
     ctx.save(); const full = z => { ctx.font = F(z); return sum(g.map(w => ctx.measureText(w.text).width)) + z * .26 * (g.length - 1); }; size *= Math.min(1, 900 / full(size));
     const tot = full(size), wd = g.map(w => ctx.measureText(w.text).width), gap = size * .26, s = lerp(.88, 1, ease.out((t - g[0].t0) / .12));
     ctx.translate(540, Y); ctx.scale(s, s); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';

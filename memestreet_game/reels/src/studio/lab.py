@@ -6,7 +6,7 @@ no voiceover reels or anything. i'm setting you free to make ANYTHING."
 
 How one reel is made:
   1 the brief     the facts it may use (the game, today's 60 days, the revealed charts); every earlier reel (state/lab_ledger.json);
-                  what is NOT ALLOWED this time: every device ever used, and the last reels' technique, hook form, music, typeface,
+                  what is NOT ALLOWED this time: every device ever used, and the last reels' technique, hook form, music,
                   background, charts and voice; three sparks drawn by lot; what Instagram measured on the earlier ones
   2 the director  Claude Code on the owner's plan, shut in the reel's own folder (it reads and writes there and nowhere else, no
                   shell, no network): invents the reel and writes it as a page (reel.json, scene.js; lab/KIT.md is its manual)
@@ -39,8 +39,6 @@ FORMULAS = {"0900": "story-morning", "1600": "market-machinery", "2330": "trades
 #      # (the owner, 2026-11-30: "now all 9am and 4pm reels and daily reels should run on this formula")
 NOT_SHOWN = ["GoPro"]          # (the owner reset the Daily on 2026-11-28 because they "didn't want 'gopro' again"; and on 2026-11-30: switch it out of a lab reel)
 SECS = (12, 38); WORDS = (25, 70); LIM = {"secs": SECS, "words": WORDS}; SOUNDS = "pop whoosh swish click tick thud boom snap coin rise riser drop crumble buzz".split()      # (the owner's guide, 2026-12-11: an SFX on every visual event: pop on appear, whoosh on move, click or thud on contact, tick on counters, boom on impact frames)
-FONTS = ["Montserrat", "Anton", "BebasNeue", "ArchivoBlack", "SpaceGrotesk", "PressStart2P", "VT323", "JetBrainsMono", "PermanentMarker", "Caveat", "Bangers", "PlayfairDisplay"]
-RANGES = {"Montserrat": "100 900", "SpaceGrotesk": "300 700", "JetBrainsMono": "100 800", "Caveat": "400 700", "PlayfairDisplay": "400 900"}
 say = lambda *a: print(datetime.datetime.now(datetime.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
 TECH = {
  "3d-object": "one physical object in a small lit 3D set that changes with the data",
@@ -123,7 +121,7 @@ def story_overlap(a, b):
 
 def bans(L):
     C = [e.get("concept") or {} for e in L]; last = lambda k, n: [c.get(k) for c in C[-n:] if c.get(k)]
-    return {"nouns": sorted({norm(n) for c in C for n in c.get("nouns") or []} - {""}), "technique": last("technique", 4), "hook_form": last("hook_form", 3), "font": last("font", 2),
+    return {"nouns": sorted({norm(n) for c in C for n in c.get("nouns") or []} - {""}), "technique": last("technique", 4), "hook_form": last("hook_form", 3),
             "bg": [f for f in (family(c.get("bg")) for c in C[-2:]) if f], "music": [e.get("music") for e in L[-6:] if e.get("music")],
             "charts": [] if LIM.get("literal") else sorted({n for c in C[-3:] for n in c.get("charts") or [] if n != "today"}),
             "voice": C[-1].get("voice") if len(C) >= 3 and C[-1].get("voice") == C[-2].get("voice") == C[-3].get("voice") else None}
@@ -188,7 +186,7 @@ def concept_faults(a, L, tracks, formula=False):
     """The reel.json the director wrote against the bans (with a formula, the formula sets the technique and the hook form). -> [fault]"""
     c = a.get("concept") or {}; B = bans(L); F = []
     fx = formula and not LIM.get("vary")               # (a formula that varies keeps the lab's bans on technique, hook, font, colour and voice)
-    for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "font", "why_new", "story"):
+    for k in ("device", "nouns", "technique", "voice", "hook_form", "hook_text", "bg", "why_new", "story"):
         if not c.get(k): F.append(f'reel.json concept has no "{k}"')
     if F: return F
     same = [e for e in L if story_overlap(c["story"], (e.get("concept") or {}).get("story") or e.get("title")) >= .45]
@@ -197,8 +195,6 @@ def concept_faults(a, L, tracks, formula=False):
     if hit and not (LIM.get("literal") or LIM.get("twin")): F.append("this device was made before: " + ", ".join(hit) + ". Invent a different central picture")
     if c["technique"] in B["technique"] and not fx: F.append(f"the technique {c['technique']} was used by one of the last four reels: pick another (not {', '.join(B['technique'])})")
     if c["hook_form"] in B["hook_form"] and not fx: F.append("this hook form opened one of the last three reels: open another way")
-    if c["font"] in B["font"] and not fx: F.append(f"the typeface {c['font']} was the main one of the last two reels: set this one in another")
-    if c["font"] not in FONTS: F.append("concept.font is one of " + ", ".join(FONTS))
     if not family(c["bg"]): F.append('concept.bg is a colour like "#1f8a8a"')
     elif family(c["bg"]) in B["bg"] and not fx: F.append(f"the background is {family(c['bg'])}, like one of the last two reels ({', '.join(B['bg'])}): choose another colour world")
     if c["voice"] not in ("none", "narrator"): F.append('concept.voice is "none" or "narrator"')
@@ -330,7 +326,7 @@ def worked(L):
 def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
     B = bans(L); rng = random.Random(f"{date}{slot}{attempt}"); free = [s for s in SPARKS if not any(clash(w, B["nouns"]) for w in s.split())]
     told = "\n".join(f"- {(e.get('concept') or {}).get('story') or e.get('title')}" for e in L if e.get("slot") != "seed")
-    lines = "\n".join(f"- {e['date']} {e.get('slot', '')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')} | voice {(e.get('concept') or {}).get('voice')} | {(e.get('concept') or {}).get('hook_form')} | {(e.get('concept') or {}).get('font')} on {family((e.get('concept') or {}).get('bg'))}" for e in L[-60:])
+    lines = "\n".join(f"- {e['date']} {e.get('slot', '')}: {(e.get('concept') or {}).get('device')} | {(e.get('concept') or {}).get('technique')} | voice {(e.get('concept') or {}).get('voice')} | {(e.get('concept') or {}).get('hook_form')} | {family((e.get('concept') or {}).get('bg'))}" for e in L[-60:])
     w = worked(L)
     try: import demand as DM; dm = DM.table()
     except Exception: dm = ""
@@ -341,13 +337,13 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             + (f"It tells ONE true story about {((pk['today'].get('revealed') or {}).get('company'))}, the stock of the day before (`today.revealed` and its `research`), as FORMULA.md says; no other company, no lesson about charts.\n\n" if LIM.get("literal") and pk["today"].get("revealed") else "It may be about anything that belongs to the game: money, nerve, charts, a past chart's true story, how a round feels, today's chart as a teaser. It is an experiment: "
             "the account posts two of these a day to learn which KIND of reel people watch, so each must be a different kind.\n\n") +
             f"The owner's words: {OWNER}\n\n"
-            "## It must be unlike every reel before it\nEvery earlier reel (device | technique | voice | hook form | typeface on background):\n" + lines + "\n\n"
+            "## It must be unlike every reel before it\nEvery earlier reel (device | technique | voice | hook form | background):\n" + lines + "\n\n"
             "## The story must be new too\nEvery story the earlier reels told (never tell one of these again, and never the same IDEA from another angle: "
             "'down 50% then up 50% leaves you down 25%' and 'a 47% loss needs an 88% gain' are ONE idea, the maths of recovering a loss):\n" + (told or "- (none yet)") + "\n\n"
             "NOT ALLOWED this time (the robot checks):\n"
             + ("" if LIM.get("literal") or LIM.get("twin") else f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n") +
             (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula or LIM.get("vary") else "") +
-            (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
+            (f"- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
             (f"- any music except these, the formula's own tracks (choose one of them): {LIM['music'] if isinstance(LIM['music'], str) else ', '.join(LIM['music'])} (real instruments; never a comedy or cartoon track).\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats; the look is NEW every time, so the bans above all apply; read FORMULA.md)\n" if formula and LIM.get("vary") else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
@@ -403,7 +399,7 @@ def setup(d, date, slot, pk, L, attempt=0, formula=None, trial=False):
     page = os.path.join(d, "page"); shutil.rmtree(d, ignore_errors=True); os.makedirs(os.path.join(page, "vendor"))
     shutil.copytree(os.path.join(LAB, "fonts"), os.path.join(page, "fonts")); shutil.copy(os.path.join(LAB, "kit.js"), page); shutil.copy(os.path.join(LAB, "KIT.md"), page); shutil.copy(os.path.join(LAB, "GUIDE.md"), page)
     shutil.copy(os.path.join(SRC, "oneshot", "vendor", "three.min.js"), os.path.join(page, "vendor")); shutil.copy(os.path.join(HERE, "engines", "hf", "lib", "gsap.min.js"), os.path.join(page, "vendor"))
-    faces = "\n".join(f"@font-face{{font-family:'{f}';src:url('fonts/{f}.ttf');font-weight:{RANGES.get(f, 'normal')}}}" for f in FONTS)
+    faces = "@font-face{font-family:'Archivo';src:url('fonts/Archivo.woff2');font-weight:100 900;font-stretch:62% 125%}\n*{font-family:Archivo,sans-serif !important}"          # (the website's typeface and no other: the owner, 2026-12-22; kit.js does the same for canvas words)
     open(os.path.join(page, "index.html"), "w", encoding="utf-8").write(
         "<!doctype html>\n<html><head><meta charset=\"utf-8\">\n<style>\n" + faces + "\nhtml,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}\n</style></head>\n<body>\n"
         "<script src=\"vendor/three.min.js\"></script>\n<script src=\"vendor/gsap.min.js\"></script>\n<script src=\"kit.js\"></script>\n<script src=\"scene.js\"></script>\n</body></html>\n")
@@ -476,7 +472,7 @@ def polish_faults(m):
 
 # (the owner, 2026-12-21: "make sure the reel pipeline is fixed, and reels start going out". Most slots from 12 to 21 Dec stayed empty, most of
 # them finished reels thrown away for a rule of taste. A SOFT fault still goes to the director in every round; it never empties a slot. Broken things still do.)
-SOFT = re.compile(r"are real 3D|density rule|^there is no plan\.md|^TOO BRIGHT|^THE LOOP DOES NOT CLOSE|^THE PICTURE FREEZES|^THE PICTURE IS VIOLENT|the typeface .* was the main one|^the background is |^the technique |"
+SOFT = re.compile(r"are real 3D|density rule|^there is no plan\.md|^TOO BRIGHT|^THE LOOP DOES NOT CLOSE|^THE PICTURE FREEZES|^THE PICTURE IS VIOLENT|the background is |^the technique |"
                   r"^this hook form|^this device was made before|^the music .* is not allowed here|^CHECK THE DAYS|^the track |sounds: the guide puts|^the title is \d+ characters|^the frame-0 text is over|^JERKY|^the narrator says|^the sound peaks")
 
 
@@ -908,10 +904,10 @@ def demo():
     assert hook_faults(dict(ok, say=["word"]), "") and hook_faults({"say": []}, "") == []
     h = dict(ok, say=[H[0]["say"], "more"], hooks=H[:1]); assert hook_faults(h, "") == [], hook_faults(h, "")
     assert hook_faults(dict(h, say=["other", "more"]), "") and hook_faults(dict(h, hooks=[dict(H[0], text="one two three four five six seven")]), "")
-    bad = json.loads(json.dumps(ok)); bad["concept"].update(nouns=["balloon"], technique="3d-object", font="Montserrat", bg="#1a8f8f", voice="none"); bad["say"] = []
-    F = concept_faults(bad, L3, ["A"]); assert sum(any(w in f for f in F) for w in ("made before", "technique", "typeface", "background", "last three reels were all")) == 5, F
+    bad = json.loads(json.dumps(ok)); bad["concept"].update(nouns=["balloon"], technique="3d-object", bg="#1a8f8f", voice="none"); bad["say"] = []
+    F = concept_faults(bad, L3, ["A"]); assert sum(any(w in f for f in F) for w in ("made before", "technique", "background", "last three reels were all")) == 4, F
     b = brief("2026-11-30", "0900", dict(pk, charts=pk["charts"]), SEED, ["A", "B"]); assert "NOT ALLOWED" in b and "balloon" in b and "sparks" in b
-    assert os.path.exists(os.path.join(LAB, "kit.js")) and all(os.path.exists(os.path.join(LAB, "fonts", f + ".ttf")) for f in FONTS)
+    assert os.path.exists(os.path.join(LAB, "kit.js")) and all(os.path.exists(os.path.join(LAB, "fonts", f)) for f in ("Archivo.woff2", "ArchivoBlack.ttf"))
     told = SEED + [{"date": "x", "slot": "x", "title": "Down 50%, up 50%, and still down 25%", "concept": {"story": "a 47% loss needs an 88% gain to get back"}}]
     assert any("told before" in f for f in concept_faults(dict(ok, concept=dict(ok["concept"], story="why a 47% loss needs an 88% gain to recover")), told, ["A", "B"]))
     assert not any("told before" in f for f in concept_faults(ok, told, ["A", "B"]))

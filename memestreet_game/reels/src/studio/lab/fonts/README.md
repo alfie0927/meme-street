@@ -1,10 +1,6 @@
-# The lab's typefaces
+# The reels' typeface
 
-All from Google Fonts (github.com/google/fonts), fetched 2026-11-29. Free to use in videos with no credit line.
+Archivo, the website's own (the owner, 2026-12-22: "the font in the reels should be the same as in the website"). SIL Open Font License 1.1.
 
-- SIL Open Font License 1.1: Anton, Bangers, Bebas Neue, Archivo Black, Space Grotesk, Press Start 2P, VT323, JetBrains Mono,
-  Caveat, Playfair Display, Montserrat.
-- Apache License 2.0: Permanent Marker.
-
-To add one: put the .ttf here, add its name to FONTS (and its weight range to RANGES if it is a variable font) in `../../lab.py`,
-and list it in `../KIT.md`.
+- `Archivo.woff2`: a copy of the site's `brand/archivo.woff2` (weights 100 to 900, widths 62% to 125%). If the site's font changes, copy it again.
+- `ArchivoBlack.ttf`: its heaviest cut as a .ttf, for the cover's pill, which ffmpeg draws.
