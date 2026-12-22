@@ -2,9 +2,11 @@
 
 **2026-11-19: the site is the Daily only (see context.md). Items 4 to 13 below are retired with the pages they were for; do not rebuild them. Live backlog:**
 
+E. ~~Three h1 on `/`~~ fixed by the 2026-12-21 Daily redesign (live HTML has one).
 A. **Owner: Search Console and Bing Webmaster Tools** for memestreet.net (item 1 below) is still the first unlock.
 B. **Daily Chart queries** ("daily stock chart game", "stock wordle", "guess the stock chart"): the home page owns them. Needs a keyword map rebuild (Monthly, due 2026-12-07) and a look at Ticker League / Financhle / Read the Tape pages.
 C. **Share pages**: `?vs=` challenge links have their own og:title only; an og:image of the result would help social clicks (needs `game/pages.py`, allowed).
+B2. Monthly rebuild done 2026-12-22 (`keyword-map.csv`, Daily-only; no volumes, none are connected). Gaps: "ticker league alternative", "financhle alternative": a fair comparison needs competitor facts read by the owner (this sandbox could fetch only sitemaps). Financhle has ~190 URLs (options flow, GEX, articles, company pages): `seo/competitors/financhle_com.txt`.
 D. **Routine prompt is stale**: it still describes a learn-to-trade game with signup and a 1,000 MB start. Owner to rewrite the inputs (product, conversion = a played Daily / returning player, competitors).
 
 Ordered by expected signups per hour of work. Each item: query → page → change.

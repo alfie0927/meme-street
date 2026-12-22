@@ -31,3 +31,5 @@ said? sources cited? anything wrong? First check due with the first weekly run.
 
 ## Checks
 (none yet; no assistant was queried on the setup run)
+
+- 2026-12-22: not run. No assistant or AI-tracking tool is reachable from this routine. Questions 3 to 5, 12 to 16, 22 and 24 describe the retired full site; the live questions are 1, 2, 6, 7, 17 ("What is Meme Street?"), 18, 20, 21 and 25. Owner: ask these by hand, or connect AI SEO Tracker.
