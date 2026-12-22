@@ -56,32 +56,28 @@ window.KIT = (() => {
     const gap = size * .28, wd = ws.map(w => ctx.measureText(w.text).width), total = wd.reduce((a, b) => a + b, 0) + gap * (ws.length - 1), k = Math.min(1, 940 / total); ctx.translate(540, o.y || 1400); ctx.scale(k, k); let x = -total / 2;
     ws.forEach((w, i) => { ctx.textAlign = 'left'; ctx.lineWidth = size * .2; ctx.strokeStyle = o.stroke || '#000'; ctx.strokeText(w.text, x, 0); ctx.fillStyle = !w.said ? (o.dim || 'rgba(255,255,255,.45)') : w.hot ? (o.hot || '#ffd23f') : (o.color || '#fff'); ctx.fillText(w.text, x, 0); x += wd[i] + gap; }); ctx.restore();
   }
-  // ---- the captions (the owner's guide, 2026-12-11, section 7): one small sentence-case line near the top (y about 0.17 of the
-  // height, ~44 px) on an opaque black band over a black matte (top 394 px, fading out by 518); words appear AS THEY ARE SPOKEN: already said grey, the newest white, the keyword
-  // on a pale-blue pill. The band is sized for the whole group from its first word, so nothing jumps.
+  // ---- the captions (the owner, 2026-12-22: "yes, switch to big low captions with no black band"): 1 to 3 words at a time, big, white with
+  // a dark outline, the word being said in yellow, low in the frame (y 1330 to 1450, above the app's own buttons). Nothing is drawn behind them.
+  let GROUPS = null;
+  function capGroups() {
+    const out = [], len = g => g.reduce((n, w) => n + w.text.length + 1, -1);
+    for (const c of R.caps || []) { let g = []; const n0 = out.length;
+      c.words.forEach((w, i) => { const q = {text: w.text, t0: w.t0, t1: c.words[i + 1] ? c.words[i + 1].t0 : c.t1};
+        if (g.length && (g.length >= 3 || len([...g, q]) > 17 || /[.,!?;:]$/.test(g[g.length - 1].text))) { out.push(g); g = []; } g.push(q); });
+      if (g.length) { const p = out[out.length - 1]; if (g.length === 1 && out.length > n0 && p.length < 4 && !/[.,!?;:]$/.test(p[p.length - 1].text) && len([...p, ...g]) <= 20) p.push(g[0]); else out.push(g); }      // (no word left over alone)
+    }
+    return out;
+  }
   function msCaptions(ctx, t, o = {}) {
-    if (o.matte !== false) { const g = ctx.createLinearGradient(0, 0, 0, 518); g.addColorStop(0, '#000'); g.addColorStop(394 / 518, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');      // (the playbook 4.6: an opaque
-      ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 518); ctx.restore(); }                                                                                      //  matte to y 0.205, clear by 0.27)
-    const ws = words(t); if (!ws.length) return; const size = o.size || 44, F = `600 ${size}px Montserrat, sans-serif`, gap = size * .32, Y = o.y || 326, pad = size * .45, MAXW = 960, LH = size * 1.3;
-    ctx.save(); ctx.font = F; ctx.textBaseline = 'middle'; const pw = size * .36, wd = ws.map(w => ctx.measureText(w.text).width + (w.hot ? pw * 2 : 0));
-    const span = (i, j) => wd.slice(i, j).reduce((a, b) => a + b, 0) + gap * Math.max(0, j - i - 1);
-    // a group too wide for one line breaks into two lines of near-equal width at the same size (2026-12-11: shrinking it made half-size captions the checker refused)
-    let cut = ws.length; if (span(0, ws.length) > MAXW - pad * 2 && ws.length > 1) { let best = 1e9; for (let i = 1; i < ws.length; i++) { const d = Math.max(span(0, i), span(i, ws.length)); if (d < best) { best = d; cut = i; } } }
-    const lines = cut < ws.length ? [[0, cut], [cut, ws.length]] : [[0, ws.length]], tot = Math.max(...lines.map(([i, j]) => span(i, j))), hh = (lines.length - 1) * LH;
-    const k = Math.min(1, (MAXW - pad * 2) / tot);
-    const cap = (R.caps || []).find(c => t >= c.t0 && t < c.t1), age = cap ? t - cap.t0 : 1, a = ease.out(cl(age / .18));
-    ctx.translate(540, Y - hh / 2 * k); ctx.scale(k, k); ctx.globalAlpha = a;
-    const top = -size * .5 - pad * .8, bot = hh + size * .5 + pad * .8;
-    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-tot / 2 - pad, top, tot + pad * 2, bot - top, size * .3); ctx.fill();
-    if (PR.on && a > .3) { const m = ctx.getTransform(), sx = W / ctx.canvas.width, sy = H / ctx.canvas.height, X = x => (m.a * x + m.e) * sx, Yd = y => (m.d * y + m.f) * sy;   // (the band is its own box: other words under it are a clash, 2026-12-11: titles hid behind it)
-      PR.boxes.push(['caption band', X(-tot / 2 - pad), Yd(top), X(tot / 2 + pad), Yd(bot)]); }
-    PR.cap = true; let last = -1; ws.forEach((w, i) => { if (w.said) last = i; });
-    lines.forEach(([i0, i1], li) => { let x = -span(i0, i1) / 2; const y = li * LH + size * .03;
-      for (let i = i0; i < i1; i++) { const w = ws[i];
-        if (w.said) {
-          if (w.hot) { ctx.fillStyle = o.pill || '#bfe2ff'; ctx.beginPath(); ctx.roundRect(x, y - size * .65, wd[i], size * 1.24, size * .5); ctx.fill(); ctx.fillStyle = '#0b1622'; ctx.textAlign = 'center'; ctx.fillText(w.text, x + wd[i] / 2, y); }
-          else { ctx.fillStyle = i === last ? '#fff' : '#8c8c8c'; ctx.textAlign = 'left'; ctx.fillText(w.text, x, y); } }
-        x += wd[i] + gap; } });
+    GROUPS = GROUPS || capGroups(); const g = GROUPS.find(g => t >= g[0].t0 && t < g[g.length - 1].t1); if (!g) return;
+    let size = o.size || 92; const Y = o.y || 1390, F = z => `900 ${z}px ${o.font || 'Montserrat, sans-serif'}`, sum = a => a.reduce((x, y) => x + y, 0);
+    ctx.save(); const full = z => { ctx.font = F(z); return sum(g.map(w => ctx.measureText(w.text).width)) + z * .26 * (g.length - 1); }; size *= Math.min(1, 900 / full(size));
+    const tot = full(size), wd = g.map(w => ctx.measureText(w.text).width), gap = size * .26, s = lerp(.88, 1, ease.out((t - g[0].t0) / .12));
+    ctx.translate(540, Y); ctx.scale(s, s); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+    if (PR.on) { const m = ctx.getTransform(), sx = W / ctx.canvas.width, sy = H / ctx.canvas.height; PR.boxes.push(['caption band', (m.e - m.a * tot / 2) * sx, (m.f - m.d * size * .6) * sy, (m.e + m.a * tot / 2) * sx, (m.f + m.d * size * .6) * sy]); }      // (other words under it are a clash)
+    PR.cap = true; let x = -tot / 2, now = 0; g.forEach((w, i) => { if (t >= w.t0) now = i; });
+    g.forEach((w, i) => { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.lineWidth = size * .2; ctx.strokeStyle = '#0b0b10'; ctx.strokeText(w.text, x, 0);
+      ctx.shadowColor = 'transparent'; ctx.fillStyle = i === now ? (o.hot || '#ffd60a') : '#fff'; ctx.fillText(w.text, x, 0); x += wd[i] + gap; });
     PR.cap = false; ctx.restore();
   }
   // ---- what is HEARD: the page names each sound once, at set-up, at the second its picture happens
@@ -160,5 +156,5 @@ window.KIT = (() => {
     return {tracks: tracks.size, jerky: bad.slice(0, 8), fastest: +(at / fps).toFixed(2), words, empty: empty.slice(0, 6)};
   }
   return {R, W, H, Q, T, data: R.data || {}, cl, lerp, hash, ease, tween, smooth, series, money, pct, canvas, three, texture, fonts, text, words, captions, msCaptions, sound, smoothness,
-          cover: () => !!window.__coverOn, SAFE: {top: 250, bottom: 1480, left: 60, right: 1020}};
+          cover: () => !!window.__coverOn, SAFE: {top: 250, bottom: 1320, left: 60, right: 1020}};
 })();

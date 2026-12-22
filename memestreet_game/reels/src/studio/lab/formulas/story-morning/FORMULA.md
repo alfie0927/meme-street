@@ -95,8 +95,8 @@ spoken line again. **Cover:** the person or thing of line 1 at the moment of the
 - **The chart is a prop**, once or twice, small, on a screen or a paper inside a scene. The $100,000 counter shows only in beats 1, 5 and 6.
 - **The look** is the one in `ref/`: premium 3D, soft studio light, real materials, dark stage with a faint vignette. Copy the form, never
   the subjects. Light the subject so that it stands clear of the dark.
-- **Words on screen:** the frame-0 title, then one label or one number at a time, 64 px or larger. Nothing above y 520: the caption band covers
-  it. No label lies on another label, on a number, or on a face. A counter box and a title never share the lower half.
+- **Words on screen:** the frame-0 title, then one label or one number at a time, 64 px or larger. Words stay between y 250 and y 1320: the captions
+  sit below that. No label lies on another label, on a number, or on a face. A counter box and a title never share the lower half.
 - Captions: `KIT.msCaptions(ctx, t)`, last, every frame. Sound: GUIDE 4.7, an SFX on every visual event, a quiet bed from the formula's tracks,
   almost nothing under the first line of the turn.
 

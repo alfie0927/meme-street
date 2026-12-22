@@ -2603,6 +2603,8 @@ six posted reels were cut short of their own voice; no reel under 64% hold ever 
 - **22 Dec: who the reels reach** (Instagram's own account numbers): the right people (men 18 to 34, the US first), almost all strangers (5 followers of 8,008 reached in two weeks),
   and nobody goes further: 13 profile visits, 0 link taps. So the 09:00 and 16:00 reels now end on a guess over today's real 60 candles ("Up or down next?", `ASK`), the words on frame 0 ask
   instead of giving the outcome, the camera works in shots, and people have faces that react (the brief, and the 16:00 formula). First film made this way: 22 Dec 16:00, the IPO pop.
+- **22 Dec: big low captions, no black band** (the owner: "yes, switch to big low captions with no black band"): `KIT.msCaptions` draws 1 to 3 words at a time, 92 px, white with a dark outline, the
+  spoken word yellow, at y 1390. Titles, faces and numbers stay in y 250 to 1320. This replaces the playbook's caption lines (its 4.6); the freeze and loop checks skip the caption area.
 - **Only broken reels are blocked** (`hard()`, `SOFT` in lab.py). Rules of taste go to the director as notes. The scene-density and "half in 3D" gate is deleted.
 - **After any edit the voice is recorded again** (`revoice()`), and the mix refuses a film shorter than its voice.
 - **Kokoro reads every reel** (Chatterbox timed out 45 of 45 times on this server).

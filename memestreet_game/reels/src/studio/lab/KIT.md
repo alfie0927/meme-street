@@ -36,11 +36,11 @@ The page is not played. A robot asks it for one frame at a time, in any order, f
 | `KIT.texture(w, h, (ctx, w, h) => {...})` | a canvas texture for three.js (redrawn when the fonts arrive) |
 | `KIT.fonts('Anton', ...)` | a promise: those fonts are loaded |
 | `KIT.text(ctx, string, x, y, size, fill, {max, stroke, thick, rot, scale, alpha, align, font, weight})` | bold outlined words, shrunk to `max` px wide (980) |
-| `KIT.msCaptions(ctx, t)` | a narrated reel's captions, the playbook's style (GUIDE 4.6): one small sentence-case line at y 326 on a black band over a black top matte, words appearing as they are said, the keyword on a pale-blue pill. A narrated reel MUST call it, last, every frame |
+| `KIT.msCaptions(ctx, t)` | a narrated reel's captions (the owner, 2026-12-22): 1 to 3 words at a time, 92 px, white with a dark outline, the word being said in yellow, centred at y 1390. No band and no matte: the picture shows behind them. A narrated reel MUST call it, last, every frame |
 | `KIT.words(t)` | `[{text, said, hot}]`: the words of now (to time things to the voice) |
 | `KIT.sound(t, kind, gain?)` | call at SET-UP, once per sound: "at second t this is heard". See Sound |
 | `KIT.cover()` | true while the thumbnail is being drawn |
-| `KIT.SAFE` | `{top: 250, bottom: 1480, left: 60, right: 1020}` |
+| `KIT.SAFE` | `{top: 250, bottom: 1320, left: 60, right: 1020}` (below 1320 the captions, then the app's buttons) |
 
 Fonts in `fonts/` (all free to use): Montserrat (100-900, the plain one), Anton (tall poster), BebasNeue (condensed caps),
 ArchivoBlack (heavy grotesque), SpaceGrotesk (300-700, techy), PressStart2P (8-bit pixels), VT323 (terminal), JetBrainsMono
@@ -82,13 +82,13 @@ The robot checks every one of these:
 ## The frame
 
 - The apps cover the top 250 px, the bottom 440 px and a column on the right (x > 920 below y 1100). Words and faces stay
-  inside x 60..1020, y 250..1480. The picture itself fills the whole 1080 x 1920: no black bars, no small picture in a void.
+  inside x 60..1020, y 250..1320. The picture itself fills the whole 1080 x 1920: no black bars, no small picture in a void.
 - One subject, big: it owns at least 40% of the frame. If a still looks like small things in an empty set, it is wrong.
 - Words: 1 to 5 at a time, at least 64 px tall (90+ for the hook), high contrast, an outline or a plate behind them when the
   picture is busy. A word is on screen at least 0.6 s. NOTHING OVERLAPS, ever: words never sit on other words, on the
-  subject's face or on a number; keep one band for words and stay out of it with everything else. The caption band
-  (KIT.msCaptions) owns y 270..385 whenever a caption shows, and it draws a black matte over the top of the frame (opaque to y 394, clear by
-  518): start titles, labels and the subject's top at y 520 or lower, or the check fails it (GUIDE 4.6).
+  subject's face or on a number; keep one band for words and stay out of it with everything else. The captions
+  (KIT.msCaptions) own y 1330..1450 whenever one shows: titles, labels, faces, numbers and price tags stay above y 1320. Only plain
+  ground (a floor, a table, a wall) runs on below it, to y 1920. The top is free: titles start at y 250, and the sky or room fills y 0 to 250.
 - 3D: light it (a key light with soft shadows + sky fill), give the floor and the background colour or pattern (no black void
   unless the reel is about the dark), build objects from enough parts that a stranger names them at a glance. About 300 meshes
   at most and one 2048 shadow map: the film robot has no graphics card.

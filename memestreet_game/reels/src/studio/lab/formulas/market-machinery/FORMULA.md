@@ -63,8 +63,8 @@ Limits:
   money, the pile moves on that word. This is what lets a viewer check the logic without the sound.
 - **The swap is seen.** At the bridge the same people, places and piles stay where they are and change dress: bike to share
   certificate, neighbour to fund; the background behind them changes colour and place (street to trading floor) in one cross-fade.
-- **Fill the frame.** The set runs edge to edge down to y 1920. The caption's black matte covers the top 20%, so the set needs a dark
-  ceiling, night sky or awning up there that the matte melts into. The people and the deal fill y 520 to 1480. No panel of empty
+- **Fill the frame.** The set runs edge to edge down to y 1920. Sky or room fills the top. The people and the deal fill
+  y 250 to 1320, with plain ground behind the captions below that. No panel of empty
   colour under the action.
 - **Every line changes the picture.** Muted, twelve stills side by side must tell the deal in order. If two neighbours look alike,
   that line has no picture yet. A headline that changes while the object stands still does not count.

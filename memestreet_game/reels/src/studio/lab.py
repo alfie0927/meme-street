@@ -507,7 +507,7 @@ def look(d, pk):
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
     if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
     if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append(f"the last spoken line is \"{LIM.get('ask') or ASK}\"")
-    if a.get("say") and not re.search(r"msCaptions\s*\(", code): F.append("a narrated reel shows its captions with KIT.msCaptions(ctx, t), drawn last every frame (the playbook's caption style, GUIDE 4.6)")
+    if a.get("say") and not re.search(r"msCaptions\s*\(", code): F.append("a narrated reel shows its captions with KIT.msCaptions(ctx, t), drawn last every frame (big, low, no band: KIT.md)")
     for bad, why in ((r"Math\.random\s*\(", "Math.random (use KIT.hash)"), (r"requestAnimationFrame", "requestAnimationFrame"), (r"\bDate\.now|new Date\(", "the clock"), (r"https?://", "a network address")):
         if re.search(bad, code): F.append(f"the page uses {why}: a frame is a pure function of t, drawn from the files here")
     if any("could not be read" in f or "has no" in f for f in F) and not a.get("say") and not a.get("T"): return rep, F
@@ -726,9 +726,9 @@ def film_faults(mp4, events=()):
         i += 1
     bright = [k for k in range(n) if L[k] > .35 * 255 or (Fr[k] > 235).mean() > .08]          # (the owner's guide, 2026-12-11: stay dark in every frame)
     if bright: out.append(f"TOO BRIGHT at {bright[0] / 30:.2f}s ({len(bright)} frames): mean brightness 0.35 at most and 8% near-white pixels at most in every frame (no white stage, no white flash)")
-    loop = float(np.abs(Fr[-1, 44:] - Fr[0, 44:]).mean())          # (the loop, the playbook 5.3: the last frame IS frame 0, below the caption matte; at most 4 of 255)
+    keep = np.r_[0:108, 122:160]; loop = float(np.abs(Fr[-1, keep] - Fr[0, keep]).mean())          # (the loop, the playbook 5.3: the last frame IS frame 0, outside the captions, y 1300 to 1460; at most 4 of 255)
     if loop > 4: out.append(f"THE LOOP DOES NOT CLOSE: the last frame differs from frame 0 by {loop:.1f} (at most 4 of 255): end on exactly the opening camera pose and object state")
-    r = subprocess.run([ST.FFMPEG, "-v", "error", "-i", mp4, "-vf", "crop=iw:ih*0.65:0:ih*0.27,scale=27:28:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True)
+    r = subprocess.run([ST.FFMPEG, "-v", "error", "-i", mp4, "-vf", "crop=iw:ih*0.55:0:ih*0.13,scale=27:28:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True)
     P = np.frombuffer(r.stdout, np.uint8).reshape(-1, 28, 27).astype(np.float32)          # (motioncheck, the playbook 5.1 #7: the picture area, each frame z-scored)
     Z = (P - P.mean((1, 2), keepdims=True)) / (P.std((1, 2), keepdims=True) + 1); M = np.abs(np.diff(Z, axis=0)).mean((1, 2))
     win = [float(M[k:k + 15].mean()) for k in range(0, len(M) - 14, 15)]; hit = {int(float(e[0]) * 2) for e in events if len(e) > 1 and e[1] == "boom"}

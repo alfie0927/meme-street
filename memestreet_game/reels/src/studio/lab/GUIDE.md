@@ -15,12 +15,12 @@ The playbook wins on everything (look, script, captions, sound, voice, checks) e
 2. **One opening, one Trial Reel.** Write one `hooks` entry (the reel's own opening). For 09:00 and 16:00 the robot later
    makes the slot's Trial Reel as a SEPARATE reel from its own brief (6.7: never a variant). 23:30 posts once.
 3. **Where it sends the viewer.** The last spoken line, word for word, is the one in the brief (09:00 and 16:00: "This is today's mystery stock. Up or down next? Play it free, link in bio."; 23:30, which has just given today's answer away: "A new mystery chart goes live at midnight. Link in bio."), with
-   "memestreet.net" in the caption band (never an end card); then the loop line and the loop shot close the reel (3.4).
+   "memestreet.net" large on screen; then the loop line and the loop shot close the reel (3.4).
    This is the one end line the playbook's "no outro" rule allows.
 4. **What the pipeline does, not you.** Sections 1 (accounts, APIs, render stack), 6 (publishing: the queue posts to
    Instagram and YouTube Shorts) and 7 (stats: learn.py and `lab.py compare`) are run by the robot. The voice is made by
    the pipeline from reel.json "say" (numbers as figures; it spells them out, retakes a take the transcriber mishears,
-   up to 4 tries, 4.8). Captions are KIT.msCaptions (4.6). The sound bus follows 4.7 from your KIT.sound events (mark
+   up to 4 tries, 4.8). Captions are KIT.msCaptions: big, low, no black band (the owner, 2026-12-22; this wins over 4.6, 4.8, 5.x and every other line below about a top line, a band or a matte). The sound bus follows 4.7 from your KIT.sound events (mark
    the key impacts as "boom": they get the riser and the music drop).
 5. **What the kit cannot do.** Physics engines and NASA imagery are not in the kit: fake physics with eased curves and
    overshoot (4.5). The "space" and "How Things Work" recipes in section 9 are worked examples of the CRAFT; copy their
@@ -30,7 +30,7 @@ The playbook wins on everything (look, script, captions, sound, voice, checks) e
 
 The robot measures, every reel: plan.md's scene table (#1 plancheck), text over text and over the caption band (5.1 #3), the stage emptying, jerks and stutter
 (#9), frozen or violent stretches (#7), single-frame flashes and brightness (#8), the loop (#10: last frame vs frame 0,
-at most 4 of 255, below the caption matte), the voice (#5, #6), loudness -14 LUFS and peaks under -1.5 dB (#11), the
+at most 4 of 255, outside the captions), the voice (#5, #6), loudness -14 LUFS and peaks under -1.5 dB (#11), the
 length (#12), at least 12 sounds, and the duplicate gate (#13 and 6.7) against every reel of the last 60 days.
 
 ---------------------------------------------------------------------------------------------------------------------------
@@ -722,6 +722,7 @@ Strength 0.45 (small click) to 1.0 (the big event). Write every impact as a cue 
   hold/withdraw keyframes so a hand never overshoots into the object.
 
 ### Step 4.6 Captions, labels, numerals, and text safety
+(The owner, 2026-12-22: captions are now big and low with no black band, drawn by KIT.msCaptions. The caption lines below are kept as history.)
 **Captions (copied from the best exemplar, measured frame by frame):**
 - One small sentence-case line near the top: y ~0.165-0.17 of the height, ~44 px at 1080 w (58 px max), wrap at 0.6 W,
   max 2 lines.
