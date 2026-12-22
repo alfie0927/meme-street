@@ -125,7 +125,7 @@ def bans(L):
     C = [e.get("concept") or {} for e in L]; last = lambda k, n: [c.get(k) for c in C[-n:] if c.get(k)]
     return {"nouns": sorted({norm(n) for c in C for n in c.get("nouns") or []} - {""}), "technique": last("technique", 4), "hook_form": last("hook_form", 3), "font": last("font", 2),
             "bg": [f for f in (family(c.get("bg")) for c in C[-2:]) if f], "music": [e.get("music") for e in L[-6:] if e.get("music")],
-            "charts": sorted({n for c in C[-3:] for n in c.get("charts") or [] if n != "today"}),
+            "charts": [] if LIM.get("literal") else sorted({n for c in C[-3:] for n in c.get("charts") or [] if n != "today"}),
             "voice": C[-1].get("voice") if len(C) >= 3 and C[-1].get("voice") == C[-2].get("voice") == C[-3].get("voice") else None}
 
 
@@ -209,7 +209,7 @@ def concept_faults(a, L, tracks, formula=False):
     if not a.get("music") or (tracks and a["music"] not in tracks): F.append("music is one of: " + ", ".join(tracks))
     elif LIM.get("music") and formula:
         M_ = LIM["music"] if isinstance(LIM["music"], list) else [LIM["music"]]
-        if a["music"] not in M_: F.append("this formula's music is one of: " + ", ".join(M_))
+        if a["music"] not in M_: F.append(f"the music {a['music']} is not allowed here: choose one of these for this formula: " + ", ".join(M_))
         elif len(M_) > 1 and a["music"] in B["music"][-1:]: F.append(f"the track {a['music']} was on the last reel: pick another of " + ", ".join(M_))
     elif a["music"] in B["music"]: F.append(f"the track {a['music']} was on one of the last six reels: pick another")
     for k in ("title", "caption"):
@@ -239,6 +239,21 @@ def traders(date, P, H=60, path=None):
     return sorted(out, key=lambda r: -r["return_pct"])
 
 
+def span(r, n):
+    """What one price of a chart covers: the Daily's candles are one day, two days or a week. (2026-12-22: every chart said "trading_days: 120", so two
+    reels called 240 trading days "120 days".)"""
+    tf = str(r.get("tf") or "1 day"); k = {"1 day": 1, "2 days": 2, "1 week": 5}.get(tf)
+    return {"candles": n, "one_candle_is": {"1 day": "1 trading day", "2 days": "2 trading days", "1 week": "1 week (5 trading days)"}.get(tf, tf), **({"trading_days": n * k} if k else {})}
+
+
+def unit_faults(texts, chart):
+    """A count of days said about a chart whose candles are longer than a day. -> [fault]"""
+    if not chart or chart.get("one_candle_is", "1 trading day") == "1 trading day": return []
+    n = r"(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty)"; ok = {str(chart.get("trading_days")), "two" if chart["one_candle_is"].startswith("2") else "five"}
+    hit = [m[0] for t in texts for m in re.finditer(rf"\b(?:day ({n})|({n}) (?:\w+ )?days?)\b", str(t or ""), re.I) if (m[1] or m[2]).lower() not in ok]
+    return [f"CHECK THE DAYS ({', '.join(dict.fromkeys(hit))}): one candle of {chart['company']} is {chart['one_candle_is']}, so {chart['candles']} candles are {chart.get('trading_days')} trading days. Count candles x that, use the dates, or say how long it really was"] if hit else []
+
+
 def pack(date, reveal=False):
     """What a lab reel may use: the game's rules, today's Daily number and its 60 days BEFORE the game (never what comes next,
     never its name), and the charts already revealed in the past two weeks with what $100,000 became in each."""
@@ -256,7 +271,7 @@ def pack(date, reveal=False):
             try: about = (json.load(open(rf, encoding="utf-8")).get("company") or None)
             except Exception: pass
         if any(x.lower() in r["name"].lower() for x in NOT_SHOWN): continue
-        charts.append({"company": r["name"].split(" (")[0], "what_it_is": about or (re.search(r"\((.+)\)", r["name"]) or [None, None])[1], "daily_number": x.get("number"), "window": [r["start"], r["end"]], "trading_days": len(P) - 1,
+        charts.append({"company": r["name"].split(" (")[0], "what_it_is": about or (re.search(r"\((.+)\)", r["name"]) or [None, None])[1], "daily_number": x.get("number"), "window": [r["start"], r["end"]], **span(r, len(P) - 1),
                        "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]}, "prices": P})
     today = {"daily_number": d.get("number"), "date": date, "history_60_days": [round(c[3] * rv.get("k", 1), 2) for c in (g.get("candles") or [])[:H]],
              "note": "today's mystery chart, live now: only these 60 days BEFORE the game may be shown; what it does next and its name are never shown or guessed"}
@@ -264,11 +279,11 @@ def pack(date, reveal=False):
         import make as M, daily as D
         st = M.day_story(date, f); P = st["chart"]; mt = D.money_table(P)
         today.update(note="today's mystery chart, REVEALED in this reel (it posts at 23:30 UTC, half an hour before the next chart)",
-                     revealed={"company": st["stock"]["name"].split(" (")[0], "ticker": st["stock"]["ticker"], "window": [st["stock"]["start"], st["stock"]["end"]], "trading_days": len(P) - 1, "prices": P,
+                     revealed={"company": st["stock"]["name"].split(" (")[0], "ticker": st["stock"]["ticker"], "window": [st["stock"]["start"], st["stock"]["end"]], **span(rv, len(P) - 1), "prices": P,
                                "your_100000": {"peak": mt["peak"]["value"], "peak_day": P.index(max(P)), "low": mt["low"]["value"], "low_day": P.index(min(P)), "end": mt["end"], "change_pct": mt["change_pct"]},
                                "by_month": st["prices"], "research": st["research"], "sources": st.get("sources", [])})
         today["board"] = traders(date, P); today["board_note"] = ("everyone who finished today's chart: their name, their return, what $100,000 became, and each trade "
-            "(day = the index in revealed.prices, action = buy / sell / short / cover, price). Names are shown as they are on the site's board.")
+            "(day = the candle's number, the index in revealed.prices: a candle may be longer than a day, see revealed.one_candle_is; action = buy / sell / short / cover, price). Names are shown as they are on the site's board.")
     return {"game": {"site": "memestreet.net", "practice_cash": BASE, "days_shown_first": 60, "days_you_trade": 120, "minutes": 2, "you_can": "buy, sell, short", "new_chart": "every midnight UTC",
                      "name": "hidden until the round ends", "money": "practice money, never real", "price": "free, no account, no app", "streak": "one for every day played in a row"},
             "today": today,
@@ -283,7 +298,7 @@ def numbers_ok(texts, code, pk):
         vals.append(b["end_value"]); raw |= {f"{t['price']:g}" for t in b["trades"]} | {f"{len(b['trades'])}"}
     if pk["today"].get("board"): raw.add(str(len(pk["today"]["board"])))
     if rev: raw |= {m.replace(",", "").rstrip(",.") for m in re.findall(r"\d[\d,]*(?:\.\d+)?", json.dumps([rev["research"], rev["by_month"], rev["window"]]))}      # (the researched figures)
-    free = set(re.findall(r"\d+", json.dumps(pk["game"]))) | {str(c["daily_number"]) for c in pk["charts"]} | {str(pk["today"]["daily_number"]), str(BASE), "100", "24", "7", "30"} | {str(c["trading_days"]) for c in pk["charts"]}
+    free = set(re.findall(r"\d+", json.dumps(pk["game"]))) | {str(c["daily_number"]) for c in pk["charts"]} | {str(pk["today"]["daily_number"]), str(BASE), "100", "24", "7", "30"} | {str(c.get(k)) for c in charts for k in ("trading_days", "candles")}
     def fine(x):
         v = x.replace(",", ""); f = float(v)
         if v in free or v.rstrip("0").rstrip(".") in raw or f <= 12 or 1990 <= f <= 2035: return True
@@ -323,8 +338,8 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "Meme Street (memestreet.net) is a free daily game: one REAL stock chart with its name hidden, $100,000 of practice money, two minutes to trade it "
             "(buy, sell, short) while 120 days print, then the name is revealed. A new chart every midnight.\n\n"
             "## The job\nOne short vertical video (" + (f"{LIM['secs'][0]} to {LIM['secs'][1] - 4} seconds, {LIM['words'][0]} to {LIM['words'][1]} spoken words if narrated" if LIM["secs"] != SECS else "12 to 30 seconds") + ") that makes a stranger who is scrolling stop, watch to the end, and want to play today's chart. "
-            "It may be about anything that belongs to the game: money, nerve, charts, a past chart's true story, how a round feels, today's chart as a teaser. It is an experiment: "
-            "the account posts two of these a day to learn which KIND of reel people watch, so each must be a different kind.\n\n"
+            + (f"It tells ONE true story about {((pk['today'].get('revealed') or {}).get('company'))}, the stock of the day before (`today.revealed` and its `research`), as FORMULA.md says; no other company, no lesson about charts.\n\n" if LIM.get("literal") and pk["today"].get("revealed") else "It may be about anything that belongs to the game: money, nerve, charts, a past chart's true story, how a round feels, today's chart as a teaser. It is an experiment: "
+            "the account posts two of these a day to learn which KIND of reel people watch, so each must be a different kind.\n\n") +
             f"The owner's words: {OWNER}\n\n"
             "## It must be unlike every reel before it\nEvery earlier reel (device | technique | voice | hook form | typeface on background):\n" + lines + "\n\n"
             "## The story must be new too\nEvery story the earlier reels told (never tell one of these again, and never the same IDEA from another angle: "
@@ -333,7 +348,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             + ("" if LIM.get("literal") or LIM.get("twin") else f"- any device, object or scene above, or a cousin of one. Things already used: {', '.join(B['nouns'])}.\n") +
             (f"- technique: {', '.join(B['technique']) or 'none banned'}.\n- hook form: {'; '.join(B['hook_form']) or 'none banned'}.\n" if not formula or LIM.get("vary") else "") +
             (f"- main typeface: {', '.join(B['font']) or 'none banned'}.\n- background colour family: {', '.join(B['bg']) or 'none banned'} (families: dark, light, red, yellow, green, cyan, blue, magenta).\n" if not formula or LIM.get("vary") else "") +
-            (f"- music: one of the formula's tracks, {LIM['music'] if isinstance(LIM['music'], str) else ', '.join(LIM['music'])} (real instruments; never a comedy or cartoon track).\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
+            (f"- any music except these, the formula's own tracks (choose one of them): {LIM['music'] if isinstance(LIM['music'], str) else ', '.join(LIM['music'])} (real instruments; never a comedy or cartoon track).\n" if formula and LIM.get("music") else f"- music: {', '.join(B['music']) or 'none banned'}.\n") + f"\n- charts: {', '.join(B['charts']) or 'none banned'}.\n" + (f"- voice \"{B['voice']}\" (three in a row already).\n" if B["voice"] and not formula else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats; the look is NEW every time, so the bans above all apply; read FORMULA.md)\n" if formula and LIM.get("vary") else "") +
             ("\n## THE FORMULA FOR THIS REEL (the owner chose it: follow its beats and its animation style; it decides the technique and the hook form, "
              "everything else above still applies)\nRead FORMULA.md, then LOOK at every picture in ref/ (frames of the reference reel, by second). Copy the form, the pacing, "
@@ -344,7 +359,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") + (lessons() + "\n\n" if lessons() else "") + (dm + "\n\n" if dm else "") +
             "## The facts (data.json; the page gets the same as R.data)\n"
             "- `game`: the only claims you may make about Meme Street.\n- `today`: today's chart. Only its 60 days before the game. Never its name, never what it does next.\n"
-            "- `charts`: revealed charts (company, what it is, dates, `prices`: day 0 is the day the game began, and `your_100000`: what $100,000 became). A past company may be named.\n"
+            "- `charts`: revealed charts (company, what it is, dates, `prices`: day 0 is the day the game began, and `your_100000`: what $100,000 became). One price is one CANDLE, and `one_candle_is` says how long that is: never call candles days unless it is 1 trading day. A past company may be named.\n"
             "Every figure on screen, spoken or in the caption comes from these, computed by the page from `R.data` (never typed). No invented players, results, quotes, reviews or events. "
             "A company is described only by what it plainly is.\n\n"
             "## What a good one does\n"
@@ -458,7 +473,7 @@ def polish_faults(m):
 # (the owner, 2026-12-21: "make sure the reel pipeline is fixed, and reels start going out". Most slots from 12 to 21 Dec stayed empty, most of
 # them finished reels thrown away for a rule of taste. A SOFT fault still goes to the director in every round; it never empties a slot. Broken things still do.)
 SOFT = re.compile(r"are real 3D|density rule|^there is no plan\.md|^TOO BRIGHT|^THE LOOP DOES NOT CLOSE|^THE PICTURE FREEZES|^THE PICTURE IS VIOLENT|the typeface .* was the main one|^the background is |^the technique |"
-                  r"^this hook form|^this device was made before|this formula's music is one of|^the track |sounds: the guide puts|^the title is \d+ characters|^the frame-0 text is over|^JERKY|^the narrator says|^the sound peaks")
+                  r"^this hook form|^this device was made before|^the music .* is not allowed here|^CHECK THE DAYS|^the track |sounds: the guide puts|^the title is \d+ characters|^the frame-0 text is over|^JERKY|^the narrator says|^the sound peaks")
 
 
 def hard(F):
@@ -481,7 +496,10 @@ def look(d, pk):
     F += concept_faults(a, [e for e in ledger() if e.get("dir") != d and str(e.get("date") or "") <= day], tracks(), formula=bool(json.load(open(os.path.join(d, "lab.json"))).get("formula")))
     code = "".join(open(os.path.join(page, f), encoding="utf-8", errors="ignore").read() for f in os.listdir(page) if f.endswith((".js", ".html")) and f != "kit.js")
     F += numbers_ok([a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")] + list(a.get("say") or []) + [str(h.get(x) or "") for h in a.get("hooks") or [] if isinstance(h, dict) for x in ("say", "text", "caption")], code, pk)
-    F += hook_faults(a, code)
+    F += hook_faults(a, code); rev = pk["today"].get("revealed") or {}; used = (a.get("concept") or {}).get("charts") or []
+    about = [c for c in ([rev] if rev else []) + pk["charts"] if any(str(u).lower() in c["company"].lower() or c["company"].lower() in str(u).lower() for u in used if len(str(u)) > 2)]
+    F += [x for c in about for x in unit_faults(list(a.get("say") or []) + [a.get("title"), a.get("caption"), (a.get("concept") or {}).get("hook_text")], c)][:1]
+    if LIM.get("literal") and rev and rev not in about: F.append(f"this reel is the story of {rev['company']} (today.revealed): tell that company's story from its research, and name it in concept.charts")
     if "memestreet.net" not in code: F.append('the page never shows "memestreet.net": the reel ends on it, large')
     if "link in bio" not in code.lower(): F.append('the page never shows "LINK IN BIO" under memestreet.net at the end (a caption link cannot be tapped)')
     if a.get("say") and "bio" not in str(a["say"][-1]).lower(): F.append(f"the last spoken line is \"{LIM.get('ask') or ASK}\"")
@@ -862,6 +880,11 @@ def demo():
     P = [10 + i * .1 for i in range(121)]; pk = {"game": {"cash": 100000, "minutes": 2}, "today": {"daily_number": 28, "history_60_days": [5.0, 5.5]},
                                                  "charts": [{"company": "Acme", "daily_number": 27, "trading_days": 120, "prices": P, "your_100000": {"peak": 220000, "low": 100000, "end": 220000}}]}
     assert numbers_ok(["$220,000 from $100,000, up 120%, 2.2 times, $120K won in 2 minutes"], "big('$220,000')", pk) == []
+    gm = {"company": "General Motors", **span({"tf": "2 days"}, 120)}; assert gm["trading_days"] == 240 and span({}, 120)["trading_days"] == 120
+    assert unit_faults(["Eight days in, it's level.", "61 red days"], gm) and unit_faults(["day 60: 31-28"], gm)
+    assert not unit_faults(["Checked every two days, it fell 61 times over 240 trading days"], gm) and not unit_faults(["120 days"], {"company": "Acme", **span({}, 120)})
+    was = LIM.get("literal"); LIM["literal"] = True; assert bans(SEED)["charts"] == []
+    bl = brief("2026-11-30", "0900", dict(pk, today=dict(pk["today"], revealed={"company": "Expedia"})), SEED, ["A", "B"]); assert "ONE true story about Expedia" in bl and "It may be about anything" not in bl; LIM["literal"] = was
     assert numbers_ok(["it hit $999,999"], "", pk) and numbers_ok([], "x = '$431,000'", pk)
     ok = {"title": "t", "caption": "c", "music": "A", "T": 20, "say": [], "concept": {"device": "a kite on a string", "nouns": ["kite"], "technique": "2d-flat", "voice": "narrator", "hook_form": "a clock or countdown", "hook_text": "X", "bg": "#ff3b30", "font": "Anton", "why_new": "w", "story": "a kite climbs on the wind the way a price climbs on buyers"}}
     F = concept_faults(ok, SEED, ["A", "B"]); assert any('"say" holds' in f for f in F) and len(F) == 1, F
