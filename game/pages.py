@@ -231,7 +231,7 @@ def add_pages(app):
 
     if DAILY_ONLY:
         llms = (f"# Meme Street\n\n> {GAME_TEXT}\n\n## Play\n\n- [Today's stock]({site}/): one real US stock chart a day "
-                "(daily prices from 2016 to 2021, the name hidden until the end), two minutes, practice money only. No account is "
+                "(daily prices from 2016 to 2026, the name hidden until the end), two minutes, practice money only. No account is "
                 "needed; an account keeps the streak on every device, a weekly streak freeze, the history of every game and "
                 "the archive of past charts. Nothing on the site is investment advice.\n")
 
