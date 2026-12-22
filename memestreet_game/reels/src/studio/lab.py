@@ -357,7 +357,7 @@ def brief(date, slot, pk, L, tracks, attempt=0, formula=None):
             "Techniques to choose from (or name a new one):\n" + "\n".join(f"- {k}: {v}" for k, v in TECH.items()) + "\n\nHook forms: " + "; ".join(HOOKF) + ".\n\n"
             + ("" if LIM.get("literal") or LIM.get("twin") else f"Three sparks drawn by lot for this reel (use one, cross two, or beat them all with your own): {'; '.join(rng.sample(free, 3))}.\n\n") +
             "Music tracks: " + ", ".join(tracks) + ".\n\n" + (w + "\n\n" if w else "") + (lessons() + "\n\n" if lessons() else "") + (dm + "\n\n" if dm else "") +
-            "## The facts (data.json; the page gets the same as R.data)\n"
+            "## The facts (data.json; the page gets the same as R.data)\n" + (f"- {pk['today']['note']}\n" if LIM.get("literal") and pk["today"].get("note") else "") +
             "- `game`: the only claims you may make about Meme Street.\n- `today`: today's chart. Only its 60 days before the game. Never its name, never what it does next.\n"
             "- `charts`: revealed charts (company, what it is, dates, `prices`: day 0 is the day the game began, and `your_100000`: what $100,000 became). One price is one CANDLE, and `one_candle_is` says how long that is: never call candles days unless it is 1 trading day. A past company may be named.\n"
             "Every figure on screen, spoken or in the caption comes from these, computed by the page from `R.data` (never typed). No invented players, results, quotes, reviews or events. "
@@ -747,10 +747,18 @@ def director_session(d):
     return ss[-1][:-6] if ss else None
 
 
+def with_live(pk, live):
+    """The 09:00 pack tells yesterday's chart; the chart it calls "today's", its number and its 60 days, is the one live when it posts.
+    (2026-12-22: the cover said #50 while #51 was live, and "today's chart" at the end was yesterday's.)"""
+    t = pk["today"]; t["revealed"]["daily_number"] = t["daily_number"]
+    t.update({k: live[k] for k in ("daily_number", "date", "history_60_days")}, note="daily_number, date and history_60_days are TODAY's chart, live when this posts: its name and what it does next are never shown or guessed. `revealed` is YESTERDAY's chart, whose story this reel tells.")
+    return pk
+
+
 def make(date, slot, now=False, attempt=0, formula=None, hold=False, trial=False):
     fl = os.path.join(formula or "", "limits.json"); back = int((json.load(open(fl)) if formula and os.path.exists(fl) else {}).get("day") or 0)
     told = (datetime.date.fromisoformat(date) + datetime.timedelta(days=back)).isoformat()      # (the 9am story is about the chart before: revealed, and not today's live one)
-    pk = pack(told, reveal=slot == "2330" or back < 0); L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + ("-trial" if trial else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
+    pk = pack(told, reveal=slot == "2330" or back < 0); pk = with_live(pk, pack(date)["today"]) if back < 0 else pk; L = ledger(); d = os.path.join(ROOT, "work", f"lab-{slot}-{date}" + ("-now" if now or hold else "") + ("-trial" if trial else "") + (f"-{os.path.basename(formula.rstrip('/'))}" if formula else ""))
     say(f"=== lab {date} {slot}: {len(L)} reels in the ledger, {len(pk['charts'])} revealed charts" + (f", formula {formula}" if formula else "")); build(d, date, slot, pk, L, attempt, formula, trial); return finish(d, date, slot, now, hold)
 
 
@@ -883,6 +891,8 @@ def demo():
     gm = {"company": "General Motors", **span({"tf": "2 days"}, 120)}; assert gm["trading_days"] == 240 and span({}, 120)["trading_days"] == 120
     assert unit_faults(["Eight days in, it's level.", "61 red days"], gm) and unit_faults(["day 60: 31-28"], gm)
     assert not unit_faults(["Checked every two days, it fell 61 times over 240 trading days"], gm) and not unit_faults(["120 days"], {"company": "Acme", **span({}, 120)})
+    w = with_live({"today": {"daily_number": 50, "date": "a", "history_60_days": [1], "revealed": {"company": "Expedia"}, "board": []}}, {"daily_number": 51, "date": "b", "history_60_days": [2], "note": "n"})["today"]
+    assert (w["daily_number"], w["history_60_days"], w["revealed"]["daily_number"]) == (51, [2], 50)
     was = LIM.get("literal"); LIM["literal"] = True; assert bans(SEED)["charts"] == []
     bl = brief("2026-11-30", "0900", dict(pk, today=dict(pk["today"], revealed={"company": "Expedia"})), SEED, ["A", "B"]); assert "ONE true story about Expedia" in bl and "It may be about anything" not in bl; LIM["literal"] = was
     assert numbers_ok(["it hit $999,999"], "", pk) and numbers_ok([], "x = '$431,000'", pk)
