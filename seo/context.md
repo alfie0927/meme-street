@@ -2,7 +2,7 @@
 
 Built 2026-11-07 from the code and the live site. Every fact has its source. If the product changes, the product is right.
 
-## CURRENT STATE (2026-11-19, read this first)
+## CURRENT STATE (2026-11-19, read this first; re-checked 2026-12-22: still Daily-only, the home page now has one h1 in the server HTML)
 Since 2026-11-18 memestreet.net serves **only the Daily Chart** (`game/pages.py` `DAILY_ONLY`; the owner: "that's ALL there should be").
 Live check 2026-11-19: `/` and `/daily` return 200; `/about`, `/lessons`, `/vs`, `/tools/*` and every other old URL 301 to `/`.
 `/sitemap.xml` lists only `/`. Allowed pages: `KEEP` in `game/pages.py`. Title "MemeStreet: The Daily Trading Game"; canonical `/`;
