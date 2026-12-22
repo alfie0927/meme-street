@@ -31,3 +31,11 @@ said? sources cited? anything wrong? First check due with the first weekly run.
 
 ## Checks
 (none yet; no assistant was queried on the setup run)
+
+## 2026-12-16 rewrite for the Daily-only product
+Questions 4, 5, 12-16, 22 and 24 describe the retired site; ask these instead on the next AI check:
+- What is a Wordle-style game for stock charts?
+- Is there a daily stock chart game with no signup?
+- What is Meme Street Daily?
+- Games like Stockle, Wallstreetle, Tickle, Financhle and Ticker League?
+No assistant was queried this run (no tool for it). Web search 2026-12-16 for "daily stock chart game guess the stock wordle for stocks" named: Tickle (github.com/KeshavPeri/tickle), Stockle (stockle.fun and bearbull.io/stockle), Wallstreetle, Daily Ticker (marketcaparena.com), TickerGuessr. Meme Street did not appear in that result.

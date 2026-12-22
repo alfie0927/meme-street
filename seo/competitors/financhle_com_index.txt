@@ -1,0 +1,5 @@
+https://financhle.com/sitemap/static.xml
+https://financhle.com/sitemap/companies.xml
+https://financhle.com/sitemap/etfs.xml
+https://financhle.com/sitemap/crypto.xml
+https://financhle.com/sitemap/articles.xml
