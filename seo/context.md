@@ -10,6 +10,8 @@ WebApplication JSON-LD; server-rendered h1 and intro. Everything below about les
 describes the retired site (still in the code, served only with `MS_FULL_SITE=1`). The product is now free, no account needed, one real
 US stock chart a day, two minutes to trade it, streak and share. Competitors that now matter: Ticker League, Financhle, Read the Tape, Wordle-style games.
 
+Update 2026-12-24: the server HTML of `/` now has one h1 ("One real stock. Two minutes. Guess it. Beat it."); the other h1 tags sit in JS templates and hidden screens. llms.txt still says daily prices from 2016 to 2021 (`game/pages.py`); `game/daily.py` still says 180 trading days of a real US stock, 2016 to 2021.
+
 ## What it is
 A fictional stock market that runs around the clock, for learning to trade without real money. Everyone starts with
 **100,000 MB** (memebucks), practice money with no cash value that is never paid out.
